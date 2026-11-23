@@ -60,6 +60,7 @@ import {
 } from '@renewvan/core/sensors'
 import { ownGroups } from '@renewvan/core/relays'
 import { tankLevelStatus, sortTankIds, FLUID_LABELS, STATUS_LABELS } from '@renewvan/core/tank'
+import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { usePreferences } from '@/preferences/PreferencesProvider'
 import { radius, useTheme } from '@/theme'
@@ -1093,9 +1094,11 @@ function RelayInstance({ id }: { id: string }) {
 
 function TiltInstance({ id }: { id: string }) {
   const { state, drivers, commands, demoMode } = useSettingsData()
+  // A dead Driver's angles stay retained: they read as unknown, not as the last level.
+  const { driverOffline } = useLiveVan().tilt
   const record = state.tilt[id]
   if (record === undefined) return <Empty>This sensor is no longer on the bus.</Empty>
-  const { roll, pitch } = tiltReading(record)
+  const { roll, pitch } = tiltReading(driverOffline ? undefined : record)
   const live = roll !== null
   const askSetLevel = () =>
     confirm({
@@ -1125,7 +1128,11 @@ function TiltInstance({ id }: { id: string }) {
             onPress={() => commands.resetTiltLevel(id)}
           />
         </Box>
-        {!live && <Note>The sensor is not reporting; it cannot be set yet.</Note>}
+        {driverOffline ? (
+          <Note>The tilt driver is not online; the sensor cannot be set yet.</Note>
+        ) : (
+          !live && <Note>The sensor is not reporting; it cannot be set yet.</Note>
+        )}
       </Group>
     </>
   )

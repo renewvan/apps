@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { Droplet, Heater as HeaterIcon, LayoutGrid, Sun, Waves } from 'lucide-react-native'
 import { memo, useMemo, type ReactNode } from 'react'
 import { useCommands } from '@/bus/commands'
+import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { HeaterCard } from '@/components/heater/HeaterCard'
 import { VanMap } from '@/components/map/VanMap'
@@ -49,13 +50,14 @@ function tankOf(tanks: Record<string, Partial<Tank>>, fluid: FluidType) {
 export default function StartTab() {
   const { colors } = useTheme()
   const { state, demoMode, primaryBattery, entityIcons, settled } = useRenewvanBus()
+  const van = useLiveVan()
   const capabilities = useCapabilities()
   const commands = useCommands()
   const { homeLayout, powerLayout, update } = usePreferences()
   const edit = useEditMode()
   const layout = shownWidgets(homeLayout)
   const now = useNow(REFRESH_MS)
-  const { batteries, solar, chargers, tanks, heaters, temperatures, tilt } = state
+  const { batteries, solar, chargers, tanks, heaters, temperatures } = state
   const solarRecord = useFirstSolarWithHistory(solar, SOLAR_HISTORY_DAYS)
   const choice = primaryBattery ?? undefined
   const flow = useMemo(
@@ -117,7 +119,7 @@ export default function StartTab() {
         ) : null
       }
       case 'tilt':
-        return <TiltCard tilt={Object.values(tilt)[0]} />
+        return <TiltCard tilt={van.tilt.record} />
       case 'fresh-water':
         return tankWidget('fresh_water', 'Fresh water', Droplet)
       case 'grey-water':
@@ -144,7 +146,7 @@ export default function StartTab() {
       case 'solar':
         return [colors, solarRecord]
       case 'tilt':
-        return [colors, tilt]
+        return [colors, van.tilt]
       case 'fresh-water':
       case 'grey-water':
         return [colors, tanks, now, entityIcons]

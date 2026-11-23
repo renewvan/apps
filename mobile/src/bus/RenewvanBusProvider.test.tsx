@@ -2,35 +2,11 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import type { BrokerConfig } from '@/session/hubClient'
 import { useCommands } from './commands'
+import { FakeClient } from './fakeMqtt'
 import { RenewvanBusProvider, useRenewvanBus } from './RenewvanBusProvider'
 
 // What `@renewvan/core` cannot see: the connection, the batching, `settled` and the now-or-never
 // `publish`. The reducer itself is tested in `packages/core`.
-
-type Handler = (...args: unknown[]) => void
-
-/** A stand-in for mqtt.js's client: the provider only listens, subscribes, publishes and ends. */
-class FakeClient {
-  connected = false
-  handlers = new Map<string, Handler[]>()
-  publish = jest.fn()
-  subscribe = jest.fn()
-  end = jest.fn()
-  on(event: string, handler: Handler) {
-    this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler])
-    return this
-  }
-  emit(event: string, ...args: unknown[]) {
-    for (const handler of this.handlers.get(event) ?? []) handler(...args)
-  }
-  connect() {
-    this.connected = true
-    this.emit('connect')
-  }
-  message(topic: string, payload: string) {
-    this.emit('message', topic, Buffer.from(payload))
-  }
-}
 
 let mockClient: FakeClient
 jest.mock('mqtt', () => ({

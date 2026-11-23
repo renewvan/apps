@@ -8,6 +8,7 @@ import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AlertsProvider } from '@/alerts/AlertsProvider'
 import { ConfirmHost } from '@/components/native'
+import { LiveVanProvider } from '@/bus/LiveVanProvider'
 import { RenewvanBusProvider } from '@/bus/RenewvanBusProvider'
 import { PositionProvider } from '@/location/PositionProvider'
 import { PreferencesProvider } from '@/preferences/PreferencesProvider'
@@ -16,8 +17,8 @@ import { useTheme } from '@/theme'
 
 /**
  * The app's root: which van this phone is signed in to (`SessionProvider`), the one bus connection
- * that follows from it (`RenewvanBusProvider`), the phone's own preferences, and the places a
- * person can be: the tabs with Settings and Alerts stacked over them, or the sign-in screen. Protected routes do the switching, so signing out from anywhere lands on
+ * that follows from it (`RenewvanBusProvider`) and the Live van the screens read from it
+ * (`LiveVanProvider`), the phone's own preferences, and the places a person can be: the tabs with Settings and Alerts stacked over them, or the sign-in screen. Protected routes do the switching, so signing out from anywhere lands on
  * sign-in and a deep link into a tab cannot skip it.
  */
 export default function RootLayout() {
@@ -55,27 +56,29 @@ function Root() {
   const signedIn = session.status === 'ready'
   return (
     <RenewvanBusProvider config={session.connection?.config ?? null}>
-      <PositionProvider>
-        <AlertsProvider>
-          <StatusBar style={isDark ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          >
-            <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="alerts" />
-              <Stack.Screen name="settings/index" />
-              <Stack.Screen name="settings/[view]" />
-            </Stack.Protected>
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
-            </Stack.Protected>
-          </Stack>
-        </AlertsProvider>
-      </PositionProvider>
+      <LiveVanProvider>
+        <PositionProvider>
+          <AlertsProvider>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
+              <Stack.Protected guard={signedIn}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="alerts" />
+                <Stack.Screen name="settings/index" />
+                <Stack.Screen name="settings/[view]" />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
+              </Stack.Protected>
+            </Stack>
+          </AlertsProvider>
+        </PositionProvider>
+      </LiveVanProvider>
     </RenewvanBusProvider>
   )
 }

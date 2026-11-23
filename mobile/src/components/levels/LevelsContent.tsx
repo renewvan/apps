@@ -1,4 +1,5 @@
 import { Droplet, Thermometer } from 'lucide-react-native'
+import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { TankCard } from '@/components/tanks/TankCard'
 import { TemperatureCard } from '@/components/temperature/TemperatureCard'
@@ -82,8 +83,8 @@ export function TemperatureContent({ edit }: { edit: EditMode }) {
   )
 }
 
-/** The tilt sensor's card, which draws its own empty state. */
+/** The tilt sensor's card, which draws its own empty state (as it does while its Driver is offline). */
 export function TiltContent() {
-  const { state } = useRenewvanBus()
-  return <TiltCard tilt={Object.values(state.tilt)[0]} stacked />
+  const { tilt } = useLiveVan()
+  return <TiltCard tilt={tilt.record} stacked />
 }

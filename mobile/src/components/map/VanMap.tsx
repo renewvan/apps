@@ -43,6 +43,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path } from 'react-native-svg'
+import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import {
   VAN_BODY_PATH,
@@ -334,10 +335,12 @@ export interface VanMapProps {
  */
 export function VanMap(props: VanMapProps) {
   const { state } = useRenewvanBus()
+  const { tilt } = useLiveVan()
   // MQTT builds a record up one property per retained message; the first complete one decides
   // (there is a single GPS receiver per hub). `no_fix` is complete, with no coordinates to plot.
   const id = Object.keys(state.gps).find((key) => isCompleteGps(state.gps[key]))
-  const { pitch } = tiltReading(Object.values(state.tilt)[0])
+  // Level while the tilt Driver is offline: its last angle stays retained.
+  const { pitch } = tiltReading(tilt.record)
   // The van pitches to the nearest half degree: a sensor's noise below that, redrawn at every
   // message, cost the Start tab more than any other widget.
   const shownPitch = pitch === null ? null : Math.round(pitch * 2) / 2
