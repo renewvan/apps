@@ -84,6 +84,18 @@ export function heaterSensor(heater: Heater): HeaterSensor | undefined {
     : undefined
 }
 
+/**
+ * The reading the heater regulates on, for the dial: the external probe in External mode, else the
+ * heater's own sensor (also in Power and Ventilation, where none is selected but it is still the
+ * one reading every heater reports). `celsius` is undefined when the probe sends nothing (no probe
+ * fitted: the 0x7F sentinel). The heater reports whole degrees.
+ */
+export function selectedProbe(heater: Heater): { label: string; celsius: number | undefined } {
+  return heaterSensor(heater) === 'external_temperature'
+    ? { label: 'External probe', celsius: heater.external_temperature_c }
+    : { label: 'Heater sensor', celsius: heater.internal_temperature_c }
+}
+
 /** The timer's quick choices as Venus OS offers them (minutes); 0 is Off. Manual §2.3: 30-720 min. */
 export const TIMER_PRESETS = [30, 60, 90] as const
 
