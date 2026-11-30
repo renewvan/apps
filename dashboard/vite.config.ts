@@ -1,9 +1,34 @@
-import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, lazyPlugins, loadEnv } from 'vite-plus'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// The release workflow stamps the version only into the throwaway commit its tag points at
+// (hub ADR 0015), never into main, so main's package.json keeps an old version and a dev server
+// would show it. Resolve the latest stable release tag instead; in the release image (built from
+// the tag commit, without .git) the git call fails and the stamped package.json fallback is right.
+function dashboardVersion(): string {
+  try {
+    const latestStable = execFileSync('git', ['tag', '--list', 'v*', '--sort=-v:refname'], {
+      cwd: __dirname,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .map((tag) => tag.trim())
+      .find((tag) => /^v\d+\.\d+\.\d+$/.test(tag)) // stable only; a beta is not "the" version
+    if (latestStable) return latestStable.slice(1)
+  } catch {
+    // Not a git checkout: fall through to package.json.
+  }
+  return (
+    JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as {
+      version: string
+    }
+  ).version
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -35,6 +60,11 @@ export default defineConfig(({ mode }) => {
   const basemapViaCaddy =
     viaCaddy && !existsSync(path.resolve(__dirname, 'public/maps/basemap.pmtiles'))
   return {
+    // Tests fall back to the package.json version below: a define from the local git tags would
+    // make assertions depend on what each checkout has fetched.
+    ...(mode === 'test'
+      ? {}
+      : { define: { __DASHBOARD_VERSION__: JSON.stringify(dashboardVersion()) } }),
     // Lint, format and staged-file checks live in the workspace root's vite.config.ts.
     plugins: lazyPlugins(() => [
       react(),

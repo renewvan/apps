@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test'
 import { storedPreference } from '@/test/preferences'
 import { useVan } from '@/hooks/useVan'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
-import { version } from '../../../package.json'
+import { dashboardVersion } from '@/version'
 import type { UserEvent } from '@testing-library/user-event'
 import {
   renderSettings,
@@ -312,7 +312,7 @@ describe('SettingsPage Firmware', () => {
 
     expect(rows()).toEqual([
       ['Hub', 'v0.4.0-3-g6a77a25-dirty'],
-      ['Dashboard', version],
+      ['Dashboard', `v${dashboardVersion}`],
       ['GPS', 'Unknown'],
       ['Router', 'offline, last seen v0.1.0'],
       ['Tank', 'v0.8.0'],
@@ -328,7 +328,7 @@ describe('SettingsPage Firmware', () => {
 
     expect(rows()).toEqual([
       ['Hub', 'Unknown'],
-      ['Dashboard', version],
+      ['Dashboard', `v${dashboardVersion}`],
     ])
   })
 
@@ -373,7 +373,9 @@ describe('SettingsPage General groups', () => {
 
     expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Firmware' })).toBeInTheDocument()
-    expect(within(screen.getByLabelText('Firmware')).getByText(version)).toBeVisible()
+    expect(
+      within(screen.getByLabelText('Firmware')).getByText(`v${dashboardVersion}`),
+    ).toBeVisible()
   })
 })
 
@@ -489,7 +491,7 @@ describe('SettingsPage About', () => {
     const list = await softwareList()
 
     expect(screen.queryByRole('term')).not.toBeInTheDocument()
-    expect(screen.queryByText(version)).not.toBeInTheDocument()
+    expect(screen.queryByText(`v${dashboardVersion}`)).not.toBeInTheDocument()
     expect(screen.queryByText('Hub')).not.toBeInTheDocument()
     // Package names are listed bare: no `name@version` or `name version` beside them.
     const [pkg] = notices.groups[0].packages
@@ -510,7 +512,7 @@ describe('SettingsPage About', () => {
         .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
     ).toEqual([
       ['Hub', 'v0.4.0'],
-      ['Dashboard', version],
+      ['Dashboard', `v${dashboardVersion}`],
     ])
   })
 
