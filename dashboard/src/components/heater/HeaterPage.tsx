@@ -79,11 +79,7 @@ function HeaterTitle({
         <HeaterIcon aria-hidden="true" className="text-muted size-4 shrink-0" />
         <span className="truncate">{label}</span>
       </h2>
-      <div className="flex items-center gap-2">
-        {/* The switch's own state in words; the dial and the info line say what the heater does. */}
-        <span aria-hidden="true" className="text-muted text-sm">
-          {commands.on ? 'Enabled' : 'Disabled'}
-        </span>
+      <div className="flex flex-col items-center gap-0.5">
         <Switch
           isSelected={commands.on}
           isDisabled={commands.disabled}
@@ -96,6 +92,10 @@ function HeaterTitle({
             </Switch.Control>
           </Switch.Content>
         </Switch>
+        {/* The switch's own state in words; the dial and the info line say what the heater does. */}
+        <span aria-hidden="true" className="text-muted text-[10px] leading-none">
+          {commands.on ? 'Enabled' : 'Disabled'}
+        </span>
       </div>
     </div>
   )
