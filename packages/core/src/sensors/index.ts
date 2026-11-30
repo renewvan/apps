@@ -58,6 +58,7 @@ export {
   operatingMode,
   phaseLabel,
   sensorLocked,
+  selectedProbe,
   startSummary,
   statusLine,
   timerLabel,

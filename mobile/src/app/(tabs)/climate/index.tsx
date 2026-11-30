@@ -44,9 +44,9 @@ export default function ClimateTab() {
     <Screen>
       <Stack.Screen options={edit.header} />
       {demoMode ? (
-        <Banner>Demo mode: controls are disabled.</Banner>
+        <Banner tone="accent">Demo mode: controls are disabled.</Banner>
       ) : !driverOnline ? (
-        <Banner>
+        <Banner tone="warning">
           The heater driver is not online. The heater is unknown and its controls are disabled.
         </Banner>
       ) : null}

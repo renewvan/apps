@@ -10,6 +10,7 @@ import {
   OPERATING_MODES,
   operatingMode,
   phaseLabel,
+  selectedProbe,
   sensorLocked,
   startSummary,
   statusLine,
@@ -171,5 +172,23 @@ describe('heater helpers', () => {
     expect(formatClock(725)).toBe('12:05')
     expect(formatClock(3725)).toBe('1:02:05')
     expect(formatClock(-3)).toBe('0:00')
+  })
+})
+
+describe('selected probe', () => {
+  const base = { internal_temperature_c: 8, external_temperature_c: 3 }
+  it('is the external probe in External mode', () => {
+    expect(selectedProbe({ ...base, mode: 'external_temperature' })).toEqual({
+      label: 'External probe',
+      celsius: 3,
+    })
+  })
+  it("is the heater's own sensor in every other mode", () => {
+    for (const mode of ['heater_temperature', 'power', undefined] as const) {
+      expect(selectedProbe({ ...base, mode })).toEqual({ label: 'Heater sensor', celsius: 8 })
+    }
+  })
+  it('has no reading when the probe sends nothing', () => {
+    expect(selectedProbe({ mode: 'external_temperature' }).celsius).toBeUndefined()
   })
 })

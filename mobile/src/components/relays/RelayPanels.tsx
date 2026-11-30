@@ -140,9 +140,9 @@ export type RelayControls = ReturnType<typeof useRelayControls>
 /** Why every relay control is disabled, when it is. */
 export function RelayBanner({ demo, driverOnline }: { demo: boolean; driverOnline: boolean }) {
   return demo ? (
-    <Banner>Demo mode: controls are disabled.</Banner>
+    <Banner tone="accent">Demo mode: controls are disabled.</Banner>
   ) : !driverOnline ? (
-    <Banner>
+    <Banner tone="warning">
       The relay driver is not online. Every relay is unknown and its controls are disabled.
     </Banner>
   ) : null
