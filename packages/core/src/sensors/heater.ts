@@ -126,8 +126,18 @@ export const POWER_RANGE = { min: 1, max: 9 } as const
 const MODE_DESCRIPTIONS: Record<OperatingMode, string> = {
   temperature: 'Maintains the target temperature by turning the flame down.',
   power: 'Runs at a fixed power level.',
-  thermostat: 'Heats around the target temperature, then switches off until it cools.',
+  thermostat:
+    'Heats to the target, then pauses the burner with the fan still blowing until it cools.',
   ventilation: 'Blows air without heating.',
+}
+
+/**
+ * The fault in words: "Heater fault, error 30: No connection to the control panel", with the name
+ * the Driver publishes (`error_name`) when it has one, else just the number.
+ */
+export function faultText(heater: Heater): string {
+  const base = `Heater fault, error ${heater.error_code}`
+  return heater.error_name ? `${base}: ${heater.error_name}` : base
 }
 
 /**
@@ -137,7 +147,7 @@ const MODE_DESCRIPTIONS: Record<OperatingMode, string> = {
  */
 export function statusLine(heater: Heater, mode: OperatingMode | undefined): string | undefined {
   if (!isReporting(heater)) return undefined
-  if (hasError(heater)) return `Heater fault, error ${heater.error_code}.`
+  if (hasError(heater)) return `${faultText(heater)}.`
   const degrees = (c: number | undefined) => (c === undefined ? '--' : `${Math.round(c)}°C`)
   const room = degrees(heater.internal_temperature_c)
   switch (heater.phase) {
@@ -171,7 +181,7 @@ export function startSummary(heater: Heater, mode: OperatingMode | undefined): s
     case 'temperature':
       return `Temperature mode · ${target}`
     case 'thermostat':
-      return `Thermostat mode · ${target} · switches off until it cools`
+      return `Thermostat mode · ${target} · burner pauses, fan keeps blowing`
     case 'power':
       return `Power mode · level ${value(heater.power_level)}`
     case 'ventilation':
