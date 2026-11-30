@@ -1,5 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Droplet, Gauge, Heater, Map, Settings, Thermometer, ToggleLeft, Zap } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  Droplet,
+  Gauge,
+  Heater,
+  House,
+  Map,
+  Settings,
+  Thermometer,
+  ToggleLeft,
+  Zap,
+} from 'lucide-react'
 import { Tabs } from '@heroui/react'
 import lockupLight from '@renewvan/brand/svg/renewvan-lockup-light.svg'
 import lockupDark from '@renewvan/brand/svg/renewvan-lockup-dark.svg'
@@ -22,6 +32,8 @@ import type { SettingsSubView } from '@/components/settings/views'
 import { TanksPage } from '@/components/tanks/TanksPage'
 import { TemperaturePage } from '@/components/temperature/TemperaturePage'
 import { RelaysPage } from '@/components/relays/RelaysPage'
+import { LevelsPage } from '@/components/levels/LevelsPage'
+import { isLevelsPage } from '@/components/levels/levelsPages'
 import { HeaterPage, type HeaterPageProps } from '@/components/heater/HeaterPage'
 import { StartPage } from '@/components/start/StartPage'
 import { PowerPage } from '@/components/power/PowerPage'
@@ -87,6 +99,25 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'switches', label: 'Relays', icon: <ToggleLeft className="size-5" /> },
   { id: 'heater', label: 'Heater', icon: <Heater className="size-5" /> },
   { id: 'settings', label: 'Settings', icon: <Settings className="size-5" /> },
+]
+
+// The Phone layout's bottom bar, grouped as the mobile app's tabs: Home, Energy, Controls, Levels
+// (Tanks and Temperature as sub-tabs) and Climate. Each tab is the kiosk page it shows, under the
+// mobile app's name; Levels is the only one that is not a page of its own (it shows `tanks` or
+// `temperature`). Map and Settings are no tab here: they open from the menu drawer.
+const LEVELS_TAB = 'levels'
+const PHONE_NAV_ITEMS: NavItem[] = [
+  { id: 'start', label: 'Home', icon: <House className="size-5" /> },
+  { id: 'power', label: 'Energy', icon: <Zap className="size-5" /> },
+  { id: 'switches', label: 'Controls', icon: <ToggleLeft className="size-5" /> },
+  { id: LEVELS_TAB, label: 'Levels', icon: <Droplet className="size-5" /> },
+  { id: 'heater', label: 'Climate', icon: <Heater className="size-5" /> },
+]
+
+/** The phone's panes: Tanks and Temperature share the Levels pane; every other page has its own. */
+const PHONE_PANES: NavItem[] = [
+  ...NAV_ITEMS.filter((item) => !isLevelsPage(item.id)),
+  { id: LEVELS_TAB, label: 'Levels', icon: <Droplet className="size-5" /> },
 ]
 
 // Reachable via the header's `AlertsButton` + `?page=alerts` deep link
@@ -160,6 +191,10 @@ function App() {
     })
   const unseenAlertCount = useUnseenAlertCount(activePage)
   const isMobile = useIsMobile()
+  // On a phone, Tanks and Temperature show in the Levels tab; the URL keeps the page itself.
+  const shownPage = isMobile && isLevelsPage(activePage) ? LEVELS_TAB : activePage
+  // The Levels tab opens Tanks, as the mobile app's does.
+  const selectTab = (id: string) => goToPage(id === LEVELS_TAB ? 'tanks' : id)
   // Derived at render and never written: the stored kiosk choice survives a phone visit.
   const { navPinned, setNavPinned, navHidden, insetMotion, panelClass, navbarInsetStyle } =
     useShellLayout(isMobile)
@@ -293,7 +328,7 @@ function App() {
   )
 
   // One page per nav item; one that is not built yet shows a stub.
-  const renderPage = (item: NavItem) => {
+  const renderPage = (item: NavItem): ReactNode => {
     switch (item.id) {
       case 'start':
         return (
@@ -338,6 +373,21 @@ function App() {
         )
       case 'heater':
         return <HeaterPage {...heaterProps} />
+      case LEVELS_TAB: {
+        const tanks = NAV_ITEMS.find((nav) => nav.id === 'tanks')
+        const temperature = NAV_ITEMS.find((nav) => nav.id === 'temperature')
+        return (
+          <LevelsPage
+            page={isLevelsPage(activePage) ? activePage : 'tanks'}
+            onPageChange={goToPage}
+          >
+            {{
+              tanks: tanks && renderPage(tanks),
+              temperature: temperature && renderPage(temperature),
+            }}
+          </LevelsPage>
+        )
+      }
       case 'settings':
         return (
           <SettingsPage
@@ -354,7 +404,7 @@ function App() {
 
   const panels = (
     <>
-      {NAV_ITEMS.map((item) => (
+      {(isMobile ? PHONE_PANES : NAV_ITEMS).map((item) => (
         <Tabs.Panel key={item.id} id={item.id} className={panelClass}>
           <PageErrorBoundary name={item.id}>{renderPage(item)}</PageErrorBoundary>
         </Tabs.Panel>
@@ -388,16 +438,14 @@ function App() {
           swaps between the two bars under the same root. */}
                 <Tabs
                   key={isMobile ? 'phone' : 'kiosk'}
-                  selectedKey={activePage}
-                  onSelectionChange={(key) => goToPage(String(key))}
+                  selectedKey={shownPage}
+                  onSelectionChange={(key) => selectTab(String(key))}
                   orientation="horizontal"
                   style={navbarInsetStyle}
                   className={cn('min-h-0 flex-1 gap-0!', !isMobile && 'relative overflow-hidden')}
                 >
                   <BottomNavBar
-                    items={
-                      isMobile ? NAV_ITEMS.filter((item) => item.id !== 'settings') : NAV_ITEMS
-                    }
+                    items={isMobile ? PHONE_NAV_ITEMS : NAV_ITEMS}
                     isMobile={isMobile}
                     hidden={navHidden}
                   />

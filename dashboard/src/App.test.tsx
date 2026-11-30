@@ -77,6 +77,9 @@ const JUST_BELOW_KIOSK_WIDTH = 799
 
 const NAV_LABELS = ['Start', 'Power', 'Tanks', 'Temperature', 'Map', 'Relays', 'Heater', 'Settings']
 
+/** The phone's bottom bar: the mobile app's five tabs. */
+const PHONE_NAV_LABELS = ['Home', 'Energy', 'Controls', 'Levels', 'Climate']
+
 const HEADER_HEIGHT_VAR = '--app-header-height'
 
 /** jsdom has no layout or ResizeObserver: the stub exposes the observer callbacks, and the header's `offsetHeight` is whatever the test sets. */
@@ -135,8 +138,11 @@ async function resizeTo(width: number) {
   })
 }
 
+/** The selected tab of the app's navbar (a page may hold tabs of its own, as the phone's Levels does). */
 function selectedPage() {
-  return screen.queryByRole('tab', { selected: true })
+  return within(screen.getByRole('navigation', { name: 'Primary' })).queryByRole('tab', {
+    selected: true,
+  })
 }
 
 type User = ReturnType<typeof userEvent.setup>
@@ -266,15 +272,17 @@ describe('App shell navigation layout', () => {
     expect(screen.getByRole('navigation', { name: 'Primary' })).toContainElement(lists[0])
   })
 
-  it('keeps Settings out of the phone bottom bar, and in the kiosk navbar', async () => {
+  it("groups the phone bottom bar as the mobile app's tabs, and keeps every page in the kiosk navbar", async () => {
     await renderAt(JUST_BELOW_KIOSK_WIDTH)
     expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(
-      NAV_LABELS.filter((label) => label !== 'Settings'),
+      PHONE_NAV_LABELS,
     )
 
     cleanup()
     await renderAt(KIOSK_WIDTH)
-    expect(screen.getByRole('tab', { name: 'Settings' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(
+      NAV_LABELS,
+    )
   })
 
   describe('phone drawer', () => {
@@ -282,7 +290,7 @@ describe('App shell navigation layout', () => {
       await user.click(screen.getByRole('button', { name: 'Menu' }))
       return within(await screen.findByRole('dialog'))
     }
-    it('groups Profile (My Account, My Van, Widgets) and System (Automations, Scenes)', async () => {
+    it('groups Profile (My Account, My Van, Map, Widgets) and System (Automations, Scenes)', async () => {
       const user = userEvent.setup()
       await renderAt(PHONE_WIDTH)
       const drawer = await openDrawer(user)
@@ -291,7 +299,7 @@ describe('App shell navigation layout', () => {
         within(drawer.getByRole('region', { name }))
           .getAllByRole('button')
           .map((button) => button.getAttribute('aria-label'))
-      expect(groupRows('Profile')).toEqual(['My Account', 'My Van', 'Widgets'])
+      expect(groupRows('Profile')).toEqual(['My Account', 'My Van', 'Map', 'Widgets'])
       expect(groupRows('System')).toEqual(['Automations', 'Scenes', 'Settings'])
     })
 
@@ -343,7 +351,21 @@ describe('App shell navigation layout', () => {
         .getAllByRole('button')
         .filter((button) => button.querySelector('[data-testid="menu-chevron"]'))
         .map((button) => button.getAttribute('aria-label'))
-      expect(withArrow).toEqual(['My Van', 'Widgets', 'Settings'])
+      expect(withArrow).toEqual(['My Van', 'Map', 'Widgets', 'Settings'])
+    })
+
+    it('opens the Map, which is no bottom-bar tab on a phone, and closes the drawer', async () => {
+      const user = userEvent.setup()
+      await renderAt(PHONE_WIDTH)
+      const drawer = await openDrawer(user)
+
+      await user.click(drawer.getByRole('button', { name: 'Map' }))
+
+      expect(window.location.search).toBe('?page=map')
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(selectedPage()).toBeNull()
+      const reopened = await openDrawer(user)
+      expect(reopened.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
     })
 
     it('puts the logo in the drawer header, beside the close button, linked to Start', async () => {
@@ -494,7 +516,8 @@ describe('App shell navigation layout', () => {
     await renderAt(KIOSK_WIDTH)
     await user.click(screen.getByRole('tab', { name: 'Power' }))
     await resizeTo(JUST_BELOW_KIOSK_WIDTH)
-    expect(screen.getByRole('tab', { name: 'Power' })).toHaveAttribute('aria-selected', 'true')
+    // The phone names the Power page's tab Energy, as the mobile app does.
+    expect(screen.getByRole('tab', { name: 'Energy' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('pane-power')).toBeInTheDocument()
   })
 
@@ -514,13 +537,13 @@ describe('App shell page selection', () => {
   })
 
   it.each([
-    ['kiosk', KIOSK_WIDTH],
-    ['phone', PHONE_WIDTH],
-  ])('selecting a page swaps the pane (%s)', async (_name, width) => {
+    ['kiosk', KIOSK_WIDTH, 'Power'],
+    ['phone', PHONE_WIDTH, 'Energy'],
+  ])('selecting a page swaps the pane (%s)', async (_name, width, tab) => {
     const user = userEvent.setup()
     await renderAt(width)
-    await user.click(screen.getByRole('tab', { name: 'Power' }))
-    expect(selectedPage()).toHaveAccessibleName('Power')
+    await user.click(screen.getByRole('tab', { name: tab }))
+    expect(selectedPage()).toHaveAccessibleName(tab)
     expect(screen.getByTestId('pane-power')).toBeInTheDocument()
     expect(screen.queryByTestId('pane-start')).not.toBeInTheDocument()
     expect(new URLSearchParams(window.location.search).get('page')).toBe('power')
@@ -700,6 +723,46 @@ const FRESH_TANK = {
   volume_since_empty_l: 0,
 }
 
+describe('App shell phone Levels tab', () => {
+  const levelsTab = (name: string) =>
+    within(screen.getByRole('tablist', { name: 'Levels' })).getByRole('tab', { name })
+
+  it('opens on Tanks, with Temperature beside it as a sub-tab', async () => {
+    const user = userEvent.setup()
+    await renderAt(PHONE_WIDTH)
+    await user.click(screen.getByRole('tab', { name: 'Levels' }))
+
+    expect(selectedPage()).toHaveAccessibleName('Levels')
+    expect(window.location.search).toBe('?page=tanks')
+    expect(levelsTab('Tanks')).toHaveAttribute('aria-selected', 'true')
+    expect(levelsTab('Temperature')).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByText('No tank data yet.')).toBeInTheDocument()
+  })
+
+  it('switches to Temperature in the URL, so Back returns to Tanks', async () => {
+    const user = userEvent.setup()
+    await renderAt(PHONE_WIDTH, '/?page=tanks')
+    await user.click(levelsTab('Temperature'))
+
+    expect(window.location.search).toBe('?page=temperature')
+    expect(selectedPage()).toHaveAccessibleName('Levels')
+    expect(levelsTab('Temperature')).toHaveAttribute('aria-selected', 'true')
+
+    act(() => window.history.back())
+    await waitFor(() => expect(levelsTab('Tanks')).toHaveAttribute('aria-selected', 'true'))
+  })
+
+  it('opens a deep link to Temperature in the Levels tab, and the kiosk on its own tab', async () => {
+    await renderAt(PHONE_WIDTH, '/?page=temperature')
+    expect(selectedPage()).toHaveAccessibleName('Levels')
+    expect(levelsTab('Temperature')).toHaveAttribute('aria-selected', 'true')
+
+    await resizeTo(KIOSK_WIDTH)
+    expect(selectedPage()).toHaveAccessibleName('Temperature')
+    expect(screen.queryByRole('tablist', { name: 'Levels' })).not.toBeInTheDocument()
+  })
+})
+
 describe('App shell Tanks page', () => {
   it('shows a card per reported tank at the kiosk width, with the scale', async () => {
     const user = userEvent.setup()
@@ -720,7 +783,7 @@ describe('App shell Tanks page', () => {
     const user = userEvent.setup()
     await renderAt(JUST_BELOW_KIOSK_WIDTH)
     await receiveTank('fresh', FRESH_TANK)
-    await user.click(screen.getByRole('tab', { name: 'Tanks' }))
+    await user.click(screen.getByRole('tab', { name: 'Levels' }))
     expect(screen.getByText('Fresh water')).toBeInTheDocument()
     expect(screen.queryByTestId('tank-scale')).not.toBeInTheDocument()
   })
@@ -735,11 +798,11 @@ describe('App shell Tanks page', () => {
   })
 
   it.each([
-    ['kiosk', KIOSK_WIDTH],
-    ['phone', PHONE_WIDTH],
+    ['kiosk', KIOSK_WIDTH, 'Tanks'],
+    ['phone', PHONE_WIDTH, 'Levels'],
   ])(
     'opens the tank settings from the card, and Back returns to Tanks (%s)',
-    async (_name, width) => {
+    async (_name, width, tab) => {
       const user = userEvent.setup()
       await renderAt(width)
       await receiveTank('fresh', FRESH_TANK)
@@ -748,7 +811,7 @@ describe('App shell Tanks page', () => {
         fluid_type: 'grey_water',
         level_pct: 41,
       })
-      await user.click(screen.getByRole('tab', { name: 'Tanks' }))
+      await user.click(screen.getByRole('tab', { name: tab }))
 
       await user.click(screen.getByRole('button', { name: 'Grey water settings' }))
 
@@ -758,7 +821,7 @@ describe('App shell Tanks page', () => {
       expect(window.location.search).toBe('?page=settings&view=tank&tank=grey')
 
       act(() => window.history.back())
-      await waitFor(() => expect(selectedPage()).toHaveAccessibleName('Tanks'))
+      await waitFor(() => expect(selectedPage()).toHaveAccessibleName(tab))
       expect(screen.getByText('Grey water')).toBeInTheDocument()
     },
   )
