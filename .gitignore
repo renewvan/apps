@@ -37,9 +37,6 @@ dist-ssr
 # See docs/offline-map.md.
 *.pmtiles
 
-# Local agent scratch/planning notes (wayfinder maps, tickets): never committed
-.scratch/
-
 # graphify
 graphify-out/
 
@@ -47,3 +44,4 @@ graphify-out/
 .agents/
 .claude/skills/
 skills-lock.json
+.scratch/

@@ -29,7 +29,6 @@ dist-ssr
 .vitest/
 ._*
 *.pmtiles
-.scratch/
 graphify-out/
 .agents/
 .claude/skills/
@@ -59,3 +58,4 @@ expo-env.d.ts
 /.github/
 /mobile/docs/
 /coverage
+.scratch/
