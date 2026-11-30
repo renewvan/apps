@@ -10,8 +10,8 @@ export const PHASE_LABELS: Record<HeaterPhase, string> = {
 }
 
 export const MODE_LABELS: Record<HeaterMode, string> = {
-  heater_temperature: 'Heater sensor',
-  external_temperature: 'External probe',
+  heater_temperature: 'Internal',
+  external_temperature: 'External',
   power: 'Fixed power',
 }
 
@@ -92,8 +92,8 @@ export function heaterSensor(heater: Heater): HeaterSensor | undefined {
  */
 export function selectedProbe(heater: Heater): { label: string; celsius: number | undefined } {
   return heaterSensor(heater) === 'external_temperature'
-    ? { label: 'External probe', celsius: heater.external_temperature_c }
-    : { label: 'Heater sensor', celsius: heater.internal_temperature_c }
+    ? { label: 'External', celsius: heater.external_temperature_c }
+    : { label: 'Internal', celsius: heater.internal_temperature_c }
 }
 
 /** The timer's quick choices as Venus OS offers them (minutes); 0 is Off. Manual §2.3: 30-720 min. */

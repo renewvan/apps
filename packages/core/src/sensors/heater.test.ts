@@ -180,13 +180,13 @@ describe('selected probe', () => {
   const base = { internal_temperature_c: 8, external_temperature_c: 3 }
   it('is the external probe in External mode', () => {
     expect(selectedProbe({ ...base, mode: 'external_temperature' })).toEqual({
-      label: 'External probe',
+      label: 'External',
       celsius: 3,
     })
   })
   it("is the heater's own sensor in every other mode", () => {
     for (const mode of ['heater_temperature', 'power', undefined] as const) {
-      expect(selectedProbe({ ...base, mode })).toEqual({ label: 'Heater sensor', celsius: 8 })
+      expect(selectedProbe({ ...base, mode })).toEqual({ label: 'Internal', celsius: 8 })
     }
   })
   it('has no reading when the probe sends nothing', () => {

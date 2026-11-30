@@ -90,14 +90,14 @@ describe('HeaterPage', () => {
     expect(readings).toBeVisible()
     expect(readings).toHaveTextContent('3000 rpm')
     expect(readings).toHaveTextContent('Fuel pump')
-    expect(screen.getByText('Heater sensor')).toBeInTheDocument()
+    expect(screen.getByText('Internal', { selector: 'span' })).toBeInTheDocument()
   })
 
   it('shows the external probe on the dial when that is the selected sensor', () => {
     setup({
       cabin: { ...RUNNING, mode: 'external_temperature', external_temperature_c: 3 } as Heater,
     })
-    expect(screen.getByText('External probe')).toBeInTheDocument()
+    expect(screen.getByText('External', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getAllByText('3.0 °C')).toHaveLength(2) // the dial and the External readout
   })
 
@@ -120,7 +120,7 @@ describe('HeaterPage', () => {
 
   it('shows a dash on the dial when the selected probe sends nothing', () => {
     setup({ cabin: { ...RUNNING, mode: 'external_temperature' } as Heater })
-    expect(screen.getByText('External probe')).toBeInTheDocument()
+    expect(screen.getByText('External', { selector: 'span' })).toBeInTheDocument()
     expect(screen.queryByText('19.4 °C')).toBeInTheDocument() // the Internal readout only
   })
 

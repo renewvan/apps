@@ -82,7 +82,7 @@ function Readings({ heater, reporting }: { heater: Heater; reporting: boolean })
   const rows: [label: string, value: string][] = [
     ['External', show(fmt(heater.external_temperature_c, 1, '°C'))],
     ['Internal', show(fmt(heater.internal_temperature_c, 1, '°C'))],
-    ['Heater', show(fmt(heater.heater_temperature_c, 0, '°C'))],
+    ['Heater', show(fmt(heater.heater_temperature_c, 1, '°C'))],
     ['Voltage', show(fmt(heater.voltage_v, 1, 'V'))],
     ['Fan', show(fmt(heater.fan_rpm, 0, 'rpm'))],
     ['Fuel pump', show(fmt(heater.fuel_pump_hz, 1, 'Hz'))],
