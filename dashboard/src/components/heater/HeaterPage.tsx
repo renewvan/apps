@@ -96,7 +96,7 @@ function HeaterTitle({
         {/* The switch's own state in words; the dial and the info line say what the heater does. */}
         <span
           aria-hidden="true"
-          className="text-muted absolute top-full left-1/2 mt-1 -translate-x-1/2 text-[10px] leading-none whitespace-nowrap"
+          className="text-muted absolute top-full left-1/2 mt-1.5 -translate-x-1/2 text-[10px] leading-none whitespace-nowrap"
         >
           {commands.on ? 'Enabled' : 'Disabled'}
         </span>

@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     top: '100%',
     left: -24,
     right: -24,
-    marginTop: 4,
+    marginTop: 6,
     fontSize: 10,
     textAlign: 'center',
   },
