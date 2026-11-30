@@ -14,7 +14,6 @@ import { devFlagOn } from '@/lib/devFlags'
 import { useLocalHeater } from '@/hooks/useLocalHeater'
 import { DemoBadge } from '@/components/DemoBadge'
 import { UplinkStatusButton } from '@/components/UplinkStatusButton'
-import { Sidebar, type NavItem } from '@/components/Sidebar'
 import { PageErrorBoundary } from '@/components/PageErrorBoundary'
 import { StubPane } from '@/components/StubPane'
 import { AlertsPage } from '@/components/alerts/AlertsPage'
@@ -39,10 +38,9 @@ import { CommandsContext } from '@/hooks/useCommands'
 import type { Trust } from '@renewvan/core/van'
 import { useStableCallback } from '@/hooks/useStable'
 import { useHeaderHeightVar, useShellLayout } from '@/hooks/useShellLayout'
-import { BottomNavBar } from '@/components/BottomNavBar'
+import { BottomNavBar, type NavItem } from '@/components/BottomNavBar'
 import { resolveMapIsDark, useMapTheme } from '@/hooks/useMapTheme'
 import { useResolvedTheme, useTheme } from '@/hooks/useTheme'
-import { useNavbarPosition } from '@/hooks/useNavbarPosition'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { useStartPowerSources } from '@/hooks/useStartPowerSources'
@@ -106,7 +104,6 @@ function App() {
   // The browser-local preferences the shell and the pages draw from; Settings calls the same hooks,
   // which read one stored value per key, so the two can never disagree.
   const [theme, setTheme] = useTheme()
-  const [navbarPosition] = useNavbarPosition()
   const [mapTheme] = useMapTheme()
   const [hiddenTemperatures] = useHiddenTemperatures()
   const [alertsEnabled] = useAlertsEnabled()
@@ -164,15 +161,8 @@ function App() {
   const unseenAlertCount = useUnseenAlertCount(activePage)
   const isMobile = useIsMobile()
   // Derived at render and never written: the stored kiosk choice survives a phone visit.
-  const {
-    isBottomBar,
-    navPinned,
-    setNavPinned,
-    navHidden,
-    insetMotion,
-    panelClass,
-    navbarInsetStyle,
-  } = useShellLayout(isMobile, navbarPosition)
+  const { navPinned, setNavPinned, navHidden, insetMotion, panelClass, navbarInsetStyle } =
+    useShellLayout(isMobile)
   // A page (the Settings subpage) can ask the shell to hide its header, because it shows its own
   // navigation bar in that place.
   const [headerHidden, setHeaderHidden] = useState(false)
@@ -258,15 +248,13 @@ function App() {
   // surface or border, only a soft scrim fading out below it so the logo and icons stay readable on
   // any tile. Everywhere else it is a bar above the page.
   const floatingHeader = activePage === 'map' && !headerHidden
-  // The rail spans the full height of the app (header included), so while it is up the kiosk header
-  // pads itself clear of it, which pushes the logo to the right; the pages do the same for their edge.
   const header = (
     <header
       ref={headerRef}
       className={cn(
         isMobile
           ? 'flex items-center justify-between px-4 py-2'
-          : 'grid grid-cols-[1fr_auto_1fr] items-center py-2 pr-4 pl-[calc(1rem+var(--navbar-inset-left))]',
+          : 'grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2',
         floatingHeader
           ? 'pointer-events-none absolute inset-x-0 top-0 z-20 bg-linear-to-b from-black/50 to-transparent [&>*]:pointer-events-auto'
           : 'shrink-0',
@@ -390,34 +378,29 @@ function App() {
           <EntityIconsContext.Provider value={entityIcons}>
             <ShellHeaderContext.Provider value={setHeaderHidden}>
               <div className="bg-background text-foreground flex h-svh flex-col overflow-hidden">
-                {/* One `Tabs` root holds the header, the nav and the panes, so the left rail can span the
-          full height of the app. The nav precedes the panes in the DOM (React Aria warns when a
-          tab panel renders before its tab list). On the kiosk the nav, rail or bar, is an
-          absolutely positioned, translucent, auto-hiding overlay that never pushes the panes;
-          the root publishes how much of their edge it covers (`navbarInsetStyle`) and the header
-          and any page that must not run under it pad themselves by that. Phone: `Sidebar`'s own
-          bottom bar, moved below the panes by its `order-last`. Keyed by layout: HeroUI's sliding
-          indicator measures its tab once and does not re-measure when the list swaps between the
-          rail and a bar under the same root. */}
+                {/* One `Tabs` root holds the nav, the header and the panes. The nav, always a bottom
+          bar, precedes the panes in the DOM (React Aria warns when a tab panel renders before
+          its tab list). On the kiosk it is an absolutely positioned, translucent, auto-hiding
+          overlay that never pushes the panes; the root publishes how much of their bottom edge
+          it covers (`navbarInsetStyle`) and any page that must not run under it pads itself by
+          that. Phone: a static bar, moved below the panes by its `order-last`. Keyed by layout:
+          HeroUI's sliding indicator measures its tab once and does not re-measure when the list
+          swaps between the two bars under the same root. */}
                 <Tabs
-                  key={isMobile ? 'phone' : navbarPosition}
+                  key={isMobile ? 'phone' : 'kiosk'}
                   selectedKey={activePage}
                   onSelectionChange={(key) => goToPage(String(key))}
-                  orientation={isMobile || isBottomBar ? 'horizontal' : 'vertical'}
+                  orientation="horizontal"
                   style={navbarInsetStyle}
                   className={cn('min-h-0 flex-1 gap-0!', !isMobile && 'relative overflow-hidden')}
                 >
-                  {isBottomBar ? (
-                    <BottomNavBar items={NAV_ITEMS} hidden={navHidden} />
-                  ) : (
-                    <Sidebar
-                      items={
-                        isMobile ? NAV_ITEMS.filter((item) => item.id !== 'settings') : NAV_ITEMS
-                      }
-                      isMobile={isMobile}
-                      hidden={navHidden}
-                    />
-                  )}
+                  <BottomNavBar
+                    items={
+                      isMobile ? NAV_ITEMS.filter((item) => item.id !== 'settings') : NAV_ITEMS
+                    }
+                    isMobile={isMobile}
+                    hidden={navHidden}
+                  />
                   <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
                     {header}
                     {panels}

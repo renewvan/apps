@@ -79,8 +79,6 @@ const NAV_LABELS = ['Start', 'Power', 'Tanks', 'Temperature', 'Map', 'Relays', '
 
 const HEADER_HEIGHT_VAR = '--app-header-height'
 
-const POSITION_KEY = 'renewvan-dashboard-navbar-position'
-
 /** jsdom has no layout or ResizeObserver: the stub exposes the observer callbacks, and the header's `offsetHeight` is whatever the test sets. */
 let headerHeight = 0
 const resizeCallbacks = new Set<() => void>()
@@ -480,15 +478,15 @@ describe('App shell navigation layout', () => {
     )
   })
 
-  it('swaps between the rail and the bottom bar when the viewport crosses the breakpoint', async () => {
-    window.localStorage.setItem(POSITION_KEY, 'left')
+  it('swaps between the kiosk and the phone bar when the viewport crosses the breakpoint', async () => {
     await renderAt(KIOSK_WIDTH)
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toHaveAttribute('data-state')
     await resizeTo(JUST_BELOW_KIOSK_WIDTH)
     expect(screen.getAllByRole('tablist')).toHaveLength(1)
-    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal')
+    expect(screen.getByRole('navigation', { name: 'Primary' })).not.toHaveAttribute('data-state')
     await resizeTo(KIOSK_WIDTH)
     expect(screen.getAllByRole('tablist')).toHaveLength(1)
-    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical')
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toHaveAttribute('data-state')
   })
 
   it('keeps the selected pane when the layout swaps', async () => {
@@ -919,7 +917,7 @@ describe('App shell header', () => {
     expect(window.location.search).toBe('?page=settings&view=connectivity')
   })
 
-  it('opens the Settings tree from the rail and walks into a group and back', async () => {
+  it('opens the Settings tree from the navbar and walks into a group and back', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
@@ -1018,7 +1016,7 @@ describe('App shell Settings view in the URL', () => {
     expect(window.location.search).toBe('?page=settings&view=connectivity')
   })
 
-  it('tapping the Settings rail entry from another page drops a stale view', async () => {
+  it('tapping the Settings tab from another page drops a stale view', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH, '/?page=power&view=cellular')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
@@ -1027,7 +1025,7 @@ describe('App shell Settings view in the URL', () => {
     expectTopList()
   })
 
-  it('leaving Settings from Cellular and returning by the rail shows the top list', async () => {
+  it('leaving Settings from Cellular and returning by the navbar shows the top list', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH, '/?page=settings&view=cellular')
     await user.click(screen.getByRole('tab', { name: 'Power' }))
@@ -1159,17 +1157,8 @@ describe('App shell Settings view in the URL', () => {
   })
 })
 
-describe('App shell navbar position', () => {
-  async function chooseLeftInSettings(user: UserEvent) {
-    await user.click(screen.getByRole('tab', { name: 'Settings' }))
-    const pane = within(screen.getByTestId('pane-settings'))
-    await user.click(pane.getByRole('button', { name: /^General/ }))
-    await user.click(pane.getByRole('button', { name: /^Display/ }))
-    await user.click(pane.getByRole('radio', { name: 'Left' }))
-  }
-
-  it('shows the full lockup in the header beside a closed left rail', async () => {
-    window.localStorage.setItem(POSITION_KEY, 'left')
+describe('App shell navbar', () => {
+  it('shows the full lockup in the header above the bottom bar, the only navigation', async () => {
     await renderAt(KIOSK_WIDTH)
     expect(screen.getAllByRole('link', { name: 'Renewvan' })).toHaveLength(1)
     expect(
@@ -1177,173 +1166,102 @@ describe('App shell navbar position', () => {
         name: 'Renewvan',
       }),
     ).toBeVisible()
-    expect(screen.getByRole('complementary')).toContainElement(screen.getByRole('tablist'))
-    expect(screen.queryByRole('button', { name: /sidebar/i })).not.toBeInTheDocument()
-  })
-
-  it('lays the rail out over the full height: it shares a root with the header, which clears it', async () => {
-    window.localStorage.setItem(POSITION_KEY, 'left')
-    await renderAt(KIOSK_WIDTH)
-    const rail = screen.getByRole('complementary')
-    const header = screen.getByRole('banner')
-    // One container holds the rail and the header, so the rail is not confined below the header.
-    expect(rail.parentElement).toBe(screen.getByRole('tabpanel').parentElement?.parentElement)
-    expect(rail.parentElement).toContainElement(header)
-    expect(rail).toHaveClass('inset-y-0')
-    // The header pads itself by the inset the rail covers, which pushes the logo right.
-    expect(header.className).toContain('pl-[calc(1rem+var(--navbar-inset-left))]')
-    expect(rail.parentElement?.style.getPropertyValue('--navbar-inset-left')).toBe('56px')
-  })
-
-  it('gives the logo its space back when the rail slides away', async () => {
-    window.localStorage.setItem(POSITION_KEY, 'left')
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      await renderAt(KIOSK_WIDTH)
-      const root = screen.getByRole('complementary').parentElement as HTMLElement
-      expect(root.style.getPropertyValue('--navbar-inset-left')).toBe('56px')
-      await act(async () => {
-        vi.advanceTimersByTime(4100)
-      })
-      expect(root.style.getPropertyValue('--navbar-inset-left')).toBe('0px')
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('moves to a left rail as soon as Settings says so, and remembers it after a reload', async () => {
-    const user = userEvent.setup()
-    await renderAt(KIOSK_WIDTH)
-    await chooseLeftInSettings(user)
-
-    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
-    expect(screen.getByRole('complementary')).toContainElement(screen.getByRole('tablist'))
-    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(
-      NAV_LABELS,
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toContainElement(
+      screen.getByRole('tablist'),
     )
-    expect(window.localStorage.getItem(POSITION_KEY)).toBe('left')
-    // The remount that swaps the layouts must not lose where the user is.
-    expect(selectedPage()).toHaveAccessibleName('Settings')
-    expect(currentView()).toHaveAccessibleName('Display & Appearance')
-    expect(window.location.search).toBe('?page=settings&view=display')
-
-    cleanup()
-    await renderAt(KIOSK_WIDTH)
-    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
-    expect(screen.getByRole('complementary')).toBeInTheDocument()
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 
-  it('lists the stored position in Display, and a phone always reads Bottom without overwriting it', async () => {
-    window.localStorage.setItem(POSITION_KEY, 'left')
+  it('ignores a left position stored before the bar was fixed at the bottom', async () => {
+    window.localStorage.setItem('renewvan-dashboard-navbar-position', 'left')
+    await renderAt(KIOSK_WIDTH)
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal')
+  })
+
+  it('offers no navigation position or style in Display', async () => {
     const user = userEvent.setup()
-    await renderAt(PHONE_WIDTH)
-    await openSettingsPage(user)
+    await renderAt(KIOSK_WIDTH)
+    await user.click(screen.getByRole('tab', { name: 'Settings' }))
     const pane = within(screen.getByTestId('pane-settings'))
     await user.click(pane.getByRole('button', { name: /^General/ }))
     await user.click(pane.getByRole('button', { name: /^Display/ }))
 
-    expect(pane.getByRole('radio', { name: 'Bottom' })).toBeChecked()
-    expect(pane.getByRole('radio', { name: 'Left' })).toBeDisabled()
-    expect(window.localStorage.getItem(POSITION_KEY)).toBe('left')
+    expect(pane.queryByRole('radiogroup', { name: 'Navigation position' })).not.toBeInTheDocument()
+    expect(pane.queryByRole('radiogroup', { name: 'Navigation style' })).not.toBeInTheDocument()
   })
 
-  it.each([
-    { position: 'bottom', landmark: 'navigation' as const },
-    { position: 'left', landmark: 'complementary' as const },
-  ])(
-    'hides the $position navbar after idle and reveals it on a touch anywhere',
-    async ({ position, landmark }) => {
-      window.localStorage.setItem(POSITION_KEY, position)
-      vi.useFakeTimers({ shouldAdvanceTime: true })
-      try {
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-        await renderAt(KIOSK_WIDTH)
-        const navbar = () => screen.getByRole(landmark, { hidden: true })
-        const pane = () => screen.getByTestId('pane-start')
-        // The navbar overlays the pages and never pushes them. The `Tabs` root publishes how much
-        // of the pages' edge it covers right now (0 when it is away) for a page to pad itself by.
-        const covered = position === 'bottom' ? '--navbar-inset-bottom' : '--navbar-inset-left'
-        const other = position === 'bottom' ? '--navbar-inset-left' : '--navbar-inset-bottom'
-        const insets = () =>
-          screen.getByRole(landmark, { hidden: true }).parentElement as HTMLElement
-        const inset = (name: string) => insets().style.getPropertyValue(name)
-        expect(inset(covered)).not.toBe('0px')
-        expect(inset(other)).toBe('0px')
-        expect(navbar()).toHaveAttribute('data-state', 'visible')
-        expect(
-          screen.queryByRole('button', { name: /menu|show navigation|pin navigation bar/i }),
-        ).not.toBeInTheDocument()
+  it('hides the navbar after idle and reveals it on a touch anywhere', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      await renderAt(KIOSK_WIDTH)
+      const navbar = () => screen.getByRole('navigation', { hidden: true })
+      const pane = () => screen.getByTestId('pane-start')
+      // The navbar overlays the pages and never pushes them. The `Tabs` root publishes how much
+      // of the pages' bottom edge it covers right now (0 when it is away) for a page to pad itself by.
+      const inset = () =>
+        (navbar().parentElement as HTMLElement).style.getPropertyValue('--navbar-inset-bottom')
+      expect(inset()).not.toBe('0px')
+      expect(navbar()).toHaveAttribute('data-state', 'visible')
+      expect(
+        screen.queryByRole('button', { name: /menu|show navigation|pin navigation bar/i }),
+      ).not.toBeInTheDocument()
 
-        await act(async () => {
-          vi.advanceTimersByTime(4100)
-        })
-        expect(navbar()).toHaveAttribute('data-state', 'hidden')
-        // The pages take the space back.
-        expect(inset(covered)).toBe('0px')
+      await act(async () => {
+        vi.advanceTimersByTime(4100)
+      })
+      expect(navbar()).toHaveAttribute('data-state', 'hidden')
+      // The pages take the space back.
+      expect(inset()).toBe('0px')
 
-        // A pointer merely drifting over the page does not pop it open...
-        await user.hover(pane())
-        expect(navbar()).toHaveAttribute('data-state', 'hidden')
+      // A pointer merely drifting over the page does not pop it open...
+      await user.hover(pane())
+      expect(navbar()).toHaveAttribute('data-state', 'hidden')
 
-        // ...but a touch anywhere on the screen does, and the pages make room again.
-        await user.pointer({ keys: '[MouseLeft]', target: pane() })
-        expect(navbar()).toHaveAttribute('data-state', 'visible')
-        expect(inset(covered)).not.toBe('0px')
-        await act(async () => {
-          vi.advanceTimersByTime(4100)
-        })
-        expect(navbar()).toHaveAttribute('data-state', 'hidden')
+      // ...but a touch anywhere on the screen does, and the pages make room again.
+      await user.pointer({ keys: '[MouseLeft]', target: pane() })
+      expect(navbar()).toHaveAttribute('data-state', 'visible')
+      expect(inset()).not.toBe('0px')
+      await act(async () => {
+        vi.advanceTimersByTime(4100)
+      })
+      expect(navbar()).toHaveAttribute('data-state', 'hidden')
 
-        await user.pointer({ keys: '[MouseLeft]', target: pane() })
-        expect(navbar()).toHaveAttribute('data-state', 'visible')
+      await user.pointer({ keys: '[MouseLeft]', target: pane() })
+      expect(navbar()).toHaveAttribute('data-state', 'visible')
 
-        // While auto-hiding, the page and header glide as the navbar slides.
-        const header = screen.getByRole('banner')
-        expect(screen.getByRole('tabpanel')).toHaveClass('transition-[padding]')
-        expect(header).toHaveClass('transition-[padding]')
-      } finally {
-        vi.useRealTimers()
-      }
-    },
-  )
+      // While auto-hiding, the page and header glide as the navbar slides.
+      const header = screen.getByRole('banner')
+      expect(screen.getByRole('tabpanel')).toHaveClass('transition-[padding]')
+      expect(header).toHaveClass('transition-[padding]')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('App shell pinned navbar', () => {
-  it.each([
-    {
-      position: 'left',
-      landmark: 'complementary' as const,
-      inset: '--navbar-inset-left',
-    },
-    {
-      position: 'bottom',
-      landmark: 'navigation' as const,
-      inset: '--navbar-inset-bottom',
-    },
-  ])(
-    'with ?flag.nav-pinned=1, the $position navbar and the page stay put for good',
-    async ({ position, landmark, inset }) => {
-      window.localStorage.setItem(POSITION_KEY, position)
-      vi.useFakeTimers({ shouldAdvanceTime: true })
-      try {
-        await renderAt(KIOSK_WIDTH, '/?flag.nav-pinned=1')
-        const navbar = screen.getByRole(landmark, { hidden: true })
-        const root = navbar.parentElement as HTMLElement
-        const room = root.style.getPropertyValue(inset)
-        expect(room).not.toBe('0px')
+  it('with ?flag.nav-pinned=1, the navbar and the page stay put for good', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      await renderAt(KIOSK_WIDTH, '/?flag.nav-pinned=1')
+      const navbar = screen.getByRole('navigation', { hidden: true })
+      const root = navbar.parentElement as HTMLElement
+      const room = root.style.getPropertyValue('--navbar-inset-bottom')
+      expect(room).not.toBe('0px')
 
-        await act(async () => {
-          vi.advanceTimersByTime(30_000)
-        })
+      await act(async () => {
+        vi.advanceTimersByTime(30_000)
+      })
 
-        expect(navbar).toHaveAttribute('data-state', 'visible')
-        expect(root.style.getPropertyValue(inset)).toBe(room)
-        expect(screen.getByRole('tabpanel')).not.toHaveClass('transition-[padding]')
-      } finally {
-        vi.useRealTimers()
-      }
-    },
-  )
+      expect(navbar).toHaveAttribute('data-state', 'visible')
+      expect(root.style.getPropertyValue('--navbar-inset-bottom')).toBe(room)
+      expect(screen.getByRole('tabpanel')).not.toHaveClass('transition-[padding]')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('App shell header height', () => {

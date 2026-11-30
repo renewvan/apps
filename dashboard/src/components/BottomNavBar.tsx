@@ -1,15 +1,22 @@
+import type { ReactNode } from 'react'
 import { Tabs } from '@heroui/react'
 import { cn } from '@/lib/utils'
-import type { NavItem } from '@/components/Sidebar'
+
+export interface NavItem {
+  id: string
+  label: string
+  /** A shorter name for the bar's visible label, where `label` would not fit a phone. */
+  short?: string
+  icon: ReactNode
+}
 
 /**
  * The bottom bar's tabs, the phone's and the kiosk's alike, drawn as the Android app's (Material 3
  * navigation bar): each tab is its icon above its label, and the selected one has an accent wash
  * behind the icon only, not the whole tab. The wash is HeroUI's sliding `Tabs.Indicator`, placed
- * inside the icon's box so it takes that box's size, with HeroUI's tab radius (`rounded-3xl`, as
- * the rail's) rather than Material's pill. The visible label
- * is the item's `short` name where it has one (so seven tabs fit a phone); the tab's accessible
- * name is always the full `label`.
+ * inside the icon's box so it takes that box's size, with HeroUI's tab radius (`rounded-3xl`)
+ * rather than Material's pill. The visible label is the item's `short` name where it has one; the
+ * tab's accessible name is always the full `label`.
  */
 export function NavBarList({ items }: { items: NavItem[] }) {
   return (
@@ -37,23 +44,43 @@ export function NavBarList({ items }: { items: NavItem[] }) {
 
 export interface BottomNavBarProps {
   items: NavItem[]
-  /** Slid away: the caller drives it from `useAutoHide` (see `App`). */
-  hidden: boolean
+  /**
+   * The Phone layout's bar: it stays in the layout and never hides. Otherwise the Kiosk layout's
+   * auto-hiding overlay.
+   */
+  isMobile?: boolean
+  /** Kiosk only: slid away. The caller drives it from `useAutoHide` (see `useShellLayout`). */
+  hidden?: boolean
 }
 
 /**
- * Kiosk primary navigation as a bottom bar: ONE HeroUI `Tabs.List` (the caller owns the
- * `Tabs` root and the panels). Controlled: `App` owns the auto-hide state and runs
- * `useAutoHide` once. It must not live in here: React Aria renders everything inside `Tabs`
- * a second time, hidden, to build its collection, so a hook in this component would run twice
- * and the hidden copy would keep hiding a pinned bar. The bar slides away when `hidden` and a
- * touch anywhere brings it back. Absolutely positioned inside the `Tabs` root so it can
- * precede the panels in the DOM (React Aria warns otherwise); it never pushes the panes.
- * Translucent and blurred. While it is up the parent publishes a bottom inset
- * (`--navbar-inset-bottom`) that a page may pad itself by, and drops it to 0 as the bar slides
- * away.
+ * The app's primary navigation, always a bottom bar: ONE HeroUI `Tabs.List` (the caller owns the
+ * `Tabs` root and the panels). The `<nav>` MUST precede the panels in the DOM (React Aria warns
+ * when a tab panel is rendered before its tab list).
+ *
+ * Kiosk: absolutely positioned, translucent and blurred, so it never pushes the panes. Controlled:
+ * `App` owns the auto-hide state and runs `useAutoHide` once. It must not live in here: React Aria
+ * renders everything inside `Tabs` a second time, hidden, to build its collection, so a hook in
+ * this component would run twice and the hidden copy would keep hiding a pinned bar. The bar slides
+ * away when `hidden` and a touch anywhere brings it back. While it is up the parent publishes a
+ * bottom inset (`--navbar-inset-bottom`) that a page may pad itself by, and drops it to 0 as the
+ * bar slides away.
+ *
+ * Phone: a static bar on the surface background; `order-last` moves it visually below the panels
+ * inside a flex-column parent.
  */
-export function BottomNavBar({ items, hidden }: BottomNavBarProps) {
+export function BottomNavBar({ items, isMobile = false, hidden = false }: BottomNavBarProps) {
+  if (isMobile) {
+    return (
+      <nav
+        aria-label="Primary"
+        className="border-border bg-surface order-last flex shrink-0 border-t pb-[env(safe-area-inset-bottom)]"
+      >
+        <NavBarList items={items} />
+      </nav>
+    )
+  }
+
   return (
     <nav
       aria-label="Primary"

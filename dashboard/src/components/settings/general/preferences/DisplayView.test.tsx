@@ -1,11 +1,8 @@
 import { act, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import { renderSettings } from '@/test/renderSettings'
 import { storedPreference } from '@/test/preferences'
-import { useNavbarPosition } from '@/hooks/useNavbarPosition'
 import { useTheme } from '@/hooks/useTheme'
-
-const NAV_STYLE_KEY = 'renewvan-dashboard-settings-nav-style'
 
 async function openDisplay(
   overrides: Parameters<typeof renderSettings>[0] = {},
@@ -56,14 +53,20 @@ describe('Settings › General › Display & Appearance', () => {
       expect(appearance.getAllByRole('button').map((row) => row.textContent)).toContain(
         'Start pageStart view: Cockpit',
       )
-      expect(
-        appearance.getByRole('radiogroup', { name: 'Navigation position' }),
-      ).toBeInTheDocument()
-      expect(appearance.getByRole('radiogroup', { name: 'Navigation style' })).toBeInTheDocument()
     })
 
-    it('lists Widgets, then Pages and Navigation as groups inside Appearance', async () => {
+    it('lists only Widgets and Pages inside Appearance outside a dev kiosk: the navbar has no choice to make', async () => {
       await openDisplay()
+
+      const appearance = within(screen.getByRole('region', { name: 'Appearance' }))
+      expect(appearance.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+        'Pages',
+      ])
+      expect(appearance.queryByRole('radiogroup')).not.toBeInTheDocument()
+    })
+
+    it('lists Widgets, then Pages and Navigation as groups inside Appearance in a dev kiosk', async () => {
+      await openDisplay({ navPinned: false, setNavPinned: () => {} })
 
       const appearance = within(screen.getByRole('region', { name: 'Appearance' }))
       expect(appearance.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
@@ -90,12 +93,9 @@ describe('Settings › General › Display & Appearance', () => {
         'Relays page5 groups',
         expect.stringMatching(/^Map page/),
       ])
-      expect(
-        within(navigation).getByRole('radiogroup', { name: 'Navigation position' }),
-      ).toBeInTheDocument()
-      expect(
-        within(navigation).getByRole('radiogroup', { name: 'Navigation style' }),
-      ).toBeInTheDocument()
+      // The navbar is always at the bottom and Settings always opens subpages: no choice for either.
+      expect(within(navigation).queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(within(navigation).getByRole('switch', { name: /^Pin navbar/ })).toBeInTheDocument()
     })
 
     it('puts Appearance before Display', async () => {
@@ -106,80 +106,6 @@ describe('Settings › General › Display & Appearance', () => {
       expect(
         appearance.compareDocumentPosition(display) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
-    })
-  })
-
-  describe('navigation position', () => {
-    it.each([
-      ['left', 'Left'],
-      ['bottom', 'Bottom'],
-    ] as const)('shows the %s position as the selected choice', async (navbarPosition, label) => {
-      await openDisplay({ navbarPosition })
-
-      expect(screen.getByRole('radio', { name: label })).toBeChecked()
-    })
-
-    it('asks for the other position exactly once, and nothing on a re-tap of the current one', async () => {
-      const { user } = await openDisplay({ navbarPosition: 'left' })
-
-      await user.click(screen.getByRole('radio', { name: 'Left' }))
-      expect(storedPreference(useNavbarPosition)).toBe('left')
-
-      await user.click(screen.getByRole('radio', { name: 'Bottom' }))
-      expect(storedPreference(useNavbarPosition)).toBe('bottom')
-    })
-
-    it('is fixed at Bottom and disabled on a phone, leaving the stored choice alone', async () => {
-      await openDisplay({ navbarPosition: 'left' }, { width: 390 })
-
-      expect(screen.getByRole('radio', { name: 'Bottom' })).toBeChecked()
-      expect(screen.getByRole('radio', { name: 'Left' })).toBeDisabled()
-      expect(screen.getByRole('radio', { name: 'Bottom' })).toBeDisabled()
-      expect(storedPreference(useNavbarPosition)).toBe('left')
-    })
-  })
-
-  describe('navigation style', () => {
-    beforeEach(() => {
-      window.localStorage.clear()
-    })
-
-    it('defaults to subpages', async () => {
-      await openDisplay()
-
-      expect(screen.getByRole('radio', { name: 'Subpages' })).toBeChecked()
-      expect(screen.getByRole('radio', { name: 'Drawers' })).not.toBeChecked()
-    })
-
-    it('keeps the default when the stored value is not a known style', async () => {
-      window.localStorage.setItem(NAV_STYLE_KEY, 'carousel')
-      await openDisplay()
-
-      expect(screen.getByRole('radio', { name: 'Subpages' })).toBeChecked()
-    })
-
-    it('persists the choice across remounts', async () => {
-      const first = await openDisplay()
-      await first.user.click(screen.getByRole('radio', { name: 'Drawers' }))
-
-      expect(window.localStorage.getItem(NAV_STYLE_KEY)).toBe('drawer')
-      first.unmount()
-
-      const second = renderSettings()
-      await second.user.click(screen.getByRole('button', { name: /^General/ }))
-
-      expect(await screen.findByRole('dialog', { name: 'General' })).toBeInTheDocument()
-    })
-
-    it('is fixed at Subpages and disabled on a phone, leaving the stored choice alone', async () => {
-      window.localStorage.setItem(NAV_STYLE_KEY, 'drawer')
-      await openDisplay({}, { width: 390 })
-
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(screen.getByRole('radio', { name: 'Subpages' })).toBeChecked()
-      expect(screen.getByRole('radio', { name: 'Subpages' })).toBeDisabled()
-      expect(screen.getByRole('radio', { name: 'Drawers' })).toBeDisabled()
-      expect(window.localStorage.getItem(NAV_STYLE_KEY)).toBe('drawer')
     })
   })
 

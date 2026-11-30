@@ -14,7 +14,6 @@ import type {
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
 import { useMapTheme } from '@/hooks/useMapTheme'
-import { useNavbarPosition } from '@/hooks/useNavbarPosition'
 import { usePowerLayout } from '@/hooks/usePowerLayout'
 import { useStartLayout } from '@/hooks/useStartLayout'
 import { useStartPowerSources } from '@/hooks/useStartPowerSources'
@@ -116,7 +115,6 @@ export interface ShellFields {
 const PREFERENCES = {
   alertsEnabled: useAlertsEnabled,
   theme: useTheme,
-  navbarPosition: useNavbarPosition,
   startPowerSources: useStartPowerSources,
   startLayout: useStartLayout,
   startView: useStartView,

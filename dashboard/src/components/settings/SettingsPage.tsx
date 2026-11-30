@@ -1,11 +1,10 @@
-import { memo, useCallback, useState, type ReactNode } from 'react'
-import { Button, Drawer, ScrollShadow } from '@heroui/react'
-import { ArrowLeft, Workflow, SlidersHorizontal, Van, Wifi } from 'lucide-react'
+import { memo, useCallback, type ReactNode } from 'react'
+import { ScrollShadow } from '@heroui/react'
+import { Workflow, SlidersHorizontal, Van, Wifi } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useUrlParam } from '@/hooks/useUrlParam'
 import { useContentStable } from '@/hooks/useStable'
-import { useSettingsNavStyle, type SettingsNavStyle } from '@/hooks/useSettingsNavStyle'
 import {
   driversSummary,
   routerDriver,
@@ -51,7 +50,6 @@ import { useLiveVan } from '@/hooks/useLiveVan'
 import { useRawBus } from '@/hooks/useRawBus'
 import { useCommands } from '@/hooks/useCommands'
 import { useHubAddress } from '@/hooks/useHubAddress'
-import { useNavbarPosition } from '@/hooks/useNavbarPosition'
 import { useStartPowerSources } from '@/hooks/useStartPowerSources'
 import { useStartLayout } from '@/hooks/useStartLayout'
 import { useStartView } from '@/hooks/useStartView'
@@ -152,11 +150,9 @@ interface SettingsPageProps {
 }
 
 /**
- * Settings as a drill-down tree: the top list, then one group's view per
- * level. The Navigation style (a toggle in Display & Appearance) opens a view either as a subpage
- * (the view replaces the page, and its navigation bar replaces the app header: a back button
- * named for the parent view, and the view's title) or as a drawer (the top list stays and the
- * view slides in from the right). Each view reads what it shows where it comes from: the Live
+ * Settings as a drill-down tree: the top list, then one group's view per level, each opened as a
+ * subpage (the view replaces the page, and its navigation bar replaces the app header: a back
+ * button named for the parent view, and the view's title). Each view reads what it shows where it comes from: the Live
  * van, the raw bus (Devices and the connection details), the Commands and each preference's own
  * hook. Memoised: it re-renders when one of those, or a prop, changes.
  */
@@ -172,7 +168,6 @@ export const SettingsPage = memo(function SettingsPage({
   const { tanks, batteries, solar, chargers, gps, temperatures, relays, tilt } = state
   const hub = useHubAddress(hubStatus)
   const { setKioskDisplayPower, setDemoMode } = useCommands()
-  const [navbarPosition, setNavbarPosition] = useNavbarPosition()
   const [startPowerSources, setStartPowerSources] = useStartPowerSources()
   const [startLayout, setStartLayout] = useStartLayout()
   const [startView, setStartView] = useStartView()
@@ -182,9 +177,6 @@ export const SettingsPage = memo(function SettingsPage({
   const [hiddenTemperatures, setHiddenTemperatures] = useHiddenTemperatures()
   const [van, setVanField] = useVan()
   const isMobile = useIsMobile()
-  const [storedNavStyle, setStoredNavStyle] = useSettingsNavStyle()
-  // Derived at render and never written: the stored kiosk choice survives a phone visit.
-  const navStyle: SettingsNavStyle = isMobile ? 'subpage' : storedNavStyle
   // The open view lives in `?view=`; no param (or an unknown one) is the top list.
   const [viewParam, setViewParam] = useUrlParam('view', SUB_VIEWS)
   // The open tank lives in `?tank=`, valid only while it names a reported tank.
@@ -259,12 +251,6 @@ export const SettingsPage = memo(function SettingsPage({
     if (id === 'cellular') return routerName(routerDriver(drivers))
     return VIEWS[id].title
   }
-  // The drawer is one persistent dialog: navigating deeper swaps its content in place instead
-  // of closing one drawer and opening another. Remember the last open view so the content
-  // stays put while the drawer slides out after the final close.
-  const [lastOpenView, setLastOpenView] = useState<SettingsSubView | null>(null)
-  if (view !== 'list' && view !== lastOpenView) setLastOpenView(view)
-  const drawerView = view === 'list' ? lastOpenView : view
   // Back at Devices or the top list closes the Driver that was open, so a later list reached some
   // other way (a power-flow tap) does not step back into it. One history entry for both.
   const setView = useCallback(
@@ -381,11 +367,6 @@ export const SettingsPage = memo(function SettingsPage({
       case 'display':
         return (
           <DisplayView
-            navStyle={navStyle}
-            onNavStyleChange={setStoredNavStyle}
-            navbarPosition={isMobile ? 'bottom' : navbarPosition}
-            onNavbarPositionChange={setNavbarPosition}
-            isMobile={isMobile}
             onOpen={setView}
             navPinned={navPinned}
             onNavPinnedChange={onNavPinnedChange}
@@ -489,8 +470,8 @@ export const SettingsPage = memo(function SettingsPage({
     </>
   )
 
-  // A subpage replaces the app header with its own bar; the drawer and the top list keep it.
-  const subpage = navStyle === 'subpage' && view !== 'list' ? view : null
+  // A subpage replaces the app header with its own bar; the top list keeps it.
+  const subpage = view !== 'list' ? view : null
   useHideShellHeader(subpage !== null)
   const subpageParent = subpage === null ? 'list' : parentOf(subpage)
 
@@ -547,44 +528,6 @@ export const SettingsPage = memo(function SettingsPage({
           {subpage === null ? topList : content(subpage)}
         </div>
       </ScrollShadow>
-      {navStyle === 'drawer' && drawerView !== null && (
-        // No `Drawer` root: it wraps a React Aria `DialogTrigger`, which warns when nothing
-        // pressable registers; the controlled backdrop needs no trigger.
-        <Drawer.Backdrop
-          variant="opaque"
-          isOpen={view !== 'list'}
-          // Closing (Escape, close control, backdrop) closes the whole drawer; only the back
-          // arrow steps up one level.
-          onOpenChange={(open) => {
-            if (!open) setView('list')
-          }}
-        >
-          <Drawer.Content placement="right">
-            {/* Unlayered HeroUI CSS sets an opaque `bg-overlay`, so the frosted panel needs `!`. */}
-            <Drawer.Dialog className="bg-overlay/60! backdrop-blur-sm!">
-              <Drawer.Header>
-                <div className="flex items-center gap-2">
-                  <Button
-                    isIconOnly
-                    variant="ghost"
-                    aria-label="Back"
-                    onPress={() => setView(parentOf(drawerView))}
-                  >
-                    <ArrowLeft aria-hidden="true" />
-                  </Button>
-                  <Drawer.Heading className="min-w-0 flex-1 truncate">
-                    {titleOf(drawerView)}
-                  </Drawer.Heading>
-                  {/* HeroUI pins the close trigger to the corner (`absolute`); in the row it flows. */}
-                  <Drawer.CloseTrigger className="static!" />
-                </div>
-              </Drawer.Header>
-              {/* All view content stays in the body: a Slider outside it can start a drag-to-dismiss. */}
-              <Drawer.Body>{content(drawerView)}</Drawer.Body>
-            </Drawer.Dialog>
-          </Drawer.Content>
-        </Drawer.Backdrop>
-      )}
     </section>
   )
 })
