@@ -101,6 +101,15 @@ describe('HeaterPage', () => {
     expect(screen.getAllByText('3.0 °C')).toHaveLength(2) // the dial and the External readout
   })
 
+  it('names the fault when the driver publishes its name', () => {
+    setup({
+      cabin: { ...OFF, error_code: 30, error_name: 'No connection to the control panel' },
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Heater fault, error 30: No connection to the control panel',
+    )
+  })
+
   it('names the controls switch state beside it', () => {
     setup({ cabin: OFF })
     expect(screen.getByText('Enabled')).toBeInTheDocument()

@@ -19,6 +19,7 @@ import {
   OPERATING_MODES,
   POWER_RANGE,
   SETPOINT_RANGE,
+  faultText,
   formatClock,
   hasError,
   phaseLabel,
@@ -268,9 +269,7 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
           style={[styles.fault, { backgroundColor: alpha(colors.danger, 0.1) }]}
         >
           <TriangleAlert size={16} color={colors.danger} />
-          <Text style={{ color: colors.danger, fontSize: 14 }}>
-            Heater fault, error {heater.error_code}
-          </Text>
+          <Text style={{ color: colors.danger, fontSize: 14 }}>{faultText(heater)}</Text>
         </View>
       )}
       <Readings heater={heater} reporting={reporting} />
