@@ -2,24 +2,20 @@ import { devFlagOn } from '@/lib/devFlags'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { useAutoHide } from '@/hooks/useAutoHide'
-import type { NavbarPosition } from '@/hooks/useNavbarPosition'
 
 /** Custom property the header publishes on `<html>` so the toast region (portaled to `<body>`, see `main.tsx`) can sit below it. */
 const HEADER_HEIGHT_VAR = '--app-header-height'
 
 // HeroUI's component CSS is unlayered, so utilities need `!` to override its spacing; the shell sizes panes itself.
-// Every panel pads its navbar edge by the inset the `Tabs` root publishes (below), so no page, built
+// Every panel pads its bottom edge by the inset the `Tabs` root publishes (below), so no page, built
 // or not, runs under the navbar while it is up, and all of them stretch into the space as it slides
 // away.
-const PANEL_CLASS =
-  'm-0! flex min-h-0 min-w-0 flex-1 flex-col p-0! pb-(--navbar-inset-bottom)! pl-(--navbar-inset-left)!'
+const PANEL_CLASS = 'm-0! flex min-h-0 min-w-0 flex-1 flex-col p-0! pb-(--navbar-inset-bottom)!'
 
-// The kiosk navbar floats over the panes and never pushes them. The `Tabs` root publishes how much
-// of the pane's edge it currently covers as `--navbar-inset-bottom` / `--navbar-inset-left` (0
-// while it is slid away or on the other side). The rail is 56px wide; the bar is one 56px touch
-// target (an icon over its label; docs/design-principles.md asks for 44px) plus its 1px border,
-// plus the safe-area inset.
-const RAIL_INSET = '56px'
+// The kiosk's bottom navbar floats over the panes and never pushes them. The `Tabs` root publishes
+// how much of the pane's bottom edge it currently covers as `--navbar-inset-bottom` (0 while it is
+// slid away). The bar is one 56px touch target (an icon over its label; docs/design-principles.md
+// asks for 44px) plus its 1px border, plus the safe-area inset.
 const BAR_INSET = 'calc(57px + env(safe-area-inset-bottom))'
 
 /** Keeps `--app-header-height` on `<html>` equal to the header's height; returns the header's ref. */
@@ -47,13 +43,11 @@ export function useHeaderHeightVar() {
 }
 
 /**
- * How the navbar sits against the panes: which edge it is on, whether it has slid away or is
- * pinned, the inset it covers (published to the `Tabs` root as CSS variables) and the padding
- * transition the page and header share.
+ * How the bottom navbar sits against the panes: whether it has slid away or is pinned, the inset it
+ * covers (published to the `Tabs` root as a CSS variable) and the padding transition the page and
+ * header share.
  */
-export function useShellLayout(isMobile: boolean, navbarPosition: NavbarPosition) {
-  // Derived at render and never written: the stored kiosk choice survives a phone visit.
-  const isBottomBar = !isMobile && navbarPosition === 'bottom'
+export function useShellLayout(isMobile: boolean) {
   // The kiosk navbar's auto-hide lives here, not in the navbar: React Aria renders everything
   // inside `Tabs` a second time, hidden, to build its collection, so a hook in the navbar would
   // run twice and the hidden copy would keep hiding a pinned navbar (and shifting the page).
@@ -61,18 +55,14 @@ export function useShellLayout(isMobile: boolean, navbarPosition: NavbarPosition
   const [navPinned, setNavPinned] = useState(() => devFlagOn('nav-pinned'))
   const navHidden = useAutoHide(!isMobile && !navPinned)
   // The inset the visible kiosk navbar covers; the phone's bottom bar stays in the layout.
-  const navInset = isMobile || navHidden ? '0px' : isBottomBar ? BAR_INSET : RAIL_INSET
+  const navInset = isMobile || navHidden ? '0px' : BAR_INSET
   // The page and header glide as the navbar slides away or back; a pinned navbar never moves, so
   // neither do they (pinning leaves them exactly where they are, un-pinning does not animate).
   const insetMotion = navPinned
     ? ''
     : 'transition-[padding] duration-300 motion-reduce:transition-none'
-  const navbarInsetStyle = {
-    '--navbar-inset-bottom': isBottomBar ? navInset : '0px',
-    '--navbar-inset-left': isBottomBar ? '0px' : navInset,
-  } as CSSProperties
+  const navbarInsetStyle = { '--navbar-inset-bottom': navInset } as CSSProperties
   return {
-    isBottomBar,
     navPinned,
     setNavPinned,
     navHidden,

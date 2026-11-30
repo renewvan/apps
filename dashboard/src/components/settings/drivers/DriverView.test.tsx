@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { renderSettings } from '@/test/renderSettings'
 import type { DriverInfo, DriverRecord, RenewvanBusState } from '@/types'
 
-const STORAGE_KEY = 'renewvan-dashboard-settings-nav-style'
-
 const PI = '10000000a1b2c3d4'
 
 const tankInfo: DriverInfo = {
@@ -371,28 +369,6 @@ describe('Settings Driver page: navigation', () => {
     )
     expect(screen.getByRole('heading', { name: 'Driver' })).toBeInTheDocument()
     expect(firmwareVersion()).toBe('Unknown')
-  })
-
-  describe('as a drawer', () => {
-    beforeEach(() => window.localStorage.setItem(STORAGE_KEY, 'drawer'))
-
-    it('opens Driver in the drawer below the Driver, and Back steps up one level at a time', async () => {
-      const { user } = renderSettings({}, { bus: busWith({ info: tankInfo, health: 'online' }) })
-      await openDevices(user)
-      await user.click(
-        await within(await screen.findByRole('dialog', { name: 'Devices' })).findByRole('button', {
-          name: /^Tank/,
-        }),
-      )
-      const driver = await screen.findByRole('dialog', { name: 'Tank' })
-      await user.click(within(driver).getByRole('button', { name: 'Driver' }))
-
-      const driverInfo = await screen.findByRole('dialog', { name: 'Driver' })
-      expect(within(driverInfo).getByText('v0.8.0')).toBeInTheDocument()
-
-      await user.click(within(driverInfo).getByRole('button', { name: 'Back' }))
-      expect(await screen.findByRole('dialog', { name: 'Tank' })).toBeInTheDocument()
-    })
   })
 })
 

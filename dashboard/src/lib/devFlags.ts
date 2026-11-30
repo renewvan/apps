@@ -1,6 +1,6 @@
 import { writeStorage } from '@/hooks/useStoredState'
 
-/** URL params of this shape are dev flags: `?flag.theme=dark&flag.navbar-position=bottom`. */
+/** URL params of this shape are dev flags: `?flag.theme=dark&flag.start-view=masonry`. */
 const PREFIX = 'flag.'
 const STORAGE_PREFIX = 'renewvan-dashboard-'
 /** Flags that are not a stored setting: each is read by the code it switches. */
@@ -22,8 +22,8 @@ export function devFlagOn(name: string): boolean {
  * Dev builds only: writes every `?flag.<name>=<value>` that is a stored setting to localStorage under
  * `renewvan-dashboard-<name>` before React renders, so the hooks read it as if it had been chosen
  * (the same parse that guards a hand-edited value still applies). It persists, so the URL is needed
- * once. Names are the storage key without its prefix: `theme`, `navbar-position`,
- * `settings-nav-style`, `start-view`, `map-theme`, `power-layout`, `alerts-enabled`, ...
+ * once. Names are the storage key without its prefix: `theme`, `start-view`,
+ * `map-theme`, `power-layout`, `alerts-enabled`, ...
  */
 export function applyDevFlags(): void {
   if (!import.meta.env.DEV || typeof window === 'undefined') return

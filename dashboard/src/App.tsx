@@ -1,5 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Droplet, Gauge, Heater, Map, Settings, Thermometer, ToggleLeft, Zap } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  Droplet,
+  Gauge,
+  Heater,
+  House,
+  Map,
+  Settings,
+  Thermometer,
+  ToggleLeft,
+  Zap,
+} from 'lucide-react'
 import { Tabs } from '@heroui/react'
 import lockupLight from '@renewvan/brand/svg/renewvan-lockup-light.svg'
 import lockupDark from '@renewvan/brand/svg/renewvan-lockup-dark.svg'
@@ -14,7 +24,6 @@ import { devFlagOn } from '@/lib/devFlags'
 import { useLocalHeater } from '@/hooks/useLocalHeater'
 import { DemoBadge } from '@/components/DemoBadge'
 import { UplinkStatusButton } from '@/components/UplinkStatusButton'
-import { Sidebar, type NavItem } from '@/components/Sidebar'
 import { PageErrorBoundary } from '@/components/PageErrorBoundary'
 import { StubPane } from '@/components/StubPane'
 import { AlertsPage } from '@/components/alerts/AlertsPage'
@@ -23,6 +32,8 @@ import type { SettingsSubView } from '@/components/settings/views'
 import { TanksPage } from '@/components/tanks/TanksPage'
 import { TemperaturePage } from '@/components/temperature/TemperaturePage'
 import { RelaysPage } from '@/components/relays/RelaysPage'
+import { LevelsPage } from '@/components/levels/LevelsPage'
+import { isLevelsPage } from '@/components/levels/levelsPages'
 import { HeaterPage, type HeaterPageProps } from '@/components/heater/HeaterPage'
 import { StartPage } from '@/components/start/StartPage'
 import { PowerPage } from '@/components/power/PowerPage'
@@ -39,10 +50,9 @@ import { CommandsContext } from '@/hooks/useCommands'
 import type { Trust } from '@renewvan/core/van'
 import { useStableCallback } from '@/hooks/useStable'
 import { useHeaderHeightVar, useShellLayout } from '@/hooks/useShellLayout'
-import { BottomNavBar } from '@/components/BottomNavBar'
+import { BottomNavBar, type NavItem } from '@/components/BottomNavBar'
 import { resolveMapIsDark, useMapTheme } from '@/hooks/useMapTheme'
 import { useResolvedTheme, useTheme } from '@/hooks/useTheme'
-import { useNavbarPosition } from '@/hooks/useNavbarPosition'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { useStartPowerSources } from '@/hooks/useStartPowerSources'
@@ -91,6 +101,25 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'settings', label: 'Settings', icon: <Settings className="size-5" /> },
 ]
 
+// The Phone layout's bottom bar, grouped as the mobile app's tabs: Home, Energy, Controls, Levels
+// (Tanks and Temperature as sub-tabs) and Climate. Each tab is the kiosk page it shows, under the
+// mobile app's name; Levels is the only one that is not a page of its own (it shows `tanks` or
+// `temperature`). Map and Settings are no tab here: they open from the menu drawer.
+const LEVELS_TAB = 'levels'
+const PHONE_NAV_ITEMS: NavItem[] = [
+  { id: 'start', label: 'Home', icon: <House className="size-5" /> },
+  { id: 'power', label: 'Energy', icon: <Zap className="size-5" /> },
+  { id: 'switches', label: 'Controls', icon: <ToggleLeft className="size-5" /> },
+  { id: LEVELS_TAB, label: 'Levels', icon: <Droplet className="size-5" /> },
+  { id: 'heater', label: 'Climate', icon: <Heater className="size-5" /> },
+]
+
+/** The phone's panes: Tanks and Temperature share the Levels pane; every other page has its own. */
+const PHONE_PANES: NavItem[] = [
+  ...NAV_ITEMS.filter((item) => !isLevelsPage(item.id)),
+  { id: LEVELS_TAB, label: 'Levels', icon: <Droplet className="size-5" /> },
+]
+
 // Reachable via the header's `AlertsButton` + `?page=alerts` deep link
 // only — deliberately excluded from `NAV_ITEMS`/`Sidebar` per explicit
 // request, so `useUrlPage` needs its own superset of valid ids.
@@ -106,7 +135,6 @@ function App() {
   // The browser-local preferences the shell and the pages draw from; Settings calls the same hooks,
   // which read one stored value per key, so the two can never disagree.
   const [theme, setTheme] = useTheme()
-  const [navbarPosition] = useNavbarPosition()
   const [mapTheme] = useMapTheme()
   const [hiddenTemperatures] = useHiddenTemperatures()
   const [alertsEnabled] = useAlertsEnabled()
@@ -163,16 +191,13 @@ function App() {
     })
   const unseenAlertCount = useUnseenAlertCount(activePage)
   const isMobile = useIsMobile()
+  // On a phone, Tanks and Temperature show in the Levels tab; the URL keeps the page itself.
+  const shownPage = isMobile && isLevelsPage(activePage) ? LEVELS_TAB : activePage
+  // The Levels tab opens Tanks, as the mobile app's does.
+  const selectTab = (id: string) => goToPage(id === LEVELS_TAB ? 'tanks' : id)
   // Derived at render and never written: the stored kiosk choice survives a phone visit.
-  const {
-    isBottomBar,
-    navPinned,
-    setNavPinned,
-    navHidden,
-    insetMotion,
-    panelClass,
-    navbarInsetStyle,
-  } = useShellLayout(isMobile, navbarPosition)
+  const { navPinned, setNavPinned, navHidden, insetMotion, panelClass, navbarInsetStyle } =
+    useShellLayout(isMobile)
   // A page (the Settings subpage) can ask the shell to hide its header, because it shows its own
   // navigation bar in that place.
   const [headerHidden, setHeaderHidden] = useState(false)
@@ -258,15 +283,13 @@ function App() {
   // surface or border, only a soft scrim fading out below it so the logo and icons stay readable on
   // any tile. Everywhere else it is a bar above the page.
   const floatingHeader = activePage === 'map' && !headerHidden
-  // The rail spans the full height of the app (header included), so while it is up the kiosk header
-  // pads itself clear of it, which pushes the logo to the right; the pages do the same for their edge.
   const header = (
     <header
       ref={headerRef}
       className={cn(
         isMobile
           ? 'flex items-center justify-between px-4 py-2'
-          : 'grid grid-cols-[1fr_auto_1fr] items-center py-2 pr-4 pl-[calc(1rem+var(--navbar-inset-left))]',
+          : 'grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2',
         floatingHeader
           ? 'pointer-events-none absolute inset-x-0 top-0 z-20 bg-linear-to-b from-black/50 to-transparent [&>*]:pointer-events-auto'
           : 'shrink-0',
@@ -305,7 +328,7 @@ function App() {
   )
 
   // One page per nav item; one that is not built yet shows a stub.
-  const renderPage = (item: NavItem) => {
+  const renderPage = (item: NavItem): ReactNode => {
     switch (item.id) {
       case 'start':
         return (
@@ -350,6 +373,21 @@ function App() {
         )
       case 'heater':
         return <HeaterPage {...heaterProps} />
+      case LEVELS_TAB: {
+        const tanks = NAV_ITEMS.find((nav) => nav.id === 'tanks')
+        const temperature = NAV_ITEMS.find((nav) => nav.id === 'temperature')
+        return (
+          <LevelsPage
+            page={isLevelsPage(activePage) ? activePage : 'tanks'}
+            onPageChange={goToPage}
+          >
+            {{
+              tanks: tanks && renderPage(tanks),
+              temperature: temperature && renderPage(temperature),
+            }}
+          </LevelsPage>
+        )
+      }
       case 'settings':
         return (
           <SettingsPage
@@ -366,7 +404,7 @@ function App() {
 
   const panels = (
     <>
-      {NAV_ITEMS.map((item) => (
+      {(isMobile ? PHONE_PANES : NAV_ITEMS).map((item) => (
         <Tabs.Panel key={item.id} id={item.id} className={panelClass}>
           <PageErrorBoundary name={item.id}>{renderPage(item)}</PageErrorBoundary>
         </Tabs.Panel>
@@ -390,34 +428,27 @@ function App() {
           <EntityIconsContext.Provider value={entityIcons}>
             <ShellHeaderContext.Provider value={setHeaderHidden}>
               <div className="bg-background text-foreground flex h-svh flex-col overflow-hidden">
-                {/* One `Tabs` root holds the header, the nav and the panes, so the left rail can span the
-          full height of the app. The nav precedes the panes in the DOM (React Aria warns when a
-          tab panel renders before its tab list). On the kiosk the nav, rail or bar, is an
-          absolutely positioned, translucent, auto-hiding overlay that never pushes the panes;
-          the root publishes how much of their edge it covers (`navbarInsetStyle`) and the header
-          and any page that must not run under it pad themselves by that. Phone: `Sidebar`'s own
-          bottom bar, moved below the panes by its `order-last`. Keyed by layout: HeroUI's sliding
-          indicator measures its tab once and does not re-measure when the list swaps between the
-          rail and a bar under the same root. */}
+                {/* One `Tabs` root holds the nav, the header and the panes. The nav, always a bottom
+          bar, precedes the panes in the DOM (React Aria warns when a tab panel renders before
+          its tab list). On the kiosk it is an absolutely positioned, translucent, auto-hiding
+          overlay that never pushes the panes; the root publishes how much of their bottom edge
+          it covers (`navbarInsetStyle`) and any page that must not run under it pads itself by
+          that. Phone: a static bar, moved below the panes by its `order-last`. Keyed by layout:
+          HeroUI's sliding indicator measures its tab once and does not re-measure when the list
+          swaps between the two bars under the same root. */}
                 <Tabs
-                  key={isMobile ? 'phone' : navbarPosition}
-                  selectedKey={activePage}
-                  onSelectionChange={(key) => goToPage(String(key))}
-                  orientation={isMobile || isBottomBar ? 'horizontal' : 'vertical'}
+                  key={isMobile ? 'phone' : 'kiosk'}
+                  selectedKey={shownPage}
+                  onSelectionChange={(key) => selectTab(String(key))}
+                  orientation="horizontal"
                   style={navbarInsetStyle}
                   className={cn('min-h-0 flex-1 gap-0!', !isMobile && 'relative overflow-hidden')}
                 >
-                  {isBottomBar ? (
-                    <BottomNavBar items={NAV_ITEMS} hidden={navHidden} />
-                  ) : (
-                    <Sidebar
-                      items={
-                        isMobile ? NAV_ITEMS.filter((item) => item.id !== 'settings') : NAV_ITEMS
-                      }
-                      isMobile={isMobile}
-                      hidden={navHidden}
-                    />
-                  )}
+                  <BottomNavBar
+                    items={isMobile ? PHONE_NAV_ITEMS : NAV_ITEMS}
+                    isMobile={isMobile}
+                    hidden={navHidden}
+                  />
                   <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
                     {header}
                     {panels}

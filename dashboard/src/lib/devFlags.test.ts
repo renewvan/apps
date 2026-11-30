@@ -8,10 +8,10 @@ afterEach(() => {
 
 describe('dev flags', () => {
   it('writes stored settings under their storage key', () => {
-    window.history.pushState({}, '', '/?flag.theme=dark&flag.navbar-position=bottom')
+    window.history.pushState({}, '', '/?flag.theme=dark&flag.start-view=masonry')
     applyDevFlags()
     expect(window.localStorage.getItem('renewvan-dashboard-theme')).toBe('dark')
-    expect(window.localStorage.getItem('renewvan-dashboard-navbar-position')).toBe('bottom')
+    expect(window.localStorage.getItem('renewvan-dashboard-start-view')).toBe('masonry')
   })
 
   it('keeps session flags out of storage and ignores bad names', () => {

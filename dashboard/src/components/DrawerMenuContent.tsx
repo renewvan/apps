@@ -1,14 +1,23 @@
 import type { ComponentProps } from 'react'
-import { CircleUser, Clapperboard, LayoutGrid, Settings, SquareSparkles, Van } from 'lucide-react'
+import {
+  CircleUser,
+  Clapperboard,
+  LayoutGrid,
+  Map,
+  Settings,
+  SquareSparkles,
+  Van,
+} from 'lucide-react'
 import { DrawerGroup } from '@/components/DrawerGroup'
 import { DrawerRow } from '@/components/DrawerRow'
 import { DisplaySleepButton } from '@/components/DisplaySleepButton'
 import { ThemeToggleButton } from '@/components/ThemeToggleButton'
 import { UplinkStatusButton } from '@/components/UplinkStatusButton'
 
-/** The phone drawer's body: two groups of rows. Profile has My Account, My Van and Widgets; System
- * has Automations, Scenes and Settings (not a bottom-bar tab on a phone). My Van and Widgets open their Settings pages; the rest are disabled
- * placeholders. */
+/** The phone drawer's body: two groups of rows. Profile has My Account, My Van, Map and Widgets;
+ * System has Automations, Scenes and Settings. Map and Settings are pages that are no bottom-bar tab
+ * on a phone (the bar holds the mobile app's five tabs); My Van and Widgets open their Settings
+ * pages; the rest are disabled placeholders. */
 export function DrawerMenuControls({
   close,
   activePage,
@@ -34,6 +43,17 @@ export function DrawerMenuControls({
           onPress={() => {
             close()
             onOpenVan()
+          }}
+        />
+        <DrawerRow
+          icon={<Map className="size-5" />}
+          label="Map"
+          navigates
+          active={activePage === 'map'}
+          data-testid="map-button"
+          onPress={() => {
+            close()
+            onGoToPage('map')
           }}
         />
         <DrawerRow
