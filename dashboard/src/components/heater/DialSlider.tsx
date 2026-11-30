@@ -32,6 +32,8 @@ export interface DialSliderProps {
   marker?: number
   /** Text under the value, beside a thermometer: the current reading. */
   reading?: string
+  /** Which sensor `reading` comes from, in small text under it ("External probe" or "Heater sensor"). */
+  source?: string
   disabled: boolean
   /** A command is in flight: the dial shows its target with a spinner and ignores input. */
   busy: boolean
@@ -78,6 +80,7 @@ export function DialSlider({
   status,
   marker,
   reading,
+  source,
   disabled,
   busy,
   onCommit,
@@ -217,7 +220,7 @@ export function DialSlider({
                   fill="var(--background)"
                   fillOpacity={0.45}
                 />
-                <circle cx={markX} cy={markY} r={4} fill="var(--background)" fillOpacity={0.6} />
+                <circle cx={markX} cy={markY} r={4} fill="var(--background)" fillOpacity={0.8} />
               </>
             )}
             {shown !== undefined && (
@@ -254,6 +257,9 @@ export function DialSlider({
                 <Thermometer aria-hidden="true" className="size-4" />
                 {reading}
               </span>
+            )}
+            {reading !== undefined && source !== undefined && (
+              <span className="text-muted text-xs">{source}</span>
             )}
             {busy && <Spinner size="sm" />}
           </div>

@@ -90,6 +90,29 @@ describe('HeaterPage', () => {
     expect(readings).toBeVisible()
     expect(readings).toHaveTextContent('3000 rpm')
     expect(readings).toHaveTextContent('Fuel pump')
+    expect(screen.getByText('Heater sensor')).toBeInTheDocument()
+  })
+
+  it('shows the external probe on the dial when that is the selected sensor', () => {
+    setup({
+      cabin: { ...RUNNING, mode: 'external_temperature', external_temperature_c: 3 } as Heater,
+    })
+    expect(screen.getByText('External probe')).toBeInTheDocument()
+    expect(screen.getAllByText('3.0 °C')).toHaveLength(2) // the dial and the External readout
+  })
+
+  it('names the controls switch state beside it', () => {
+    setup({ cabin: OFF })
+    expect(screen.getByText('Enabled')).toBeInTheDocument()
+    cleanup()
+    setup({ cabin: { ...OFF, commands_enabled: false } })
+    expect(screen.getByText('Disabled')).toBeInTheDocument()
+  })
+
+  it('shows a dash on the dial when the selected probe sends nothing', () => {
+    setup({ cabin: { ...RUNNING, mode: 'external_temperature' } as Heater })
+    expect(screen.getByText('External probe')).toBeInTheDocument()
+    expect(screen.queryByText('19.4 °C')).toBeInTheDocument() // the Internal readout only
   })
 
   it('turns the heater controls on and off from the switch in the dial card header', async () => {
@@ -229,9 +252,9 @@ describe('HeaterPage', () => {
     ).toHaveTextContent('01:15')
   })
 
-  it('reads Unknown, with controls off, when the driver is not online', () => {
+  it('says so, with controls off, when the driver is not online', () => {
     setup({ cabin: RUNNING }, { driverOnline: false })
-    expect(screen.getByText('Unknown')).toBeInTheDocument()
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('not online')
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
   })
@@ -308,9 +331,9 @@ describe('HeaterPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('reads Unknown when the driver cleared the live fields', () => {
+  it('says so when the driver cleared the live fields', () => {
     setup({ cabin: { name: 'Cabin heater', commands_enabled: true } })
-    expect(screen.getByText('Unknown')).toBeInTheDocument()
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument()
     expect(screen.getByText('No recent reading from the heater.')).toBeInTheDocument()
   })
 

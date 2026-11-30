@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { ControlsAlert } from '@/components/ControlsAlert'
 import {
   AlertDialog,
   Button,
@@ -26,6 +27,7 @@ import {
   SETPOINT_RANGE,
   hasError,
   phaseLabel,
+  selectedProbe,
   type HeaterTimer,
   type OperatingMode,
 } from '@renewvan/core/sensors'
@@ -63,16 +65,13 @@ const OPERATING_MODE_ICONS: Record<OperatingMode, LucideIcon> = {
   thermostat: SunSnow,
 }
 
-/** The heater's name and what it is doing, as one row. */
+/** The heater's name and its controls switch, with the switch's state in words, as one row. */
 function HeaterTitle({
   label,
-  status,
   commands,
 }: {
   label: string
-  status: string | undefined
-  /** When given, the status is replaced by the controls switch. */
-  commands?: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }
+  commands: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }
 }) {
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-2">
@@ -80,26 +79,24 @@ function HeaterTitle({
         <HeaterIcon aria-hidden="true" className="text-muted size-4 shrink-0" />
         <span className="truncate">{label}</span>
       </h2>
-      {commands ? (
-        <div className="flex items-center gap-2">
-          {/* The dial shows the phase; only "Unknown" (not reporting) is worth keeping up here. */}
-          {commands.disabled && <span className="text-sm font-semibold">{status}</span>}
-          <Switch
-            isSelected={commands.on}
-            isDisabled={commands.disabled}
-            onChange={commands.onChange}
-          >
-            <Switch.Content>
-              <Label className="sr-only">{`${label} controls`}</Label>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-            </Switch.Content>
-          </Switch>
-        </div>
-      ) : (
-        <span className="text-sm font-semibold">{status}</span>
-      )}
+      <div className="flex items-center gap-2">
+        {/* The switch's own state in words; the dial and the info line say what the heater does. */}
+        <span aria-hidden="true" className="text-muted text-sm">
+          {commands.on ? 'Enabled' : 'Disabled'}
+        </span>
+        <Switch
+          isSelected={commands.on}
+          isDisabled={commands.disabled}
+          onChange={commands.onChange}
+        >
+          <Switch.Content>
+            <Label className="sr-only">{`${label} controls`}</Label>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Content>
+        </Switch>
+      </div>
     </div>
   )
 }
@@ -147,7 +144,8 @@ export function HeaterCard({
   // Ventilation, where the fan runs and nothing burns.
   const tone = view.heating ? 'var(--warning)' : 'var(--accent)'
   const toneFg = view.heating ? 'var(--warning-foreground)' : 'var(--accent-foreground)'
-  const cabin = reporting ? heater.internal_temperature_c : undefined
+  const probe = reporting ? selectedProbe(heater) : undefined
+  const cabin = probe?.celsius
 
   // Start/Stop sits under the mode buttons on a phone, and at the foot of the status card on the kiosk.
   const infoLine =
@@ -202,7 +200,10 @@ export function HeaterCard({
       tone={tone}
       status={phase}
       marker={view.byPower ? undefined : cabin}
-      reading={cabin === undefined ? undefined : `${cabin.toFixed(1)} °C`}
+      reading={
+        probe === undefined ? undefined : cabin === undefined ? '—' : `${cabin.toFixed(1)} °C`
+      }
+      source={probe?.label}
       disabled={!view.settingsOk}
       busy={view.dialBusy}
       onCommit={(to) =>
@@ -377,7 +378,6 @@ export function HeaterCard({
           <Card.Header className={HEADER_CLASS}>
             <HeaterTitle
               label={label}
-              status={reporting ? phase : 'Unknown'}
               commands={{
                 on: commandsOn,
                 disabled: frozen || !reporting,
@@ -436,7 +436,6 @@ export function HeaterCard({
         <Card.Header className={HEADER_CLASS}>
           <HeaterTitle
             label={label}
-            status={reporting ? phase : 'Unknown'}
             commands={{
               on: commandsOn,
               // Frozen or not reporting: nothing would answer the change.
@@ -476,18 +475,6 @@ export function HeaterCard({
   )
 }
 
-/** Banner for the one reason every heater reads Unknown or disabled. */
-function Banner({ demo, driverOnline }: { demo: boolean; driverOnline: boolean }) {
-  if (!demo && driverOnline) return null
-  return (
-    <p role="status" className="bg-surface text-muted rounded-xl px-3 py-2 text-xs">
-      {demo
-        ? 'Demo mode: controls are disabled.'
-        : 'The heater driver is not online. The heater is unknown and its controls are disabled.'}
-    </p>
-  )
-}
-
 /**
  * The Heater page: one card per heater with its phase, readings and controls. The page claims no
  * more than the bus does: a command shows pending until the retained field changes, and a heater
@@ -512,7 +499,11 @@ export function HeaterPage(commands: HeaterPageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 max-md:pt-3">
-      <Banner demo={demo} driverOnline={driverOnline} />
+      <ControlsAlert
+        demo={demo}
+        driverOnline={driverOnline}
+        offline="The heater driver is not online. The heater is unknown and its controls are disabled."
+      />
       <div
         className={`grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 ${
           ids.length === 1 ? 'md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)]' : ''
