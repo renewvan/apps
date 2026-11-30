@@ -141,7 +141,7 @@ export function HeaterView() {
             </Card>
             <p className="text-muted px-1 text-sm">
               {reason ??
-                'The sensor a temperature mode reads. The external sensor is available once one is fitted.'}
+                'The sensor a temperature mode regulates on. Internal is in the heater’s air intake; External is the probe you place in the cabin, available once one is fitted.'}
             </p>
             <Card>
               <dl

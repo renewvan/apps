@@ -10,8 +10,8 @@ export const PHASE_LABELS: Record<HeaterPhase, string> = {
 }
 
 export const MODE_LABELS: Record<HeaterMode, string> = {
-  heater_temperature: 'Internal',
-  external_temperature: 'External',
+  heater_temperature: 'Internal sensor',
+  external_temperature: 'External sensor',
   power: 'Fixed power',
 }
 

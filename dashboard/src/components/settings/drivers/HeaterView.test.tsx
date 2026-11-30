@@ -30,8 +30,8 @@ describe('HeaterView', () => {
         bus: { heaters: { cabin: HEATER } },
       },
     )
-    await user.click(screen.getByRole('button', { name: /Heater.*Internal/ }))
-    expect(screen.getByRole('radio', { name: 'Internal' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: /Heater.*Internal sensor/ }))
+    expect(screen.getByRole('radio', { name: 'Internal sensor' })).toBeChecked()
   })
 
   it('lists the heater readings', () => {
@@ -44,8 +44,8 @@ describe('HeaterView', () => {
 
   it('shows both sensors, the external probe disabled, when no probe is fitted', () => {
     renderSettings({}, { url: URL, bus: { heaters: { cabin: HEATER } } })
-    expect(screen.getByRole('radio', { name: 'Internal' })).toBeChecked()
-    expect(screen.getByRole('radio', { name: 'External' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Internal sensor' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'External sensor' })).toBeDisabled()
   })
 
   it('switches to the external probe when one is fitted', async () => {
@@ -55,27 +55,27 @@ describe('HeaterView', () => {
       { setHeaterMode },
       { url: URL, bus: { heaters: { cabin: heater } } },
     )
-    await user.click(screen.getByRole('radio', { name: 'External' }))
+    await user.click(screen.getByRole('radio', { name: 'External sensor' }))
     expect(setHeaterMode).toHaveBeenCalledWith('cabin', 'external_temperature')
   })
 
   it('keeps the external probe listed while it is the sensor in use', () => {
     const heater = { ...HEATER, mode: 'external_temperature' as const }
     renderSettings({}, { url: URL, bus: { heaters: { cabin: heater } } })
-    expect(screen.getByRole('radio', { name: 'External' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'External sensor' })).toBeChecked()
   })
 
   it('is disabled in Power mode, and says why', () => {
     const heater = { ...HEATER, mode: 'power' as const }
     renderSettings({}, { url: URL, bus: { heaters: { cabin: heater } } })
-    expect(screen.getByRole('radio', { name: 'Internal' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Internal sensor' })).toBeDisabled()
     expect(screen.getByText(/Switch to Temperature mode/)).toBeInTheDocument()
   })
 
   it('is disabled while commands are off on the driver', () => {
     const heater = { ...HEATER, commands_enabled: false }
     renderSettings({}, { url: URL, bus: { heaters: { cabin: heater } } })
-    expect(screen.getByRole('radio', { name: 'Internal' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Internal sensor' })).toBeDisabled()
     expect(screen.getByText(/Commands are turned off/)).toBeInTheDocument()
   })
   it('asks before enabling controls, then sends the command', async () => {
