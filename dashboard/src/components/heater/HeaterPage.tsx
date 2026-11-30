@@ -79,7 +79,8 @@ function HeaterTitle({
         <HeaterIcon aria-hidden="true" className="text-muted size-4 shrink-0" />
         <span className="truncate">{label}</span>
       </h2>
-      <div className="flex flex-col items-center gap-0.5">
+      {/* The label hangs below the switch (absolute), so the header keeps the switch's height. */}
+      <div className="relative flex items-center">
         <Switch
           isSelected={commands.on}
           isDisabled={commands.disabled}
@@ -93,7 +94,10 @@ function HeaterTitle({
           </Switch.Content>
         </Switch>
         {/* The switch's own state in words; the dial and the info line say what the heater does. */}
-        <span aria-hidden="true" className="text-muted text-[10px] leading-none">
+        <span
+          aria-hidden="true"
+          className="text-muted absolute top-full left-1/2 mt-1 -translate-x-1/2 text-[10px] leading-none whitespace-nowrap"
+        >
           {commands.on ? 'Enabled' : 'Disabled'}
         </span>
       </div>

@@ -312,8 +312,17 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
 }
 
 const styles = StyleSheet.create({
-  headerRight: { alignItems: 'center', gap: 2 },
-  switchState: { fontSize: 10 },
+  // The label hangs below the switch (absolute), so the header keeps the switch's height.
+  headerRight: { alignItems: 'center' },
+  switchState: {
+    position: 'absolute',
+    top: '100%',
+    left: -24,
+    right: -24,
+    marginTop: 4,
+    fontSize: 10,
+    textAlign: 'center',
+  },
   content: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   infoText: { fontSize: 12, flex: 1 },
