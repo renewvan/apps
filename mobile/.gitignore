@@ -43,9 +43,6 @@ yarn-error.*
 # Local env overrides (EXPO_PUBLIC_MQTT_WS_URL/credentials)
 .env
 
-# Local scratch notes; never committed
-.scratch/
-
 # Graphify knowledge graph; built per machine with `graphify update .`
 graphify-out/
 
@@ -53,3 +50,4 @@ graphify-out/
 .agents/
 .claude/skills/
 skills-lock.json
+.scratch/

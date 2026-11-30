@@ -145,7 +145,6 @@ export default defineConfig({
       'pnpm-lock.yaml',
       '*.min.*',
       'dashboard/docs/',
-      '.scratch/',
     ],
   },
   staged: {
