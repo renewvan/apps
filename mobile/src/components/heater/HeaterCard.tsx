@@ -151,6 +151,13 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
       title={label}
       right={
         <View style={styles.headerRight}>
+          <NativeSwitch
+            label={`${label} controls`}
+            value={commandsOn}
+            // Frozen or not reporting: nothing would answer the change.
+            disabled={frozen || !reporting}
+            onChange={(on) => commands.setHeaterCommandsEnabled(id, on)}
+          />
           {/* The switch's own state in words; the dial and the info line say what the heater does. */}
           <Text
             accessibilityElementsHidden
@@ -159,13 +166,6 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
           >
             {commandsOn ? 'Enabled' : 'Disabled'}
           </Text>
-          <NativeSwitch
-            label={`${label} controls`}
-            value={commandsOn}
-            // Frozen or not reporting: nothing would answer the change.
-            disabled={frozen || !reporting}
-            onChange={(on) => commands.setHeaterCommandsEnabled(id, on)}
-          />
         </View>
       }
     />
@@ -312,8 +312,17 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
 }
 
 const styles = StyleSheet.create({
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  switchState: { fontSize: 14 },
+  // The label hangs below the switch (absolute), so the header keeps the switch's height.
+  headerRight: { alignItems: 'center' },
+  switchState: {
+    position: 'absolute',
+    top: '100%',
+    left: -24,
+    right: -24,
+    marginTop: 6,
+    fontSize: 10,
+    textAlign: 'center',
+  },
   content: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   infoText: { fontSize: 12, flex: 1 },
