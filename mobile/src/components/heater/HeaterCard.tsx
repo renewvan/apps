@@ -22,6 +22,7 @@ import {
   formatClock,
   hasError,
   phaseLabel,
+  selectedProbe,
   type OperatingMode,
 } from '@renewvan/core/sensors'
 import { alpha, radius, useTheme } from '@/theme'
@@ -117,7 +118,9 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
   // Ventilation, where the fan runs and nothing burns.
   const tone = view.heating ? colors.warning : colors.accent
   const toneFg = view.heating ? colors.warningForeground : colors.accentForeground
-  const cabin = reporting ? heater.internal_temperature_c : undefined
+  // The sensor the heater regulates on: the external probe in External mode, else its own sensor.
+  const probe = reporting ? selectedProbe(heater) : undefined
+  const cabin = probe?.celsius
 
   const confirmStart = () => {
     confirm({
@@ -148,10 +151,14 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
       title={label}
       right={
         <View style={styles.headerRight}>
-          {/* The dial shows the phase; only "Unknown" (not reporting) is worth keeping up here. */}
-          {!reporting && (
-            <Text style={[styles.unknown, { color: colors.foreground }]}>Unknown</Text>
-          )}
+          {/* The switch's own state in words; the dial and the info line say what the heater does. */}
+          <Text
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            style={[styles.switchState, { color: colors.muted }]}
+          >
+            {commandsOn ? 'Enabled' : 'Disabled'}
+          </Text>
           <NativeSwitch
             label={`${label} controls`}
             value={commandsOn}
@@ -175,7 +182,10 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
         tone={tone}
         status={phase}
         marker={view.byPower ? undefined : cabin}
-        reading={cabin === undefined ? undefined : `${cabin.toFixed(1)} °C`}
+        reading={
+          probe === undefined ? undefined : cabin === undefined ? '—' : `${cabin.toFixed(1)} °C`
+        }
+        source={probe?.label}
         disabled={!view.settingsOk}
         busy={view.dialBusy}
         onCommit={(to) =>
@@ -303,7 +313,7 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
 
 const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  unknown: { fontSize: 14, fontWeight: '600' },
+  switchState: { fontSize: 14 },
   content: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   infoText: { fontSize: 12, flex: 1 },
