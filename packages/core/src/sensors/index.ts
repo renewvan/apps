@@ -62,6 +62,7 @@ export {
   selectedProbe,
   startSummary,
   statusLine,
+  temperatureSource,
   timerLabel,
   type HeaterSensor,
   type HeaterTimer,

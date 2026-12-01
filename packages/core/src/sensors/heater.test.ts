@@ -15,6 +15,7 @@ import {
   sensorLocked,
   startSummary,
   statusLine,
+  temperatureSource,
 } from './heater'
 
 describe('start summary', () => {
@@ -56,6 +57,16 @@ describe('operating mode', () => {
     expect(heaterSensor({ mode: 'external_temperature' })).toBe('external_temperature')
     expect(heaterSensor({ mode: 'power' })).toBeUndefined()
     expect(heaterSensor({})).toBeUndefined()
+  })
+
+  it('names the temperature source only in Temperature and Thermostat', () => {
+    expect(temperatureSource({ mode: 'heater_temperature' })).toBe('heater_temperature')
+    expect(temperatureSource({ mode: 'external_temperature', thermostat: true })).toBe(
+      'external_temperature',
+    )
+    expect(temperatureSource({ mode: 'power' })).toBeUndefined()
+    expect(temperatureSource({ mode: 'external_temperature', ventilating: true })).toBeUndefined()
+    expect(temperatureSource({})).toBeUndefined()
   })
 
   it('offers the four modes the heater can be commanded into, not Heat + ventilation', () => {

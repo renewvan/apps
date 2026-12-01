@@ -85,6 +85,15 @@ export function heaterSensor(heater: Heater): HeaterSensor | undefined {
 }
 
 /**
+ * The sensor a temperature mode (Temperature or Thermostat) regulates on, for the readouts' check
+ * mark: nothing in Power and Ventilation, which read no sensor (manual §4.3) even though the hub's
+ * `mode` still carries one while ventilating.
+ */
+export function temperatureSource(heater: Heater): HeaterSensor | undefined {
+  return sensorLocked(operatingMode(heater)) ? undefined : heaterSensor(heater)
+}
+
+/**
  * The reading the heater regulates on, for the dial: the external probe in External mode, else the
  * heater's own sensor (also in Power and Ventilation, where none is selected but it is still the
  * one reading every heater reports). `celsius` is undefined when the probe sends nothing (no probe

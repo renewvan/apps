@@ -1,4 +1,5 @@
 import {
+  Check,
   Fan,
   Flame,
   Heater as HeaterIcon,
@@ -24,6 +25,7 @@ import {
   hasError,
   phaseLabel,
   selectedProbe,
+  temperatureSource,
   type OperatingMode,
 } from '@renewvan/core/sensors'
 import { alpha, radius, useTheme } from '@/theme'
@@ -79,9 +81,19 @@ function Readings({ heater, reporting }: { heater: Heater; reporting: boolean })
   const { colors } = useTheme()
   const seconds = useRunTime(heater)
   const show = (text: string) => (reporting ? text : '—')
-  const rows: [label: string, value: string][] = [
-    ['External', show(fmt(heater.external_temperature_c, 1, '°C'))],
-    ['Internal', show(fmt(heater.internal_temperature_c, 1, '°C'))],
+  // A check marks the sensor a Temperature or Thermostat mode regulates on.
+  const source = reporting ? temperatureSource(heater) : undefined
+  const rows: [label: string, value: string, source?: boolean][] = [
+    [
+      'External',
+      show(fmt(heater.external_temperature_c, 1, '°C')),
+      source === 'external_temperature',
+    ],
+    [
+      'Internal',
+      show(fmt(heater.internal_temperature_c, 1, '°C')),
+      source === 'heater_temperature',
+    ],
     ['Heater', show(fmt(heater.heater_temperature_c, 1, '°C'))],
     ['Voltage', show(fmt(heater.voltage_v, 1, 'V'))],
     ['Fan', show(fmt(heater.fan_rpm, 0, 'rpm'))],
@@ -90,9 +102,19 @@ function Readings({ heater, reporting }: { heater: Heater; reporting: boolean })
   ]
   return (
     <View style={styles.readings}>
-      {rows.map(([label, value]) => (
+      {rows.map(([label, value, isSource]) => (
         <View key={label} style={styles.reading}>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+          <View style={styles.readingLabel}>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+            {isSource && (
+              <Check
+                size={14}
+                color={colors.accent}
+                strokeWidth={3}
+                accessibilityLabel="temperature source"
+              />
+            )}
+          </View>
           <Text style={[styles.readingValue, { color: colors.foreground }]}>{value}</Text>
         </View>
       ))}
@@ -349,5 +371,6 @@ const styles = StyleSheet.create({
   },
   readings: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   reading: { width: '50%', gap: 2 },
+  readingLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   readingValue: { fontSize: 14, fontWeight: '600', ...tabular },
 })

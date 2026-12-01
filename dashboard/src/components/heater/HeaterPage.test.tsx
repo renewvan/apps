@@ -101,6 +101,15 @@ describe('HeaterPage', () => {
     expect(screen.getAllByText('3.0 °C')).toHaveLength(2) // the dial and the External readout
   })
 
+  it('checks the readout of the sensor a temperature mode regulates on', () => {
+    setup({ cabin: { ...RUNNING, mode: 'external_temperature' } as Heater })
+    const check = screen.getByRole('img', { name: 'temperature source' })
+    expect(check.closest('dt')).toHaveTextContent('External')
+    cleanup()
+    setup({ cabin: { ...RUNNING, mode: 'power' } as Heater })
+    expect(screen.queryByRole('img', { name: 'temperature source' })).not.toBeInTheDocument()
+  })
+
   it('names the fault when the driver publishes its name', () => {
     setup({
       cabin: { ...OFF, error_code: 30, error_name: 'No connection to the control panel' },
