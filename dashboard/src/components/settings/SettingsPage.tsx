@@ -162,7 +162,9 @@ export const SettingsPage = memo(function SettingsPage({
   navPinned,
   onNavPinnedChange,
 }: SettingsPageProps) {
-  const { drivers, relayGroups, demo: demoMode } = useLiveVan()
+  const { drivers, relayGroups, demo: demoMode, instances } = useLiveVan()
+  // Every probe the Start page's sides can read, a heater's external probe included.
+  const probes = Object.fromEntries(instances.temperature.map(({ id, record }) => [id, record]))
   const relayGroupList = relayGroups.list
   const { state, kiosk, status: busStatus, tailscale, hubStatus } = useRawBus()
   const { tanks, batteries, solar, chargers, gps, temperatures, relays, tilt } = state
@@ -384,7 +386,7 @@ export const SettingsPage = memo(function SettingsPage({
             onTilesChange={setStartTiles}
             onOpen={setView}
             sources={startPowerSources}
-            temperatures={temperatures}
+            temperatures={probes}
           />
         )
       case 'start-power-readings':
@@ -396,7 +398,7 @@ export const SettingsPage = memo(function SettingsPage({
           <TemperaturesView
             sources={startPowerSources}
             onChange={setStartPowerSources}
-            temperatures={temperatures}
+            temperatures={probes}
           />
         )
       case 'power-page':
@@ -404,13 +406,7 @@ export const SettingsPage = memo(function SettingsPage({
       case 'map-page':
         return <MapPageView theme={mapTheme} onChange={setMapTheme} />
       case 'temperature-page':
-        return (
-          <TemperaturePageView
-            temperatures={temperatures}
-            hidden={hiddenTemperatures}
-            onChange={setHiddenTemperatures}
-          />
-        )
+        return <TemperaturePageView hidden={hiddenTemperatures} onChange={setHiddenTemperatures} />
       case 'relays-page':
         return <RelaysPageView onOpen={openRelayGroup} />
       case 'relay-group':

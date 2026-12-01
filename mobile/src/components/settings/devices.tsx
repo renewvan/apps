@@ -47,6 +47,7 @@ import {
   type SignalQuality,
   MODE_LABELS,
   canChangeSettings,
+  externalProbeFitted,
   heaterSensor,
   isReporting,
   operatingMode,
@@ -518,8 +519,7 @@ export function HeaterView() {
         const label = heater.name ?? id
         const enabled = heater.commands_enabled === true
         const inUse = heaterSensor(heater)
-        const probeFitted =
-          heater.external_temperature_c !== undefined || inUse === 'external_temperature'
+        const probeFitted = externalProbeFitted(heater)
         const reason = lockReason(heater)
         const reporting = isReporting(heater)
         const reading = (text: string | null) => (reporting ? text : null)

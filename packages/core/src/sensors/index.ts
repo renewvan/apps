@@ -50,9 +50,12 @@ export {
   canChangeSettings,
   canStart,
   canStop,
+  externalProbeFitted,
   faultText,
   formatClock,
   hasError,
+  heaterProbeId,
+  heaterProbes,
   heaterSensor,
   isReporting,
   modeSwitchBlock,
@@ -68,6 +71,7 @@ export {
   type HeaterTimer,
   type HeaterTimerKind,
   type OperatingMode,
+  type TemperatureProbe,
 } from './heater'
 export { compassPoint, facesLeft, headingDeg } from './vanMarker'
 export { parseForecast, type Day, type Weather } from './forecast'

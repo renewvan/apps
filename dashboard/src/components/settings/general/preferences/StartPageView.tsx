@@ -3,8 +3,7 @@ import { Button, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { FLUID_LABELS } from '@renewvan/core/tank'
 import { Card, ChoiceRow } from '../../shared/ChoiceRow'
 import { GroupRow } from '../../shared/GroupRow'
-import { sensorLabel, sortedSensorIds } from '@renewvan/core/sensors'
-import type { TemperatureSensor } from '@/types'
+import { sensorLabel, sortedSensorIds, type TemperatureProbe } from '@renewvan/core/sensors'
 import type { SettingsSubView } from '../../views'
 import { START_TILES } from '@/components/start/widgets/registry'
 import type { StartWidgetId } from '@/hooks/useStartLayout'
@@ -195,7 +194,7 @@ interface StartPageViewProps {
   layout: readonly StartWidgetId[]
   tiles: StartTiles
   onTilesChange: (tiles: StartTiles) => void
-  temperatures: Record<string, Partial<TemperatureSensor>>
+  temperatures: Record<string, TemperatureProbe>
   onOpen: (view: SettingsSubView) => void
 }
 
@@ -274,7 +273,7 @@ export function RingsView({ sources, onChange }: CockpitSettingsProps) {
 }
 
 interface TemperaturesViewProps extends CockpitSettingsProps {
-  temperatures: Record<string, Partial<TemperatureSensor>>
+  temperatures: Record<string, TemperatureProbe>
 }
 
 const TEMPERATURE_SIDES: { side: keyof StartTemperatures; label: string }[] = [
@@ -282,9 +281,17 @@ const TEMPERATURE_SIDES: { side: keyof StartTemperatures; label: string }[] = [
   { side: 'right', label: 'Right' },
 ]
 
-/** Which temperature probe floats over each side of the Cockpit. */
+/**
+ * Which temperature probe floats over each side of the Cockpit: the temperature Drivers' probes in
+ * the sensors' order, then each heater's external probe while one is fitted.
+ */
 export function TemperaturesView({ sources, onChange, temperatures }: TemperaturesViewProps) {
-  const reported = sortedSensorIds(temperatures)
+  const ofHeater = (id: string) => temperatures[id].heater !== undefined
+  const reported = [
+    ...sortedSensorIds(temperatures).filter((id) => !ofHeater(id)),
+    // In the Live van's order: by heater.
+    ...Object.keys(temperatures).filter(ofHeater),
+  ]
   return (
     <div className="flex flex-col gap-2">
       {TEMPERATURE_SIDES.map(({ side, label }) => {
@@ -317,10 +324,7 @@ export function TemperaturesView({ sources, onChange, temperatures }: Temperatur
 }
 
 /** The one-line summary of a probe pick for its group row. */
-function sensorSummary(
-  id: string,
-  temperatures: Record<string, Partial<TemperatureSensor>>,
-): string {
+function sensorSummary(id: string, temperatures: Record<string, TemperatureProbe>): string {
   return temperatures[id] ? sensorLabel(id, temperatures[id]) : id
 }
 

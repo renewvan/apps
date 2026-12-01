@@ -355,6 +355,7 @@ function App() {
           <TemperaturePage
             hidden={hiddenTemperatures}
             onOpenTemperature={(id) => openInstanceSettings(instanceKey('temperature', id))}
+            onOpenHeater={() => openSettings('heater')}
           />
         )
       case 'map':

@@ -3,6 +3,7 @@ import {
   canChangeSettings,
   canStart,
   canStop,
+  externalProbeFitted,
   faultText,
   formatClock,
   heaterSensor,
@@ -57,6 +58,14 @@ describe('operating mode', () => {
     expect(heaterSensor({ mode: 'external_temperature' })).toBe('external_temperature')
     expect(heaterSensor({ mode: 'power' })).toBeUndefined()
     expect(heaterSensor({})).toBeUndefined()
+  })
+
+  it('reads the external probe as fitted while it reports, or while it is the sensor in use', () => {
+    expect(externalProbeFitted({ external_temperature_c: 4 })).toBe(true)
+    expect(externalProbeFitted({ mode: 'external_temperature' })).toBe(true)
+    expect(externalProbeFitted({ mode: 'heater_temperature', internal_temperature_c: 18 })).toBe(
+      false,
+    )
   })
 
   it('names the temperature source only in Temperature and Thermostat', () => {

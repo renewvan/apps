@@ -1,4 +1,4 @@
-import type { Heater, HeaterMode, HeaterPhase } from '../types'
+import type { Heater, HeaterMode, HeaterPhase, TemperatureSensor } from '../types'
 
 export const PHASE_LABELS: Record<HeaterPhase, string> = {
   off: 'Off',
@@ -91,6 +91,53 @@ export function heaterSensor(heater: Heater): HeaterSensor | undefined {
  */
 export function temperatureSource(heater: Heater): HeaterSensor | undefined {
   return sensorLocked(operatingMode(heater)) ? undefined : heaterSensor(heater)
+}
+
+/**
+ * Whether the heater's external probe is fitted, as Settings › Heater offers it: the heater reports a
+ * reading for it (no probe is the 0x7F sentinel, published as nothing), or it is already the sensor
+ * in use (it stays available while the heater cannot say).
+ */
+export function externalProbeFitted(heater: Heater): boolean {
+  return (
+    heater.external_temperature_c !== undefined || heaterSensor(heater) === 'external_temperature'
+  )
+}
+
+/**
+ * A probe as the Temperature page lists it: a temperature Driver's record, or a heater's external
+ * probe (`heater` set to the heater's id), there only while a heater Driver has published a heater
+ * with one fitted (`heaterProbes`).
+ */
+export type TemperatureProbe = Partial<TemperatureSensor> & { heater?: string }
+
+/** The probe id of a heater's external probe, apart from every temperature Driver's: `heater-cabin-external`. */
+export function heaterProbeId(heaterId: string): string {
+  return `heater-${heaterId}-external`
+}
+
+/**
+ * Each heater's external probe as a temperature probe, heaters by id, only while it is fitted
+ * (`externalProbeFitted`): the heater's Internal sensor sits in its air intake and is no cabin
+ * reading. Named `Heater External`, with the heater's name after it when the van has more than one.
+ * It has no `status` while its heater is not reporting (it reads Silent), `no_reading` while the
+ * heater says nothing for it, else `ok`. The heater reports whole degrees, in Celsius.
+ */
+export function heaterProbes(
+  heaters: Record<string, Heater>,
+): { id: string; record: TemperatureProbe }[] {
+  const ids = Object.keys(heaters).sort()
+  return ids.flatMap((id) => {
+    const heater = heaters[id]
+    if (!externalProbeFitted(heater)) return []
+    const celsius = heater.external_temperature_c
+    const which = ids.length > 1 ? ` (${heater.name ?? id})` : ''
+    const record: TemperatureProbe = { name: `Heater External${which}`, unit: 'C', heater: id }
+    if (heater.driver !== undefined) record.driver = heater.driver
+    if (isReporting(heater)) record.status = celsius === undefined ? 'no_reading' : 'ok'
+    if (celsius !== undefined) record.temperature_c = celsius
+    return [{ id: heaterProbeId(id), record }]
+  })
 }
 
 /**

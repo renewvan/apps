@@ -637,6 +637,82 @@ describe('liveVan: an instance whose Driver is offline', () => {
   })
 })
 
+describe("liveVan: a heater's external probe as a temperature probe", () => {
+  const AUTOTERM = driver('autoterm', ['heater'], 'online')
+
+  it('lists none without a heater Driver', () => {
+    const probe = { name: 'Indoor', unit: 'C', source: 'w1', status: 'ok', temperature_c: 20 }
+    const v = van({ temperatures: { indoor: probe as TemperatureSensor } })
+    expect(v.instances.temperature.map((i) => i.id)).toEqual(['indoor'])
+  })
+
+  it('lists none while no external probe is fitted, and never the Internal sensor', () => {
+    const v = van({
+      heaters: { cabin: { driver: 'autoterm', phase: 'off', internal_temperature_c: 18 } },
+      drivers: AUTOTERM,
+    })
+    expect(v.instances.temperature).toEqual([])
+  })
+
+  it("lists a fitted one after the temperature Drivers' probes, in the readings too", () => {
+    const v = van({
+      temperatures: {
+        indoor: { name: 'Indoor', unit: 'C', source: 'w1', status: 'ok', temperature_c: 20 },
+      },
+      heaters: {
+        cabin: {
+          driver: 'autoterm',
+          phase: 'off',
+          internal_temperature_c: 18,
+          external_temperature_c: 4,
+        },
+      },
+      drivers: AUTOTERM,
+    })
+    expect(v.instances.temperature.map((i) => [i.id, i.state, i.record.name])).toEqual([
+      ['indoor', 'reporting', 'Indoor'],
+      ['heater-cabin-external', 'reporting', 'Heater External'],
+    ])
+    expect(v.instances.temperature[1].record).toMatchObject({
+      heater: 'cabin',
+      status: 'ok',
+      temperature_c: 4,
+    })
+    // In the readings too, so a Start page side can be set to it.
+    expect(Object.keys(v.temperatures)).toEqual(['indoor', 'heater-cabin-external'])
+  })
+
+  it('keeps one in use with no reading, as Settings › Heater does', () => {
+    const v = van({ heaters: { cabin: { phase: 'running', mode: 'external_temperature' } } })
+    expect(v.instances.temperature.map((i) => [i.id, i.record.status])).toEqual([
+      ['heater-cabin-external', 'no_reading'],
+    ])
+  })
+
+  it("names each by its heater's name when the van has more than one", () => {
+    const v = van({
+      heaters: {
+        aft: { name: 'Rear', external_temperature_c: 3 },
+        cabin: { external_temperature_c: 5 },
+      },
+    })
+    expect(v.instances.temperature.map((i) => i.record.name)).toEqual([
+      'Heater External (Rear)',
+      'Heater External (cabin)',
+    ])
+  })
+
+  it('reads it Silent while the heater is not reporting, unknown while its Driver is offline', () => {
+    const cabin = { driver: 'autoterm', mode: 'external_temperature' } as const
+    expect(van({ heaters: { cabin } }).instances.temperature[0].state).toBe('silent')
+    const offline = van({
+      heaters: { cabin: { ...cabin, phase: 'running', external_temperature_c: 4 } },
+      drivers: driver('autoterm', ['heater'], 'offline'),
+    })
+    expect(offline.instances.temperature[0].state).toBe('unknown')
+  })
+})
+
 describe('instanceStateText', () => {
   it('reads a Silent charger as Off, any other Silent instance as Not reporting', () => {
     expect(instanceStateText('charger', 'silent')).toBe('Off')
