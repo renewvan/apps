@@ -315,6 +315,31 @@ describe('Settings › General › Display & Appearance › Start page', () => {
     ).toBeChecked()
   })
 
+  it("offers a heater's external probe after the probes, keeping the default sides", async () => {
+    const { user } = renderSettings({
+      temperatures: {
+        outdoor: { name: 'Outside', status: 'ok' },
+        indoor: { name: 'Inside', status: 'ok' },
+      },
+      heaters: { cabin: { phase: 'off', internal_temperature_c: 18, external_temperature_c: 4 } },
+    })
+    await openSub(user, /^Temperatures/)
+
+    const left = screen.getByRole('radiogroup', { name: 'Left sensor' })
+    expect(
+      within(left)
+        .getAllByRole('radio')
+        .map((r) => r.textContent),
+    ).toEqual(['Outside', 'Inside', 'Heater External'])
+    expect(within(left).getByRole('radio', { name: 'Outside' })).toBeChecked()
+
+    await user.click(within(left).getByRole('radio', { name: 'Heater External' }))
+    expect(storedPreference(useStartPowerSources)).toEqual({
+      ...DEFAULT_START_POWER_SOURCES,
+      temperatures: { left: 'heater-cabin-external', right: 'indoor' },
+    })
+  })
+
   it('changes only the touched side, keeping every other setting', async () => {
     const { user } = renderSettings({
       temperatures: {

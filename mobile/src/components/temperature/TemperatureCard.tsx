@@ -1,4 +1,4 @@
-import { Thermometer } from 'lucide-react-native'
+import { Heater, Thermometer } from 'lucide-react-native'
 import { StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { Card, CardHeader, SolidChip, tabular } from '@/components/ui'
@@ -9,10 +9,10 @@ import {
   temperatureBand,
   temperatureReading,
   type TemperatureBandKey,
+  type TemperatureProbe,
 } from '@renewvan/core/sensors'
 import { instanceStateText, type InstanceState } from '@renewvan/core/van'
 import { radius, useTheme, type Palette } from '@/theme'
-import type { TemperatureSensor } from '@/types'
 
 /** Display range of the scale, in °C. */
 const MIN_C = -20
@@ -62,6 +62,7 @@ const fmt = (c: number | null) =>
  * gradient scale from -20° to 50° with a marker where the reading sits. A sensor whose status is
  * not `ok` shows no number: its last value is still retained on the broker but is no longer live.
  * One that is not reporting at all says so in its chip: Not reporting (Silent) or Driver offline.
+ * A heater's external probe wears the heater icon.
  */
 export function TemperatureCard({
   id,
@@ -70,7 +71,8 @@ export function TemperatureCard({
   icon,
 }: {
   id: string
-  sensor: Partial<TemperatureSensor>
+  /** A temperature Driver's probe, or a heater's external probe (`heater` set). */
+  sensor: TemperatureProbe
   /** The sensor's state in the Live van; reporting when not given. */
   state?: InstanceState
   /** The icon picked for this sensor in Settings (a shared hub setting), by name. */
@@ -87,7 +89,13 @@ export function TemperatureCard({
   return (
     <Card>
       <CardHeader
-        icon={<EntityIcon name={icon} fallback={Thermometer} size={16} color={colors.muted} />}
+        icon={
+          sensor.heater ? (
+            <Heater size={16} color={colors.muted} />
+          ) : (
+            <EntityIcon name={icon} fallback={Thermometer} size={16} color={colors.muted} />
+          )
+        }
         title={name}
         right={<SolidChip label={b.label} color={b.color} fg={b.fg} />}
       />

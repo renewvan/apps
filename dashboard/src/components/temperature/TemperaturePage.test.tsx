@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { stubMatchMedia, type MatchMediaStub } from '@/test/matchMedia'
-import { testLiveVan } from '@/test/liveVan'
+import { testLiveVan, type TestBusState } from '@/test/liveVan'
 import { LiveVanContext } from '@/hooks/useLiveVan'
 import type { RenewvanBusState, TemperatureSensor } from '@/types'
 import { EntityIconsContext } from '@/hooks/useEntityIcon'
@@ -133,5 +133,62 @@ describe('Temperature page comfort badge', () => {
   ])('labels %s °C as %s', (temperature_c, label) => {
     renderAt(KIOSK_WIDTH, { indoor: { ...INDOOR, temperature_c } })
     expect(screen.getByText(label)).toBeInTheDocument()
+  })
+})
+
+describe("TemperaturePage: the heater's external probe", () => {
+  const HEATER = {
+    driver: 'autoterm',
+    name: 'Heater',
+    phase: 'off',
+    internal_temperature_c: 18,
+    external_temperature_c: 5,
+  } as const
+  const AUTOTERM: RenewvanBusState['drivers'] = {
+    autoterm: {
+      info: {
+        driver: 'autoterm',
+        product: 'Autoterm',
+        source: 'test',
+        version: 'v1.0.0',
+        publishes: ['heater'],
+      },
+      health: 'online',
+    },
+  }
+
+  function renderWithHeater(heaters: TestBusState['heaters'], onOpenHeater = vi.fn()) {
+    viewport = stubMatchMedia(KIOSK_WIDTH)
+    render(
+      <LiveVanContext.Provider
+        value={testLiveVan({ temperatures: { indoor: INDOOR }, heaters, drivers: AUTOTERM })}
+      >
+        <TemperaturePage onOpenTemperature={vi.fn()} onOpenHeater={onOpenHeater} />
+      </LiveVanContext.Provider>,
+    )
+    return onOpenHeater
+  }
+
+  it('lists the External probe after the probes, never the Internal sensor', () => {
+    renderWithHeater({ cabin: HEATER })
+    expect(screen.getByRole('img', { name: 'Heater External: 5.0 degrees Celsius' })).toBeVisible()
+    expect(screen.queryByText(/Internal/)).not.toBeInTheDocument()
+  })
+
+  it('lists none while no external probe is fitted', () => {
+    renderWithHeater({ cabin: { ...HEATER, external_temperature_c: undefined } })
+    expect(screen.queryByText(/^Heater /)).not.toBeInTheDocument()
+  })
+
+  it('lists none without a heater', () => {
+    renderWithHeater({})
+    expect(screen.queryByText(/^Heater /)).not.toBeInTheDocument()
+  })
+
+  it('opens Settings › Heater when it is tapped', async () => {
+    const user = userEvent.setup()
+    const onOpenHeater = renderWithHeater({ cabin: HEATER })
+    await user.click(screen.getByRole('button', { name: 'Heater External settings' }))
+    expect(onOpenHeater).toHaveBeenCalledOnce()
   })
 })

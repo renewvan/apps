@@ -3,6 +3,7 @@ import {
   canChangeSettings,
   canStart,
   canStop,
+  externalProbeFitted,
   faultText,
   formatClock,
   heaterSensor,
@@ -15,6 +16,7 @@ import {
   sensorLocked,
   startSummary,
   statusLine,
+  temperatureSource,
 } from './heater'
 
 describe('start summary', () => {
@@ -56,6 +58,24 @@ describe('operating mode', () => {
     expect(heaterSensor({ mode: 'external_temperature' })).toBe('external_temperature')
     expect(heaterSensor({ mode: 'power' })).toBeUndefined()
     expect(heaterSensor({})).toBeUndefined()
+  })
+
+  it('reads the external probe as fitted while it reports, or while it is the sensor in use', () => {
+    expect(externalProbeFitted({ external_temperature_c: 4 })).toBe(true)
+    expect(externalProbeFitted({ mode: 'external_temperature' })).toBe(true)
+    expect(externalProbeFitted({ mode: 'heater_temperature', internal_temperature_c: 18 })).toBe(
+      false,
+    )
+  })
+
+  it('names the temperature source only in Temperature and Thermostat', () => {
+    expect(temperatureSource({ mode: 'heater_temperature' })).toBe('heater_temperature')
+    expect(temperatureSource({ mode: 'external_temperature', thermostat: true })).toBe(
+      'external_temperature',
+    )
+    expect(temperatureSource({ mode: 'power' })).toBeUndefined()
+    expect(temperatureSource({ mode: 'external_temperature', ventilating: true })).toBeUndefined()
+    expect(temperatureSource({})).toBeUndefined()
   })
 
   it('offers the four modes the heater can be commanded into, not Heat + ventilation', () => {

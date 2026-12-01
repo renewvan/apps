@@ -1,6 +1,6 @@
 import { createElement, useId } from 'react'
 import { Card } from '@heroui/react'
-import { Thermometer as ThermometerIcon } from 'lucide-react'
+import { Heater as HeaterIcon, Thermometer as ThermometerIcon } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useEntityIcon } from '@/hooks/useEntityIcon'
@@ -11,6 +11,7 @@ import {
   temperatureBand,
   temperatureReading,
   type TemperatureBandKey,
+  type TemperatureProbe,
 } from '@renewvan/core/sensors'
 import { instanceStateText, type LiveInstance } from '@renewvan/core/van'
 import type { TemperatureSensor } from '@/types'
@@ -54,12 +55,14 @@ interface SensorView {
   band: Band
   // Absent while the probe's record is still arriving.
   status: TemperatureSensor['status'] | undefined
+  /** A heater's external probe: its icon is the heater's, and a tap opens Settings › Heater. */
+  fromHeater: boolean
 }
 
 const NONE_HIDDEN: readonly string[] = []
 
 /** One view per probe, in the sensors' order; one not reporting says why in its chip. */
-function toViews(sensors: LiveInstance<Partial<TemperatureSensor>>[]): SensorView[] {
+function toViews(sensors: LiveInstance<TemperatureProbe>[]): SensorView[] {
   return sensors.map(({ id, state, record: s }) => {
     const c = temperatureReading(s)
     return {
@@ -72,13 +75,15 @@ function toViews(sensors: LiveInstance<Partial<TemperatureSensor>>[]): SensorVie
           ? band(c)
           : { ...band(null), label: instanceStateText('temperature', state) },
       status: s.status,
+      fromHeater: s.heater !== undefined,
     }
   })
 }
 
-/** The icon picked for the probe in Settings, else the thermometer. */
-function SensorIcon({ id }: { id: string }) {
-  return createElement(entityIcon(useEntityIcon('temperature', id)) ?? ThermometerIcon, {
+/** The heater for a heater's probe, else the icon picked for the probe in Settings, else the thermometer. */
+function SensorIcon({ v }: { v: SensorView }) {
+  const picked = entityIcon(useEntityIcon('temperature', v.id))
+  return createElement(v.fromHeater ? HeaterIcon : (picked ?? ThermometerIcon), {
     'aria-hidden': true,
     className: 'text-muted size-4 shrink-0',
   })
@@ -187,27 +192,29 @@ function ThermometerGauge({ v, id }: { v: SensorView; id: string }) {
   )
 }
 
-/** Stretched over a card so the whole card opens the sensor's Settings page. */
-function OpenSensor({ v, onOpen }: { v: SensorView; onOpen?: (id: string) => void }) {
-  if (!onOpen) return null
+/** Stretched over a card so the whole card opens the sensor's Settings page (a heater's: Settings › Heater). */
+function OpenSensor({ v, onOpen }: { v: SensorView; onOpen?: Opener }) {
+  const { temperature, heater } = onOpen ?? {}
+  const open = v.fromHeater ? heater : temperature && (() => temperature(v.id))
+  if (!open) return null
   return (
     <button
       type="button"
       aria-label={`${v.name} settings`}
-      onClick={() => onOpen(v.id)}
+      onClick={open}
       className="absolute inset-0 z-10 rounded-[inherit]"
     />
   )
 }
 
-function ThermometerCard({ v, onOpen }: { v: SensorView; onOpen?: (id: string) => void }) {
+function ThermometerCard({ v, onOpen }: { v: SensorView; onOpen?: Opener }) {
   const id = useId().replace(/:/g, '')
   return (
     <Card className="relative h-full min-h-0 gap-0! p-0!">
       <OpenSensor v={v} onOpen={onOpen} />
       <Card.Header className="flex-row! items-center justify-between gap-2 px-5 py-3">
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <SensorIcon id={v.id} />
+          <SensorIcon v={v} />
           <span className="truncate">{v.name}</span>
         </div>
         <Chip b={v.band} />
@@ -229,13 +236,13 @@ function ThermometerCard({ v, onOpen }: { v: SensorView; onOpen?: (id: string) =
 }
 
 // Phone: a full-width row with a horizontal gradient scale and a marker.
-function ScaleRow({ v, onOpen }: { v: SensorView; onOpen?: (id: string) => void }) {
+function ScaleRow({ v, onOpen }: { v: SensorView; onOpen?: Opener }) {
   return (
     <Card className="relative shrink-0 gap-0! p-0!">
       <OpenSensor v={v} onOpen={onOpen} />
       <Card.Header className="flex-row! items-center justify-between gap-2 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <SensorIcon id={v.id} />
+          <SensorIcon v={v} />
           <span className="truncate">{v.name}</span>
         </div>
         <Chip b={v.band} />
@@ -270,21 +277,31 @@ function ScaleRow({ v, onOpen }: { v: SensorView; onOpen?: (id: string) => void 
   )
 }
 
+interface Opener {
+  temperature?: (id: string) => void
+  heater?: () => void
+}
+
 export interface TemperaturePageProps {
   /** Sensor ids the owner left off this page (Settings › Temperature page). */
   hidden?: readonly string[]
   /** A thermometer's tap: opens that sensor's Settings page. */
   onOpenTemperature?: (id: string) => void
+  /** A heater's external probe's tap: opens Settings › Heater. */
+  onOpenHeater?: () => void
 }
 
 /**
- * The van's probes (every one the Live van knows), but those the owner hid; a reading counts only
- * while it is ok, and a probe that is not reporting says so (Not reporting, Driver offline).
+ * The van's probes (every one the Live van knows, with a heater's external probe while one is
+ * fitted), but those the owner hid; a reading counts only while it is ok, and a
+ * probe that is not reporting says so (Not reporting, Driver offline).
  */
 export function TemperaturePage({
   hidden = NONE_HIDDEN,
-  onOpenTemperature: onOpen,
+  onOpenTemperature,
+  onOpenHeater,
 }: TemperaturePageProps) {
+  const onOpen: Opener = { temperature: onOpenTemperature, heater: onOpenHeater }
   const isMobile = useIsMobile()
   const sensors = useLiveVan().instances.temperature
   const views = toViews(sensors.filter(({ id }) => !hidden.includes(id)))
