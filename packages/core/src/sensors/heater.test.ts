@@ -3,6 +3,7 @@ import {
   canChangeSettings,
   canStart,
   canStop,
+  faultText,
   formatClock,
   heaterSensor,
   isReporting,
@@ -22,7 +23,7 @@ describe('start summary', () => {
   it('names the mode and the one setting the start reads', () => {
     expect(startSummary(heater, 'temperature')).toBe('Temperature mode · target 21°C')
     expect(startSummary(heater, 'thermostat')).toBe(
-      'Thermostat mode · target 21°C · switches off until it cools',
+      'Thermostat mode · target 21°C · burner pauses, fan keeps blowing',
     )
     expect(startSummary(heater, 'power')).toBe('Power mode · level 4')
     expect(startSummary(heater, 'ventilation')).toBe('Ventilation · fan level 4 · nothing burns')
@@ -179,16 +180,35 @@ describe('selected probe', () => {
   const base = { internal_temperature_c: 8, external_temperature_c: 3 }
   it('is the external probe in External mode', () => {
     expect(selectedProbe({ ...base, mode: 'external_temperature' })).toEqual({
-      label: 'External probe',
+      label: 'External',
       celsius: 3,
     })
   })
   it("is the heater's own sensor in every other mode", () => {
     for (const mode of ['heater_temperature', 'power', undefined] as const) {
-      expect(selectedProbe({ ...base, mode })).toEqual({ label: 'Heater sensor', celsius: 8 })
+      expect(selectedProbe({ ...base, mode })).toEqual({ label: 'Internal', celsius: 8 })
     }
   })
   it('has no reading when the probe sends nothing', () => {
     expect(selectedProbe({ mode: 'external_temperature' }).celsius).toBeUndefined()
+  })
+})
+
+describe('fault text', () => {
+  it('names the fault when the Driver publishes a name', () => {
+    expect(faultText({ error_code: 30, error_name: 'No connection to the control panel' })).toBe(
+      'Heater fault, error 30: No connection to the control panel',
+    )
+  })
+  it('falls back to the number', () => {
+    expect(faultText({ error_code: 99 })).toBe('Heater fault, error 99')
+  })
+  it('is the status line while a named fault shows', () => {
+    expect(
+      statusLine(
+        { phase: 'off', error_code: 13, error_name: 'No ignition after two start attempts' },
+        'power',
+      ),
+    ).toBe('Heater fault, error 13: No ignition after two start attempts.')
   })
 })

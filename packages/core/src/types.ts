@@ -430,6 +430,8 @@ export interface Heater {
   phase?: HeaterPhase
   status_code?: string
   error_code?: number
+  /** Display name for a non-zero `error_code` (Autoterm's unified fault table); absent when unknown. */
+  error_name?: string
   internal_temperature_c?: number
   heater_temperature_c?: number
   external_temperature_c?: number

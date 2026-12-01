@@ -19,6 +19,7 @@ import {
   OPERATING_MODES,
   POWER_RANGE,
   SETPOINT_RANGE,
+  faultText,
   formatClock,
   hasError,
   phaseLabel,
@@ -81,7 +82,7 @@ function Readings({ heater, reporting }: { heater: Heater; reporting: boolean })
   const rows: [label: string, value: string][] = [
     ['External', show(fmt(heater.external_temperature_c, 1, '°C'))],
     ['Internal', show(fmt(heater.internal_temperature_c, 1, '°C'))],
-    ['Heater', show(fmt(heater.heater_temperature_c, 0, '°C'))],
+    ['Heater', show(fmt(heater.heater_temperature_c, 1, '°C'))],
     ['Voltage', show(fmt(heater.voltage_v, 1, 'V'))],
     ['Fan', show(fmt(heater.fan_rpm, 0, 'rpm'))],
     ['Fuel pump', show(fmt(heater.fuel_pump_hz, 1, 'Hz'))],
@@ -268,9 +269,7 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
           style={[styles.fault, { backgroundColor: alpha(colors.danger, 0.1) }]}
         >
           <TriangleAlert size={16} color={colors.danger} />
-          <Text style={{ color: colors.danger, fontSize: 14 }}>
-            Heater fault, error {heater.error_code}
-          </Text>
+          <Text style={{ color: colors.danger, fontSize: 14 }}>{faultText(heater)}</Text>
         </View>
       )}
       <Readings heater={heater} reporting={reporting} />

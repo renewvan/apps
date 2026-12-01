@@ -560,14 +560,14 @@ export function HeaterView() {
                 {
                   value: 'external_temperature',
                   label: MODE_LABELS.external_temperature,
-                  description: probeFitted ? undefined : 'No probe fitted',
+                  description: probeFitted ? undefined : 'No external sensor fitted',
                   disabled: !probeFitted,
                 },
               ]}
             />
             <Note>
               {reason ??
-                'The sensor a temperature mode reads. The external probe is available once one is fitted.'}
+                'The sensor a temperature mode regulates on. Internal is in the heater’s air intake; External is the probe you place in the cabin, available once one is fitted.'}
             </Note>
             <DetailList>
               <DetailRow
@@ -580,7 +580,7 @@ export function HeaterView() {
               />
               <DetailRow
                 label="Heater"
-                value={reading(fmt(heater.heater_temperature_c, 0, '°C'))}
+                value={reading(fmt(heater.heater_temperature_c, 1, '°C'))}
               />
               <DetailRow label="Voltage" value={reading(fmt(heater.voltage_v, 1, 'V'))} />
               <DetailRow label="Fan" value={reading(fmt(heater.fan_rpm, 0, 'rpm'))} />

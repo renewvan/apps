@@ -50,6 +50,7 @@ export {
   canChangeSettings,
   canStart,
   canStop,
+  faultText,
   formatClock,
   hasError,
   heaterSensor,

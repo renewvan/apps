@@ -37,7 +37,7 @@ export interface DialSliderProps {
   marker?: number
   /** Text under the value, beside a thermometer: the current reading. */
   reading?: string
-  /** Which sensor `reading` comes from, in small text under it ("External probe" or "Heater sensor"). */
+  /** Which sensor `reading` comes from, in small text under it ("External" or "Internal"). */
   source?: string
   disabled: boolean
   /** A command is in flight: the dial shows its target with a spinner and ignores input. */

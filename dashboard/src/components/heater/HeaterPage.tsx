@@ -25,6 +25,7 @@ import {
   OPERATING_MODES,
   POWER_RANGE,
   SETPOINT_RANGE,
+  faultText,
   hasError,
   phaseLabel,
   selectedProbe,
@@ -264,7 +265,7 @@ export function HeaterCard({
           className="bg-danger/10 text-danger flex items-center gap-2 rounded-xl px-3 py-2 text-sm"
         >
           <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-          Heater fault, error {heater.error_code}
+          {faultText(heater)}
         </p>
       )}
     </>

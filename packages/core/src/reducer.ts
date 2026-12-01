@@ -324,6 +324,7 @@ const HEATER_PROPERTIES: ReadonlySet<string> = new Set([
   'phase',
   'status_code',
   'error_code',
+  'error_name',
   'internal_temperature_c',
   'heater_temperature_c',
   'external_temperature_c',
