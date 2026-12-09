@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { storedPreference } from '@/test/preferences'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
@@ -119,6 +119,21 @@ describe('SettingsPage Van', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Default blue' }))
     expect(value.setVanDetail).toHaveBeenLastCalledWith('color', null)
+  })
+
+  it('sends a custom colour once, when the picker closes, not on every step of a drag', async () => {
+    const { value } = await openVan()
+    const picker = screen.getByLabelText('Custom colour')
+
+    // Dragging in the system picker fires `input` on every step: the swatch follows, the hub hears nothing.
+    fireEvent.input(picker, { target: { value: '#123456' } })
+    fireEvent.input(picker, { target: { value: '#345678' } })
+    expect(value.setVanDetail).not.toHaveBeenCalled()
+    expect(screen.getByText('· #345678')).toBeInTheDocument()
+
+    // Closing it fires the native `change`: the last colour is sent, once.
+    fireEvent.change(picker, { target: { value: '#345678' } })
+    expect(value.setVanDetail).toHaveBeenCalledExactlyOnceWith('color', '#345678')
   })
 
   it('sends a field once, on Enter, not on every keystroke', async () => {
