@@ -124,7 +124,7 @@ Settings → General → System → About (`AboutView`, `?view=about`), a read-o
 _Avoid_: Credits page, Licences page (the page is About; credits and licences are what it holds)
 
 **Van**:
-Settings → Advanced → Van (`VanView`, `?view=van`), opened from the top list's Advanced group (below Hub's General and Connectivity), where the owner types the van's Name, Brand, Model, Kms and Plate. All five are free text, kept as typed (Kms is not a number: nothing computes with it), empty until filled in. **Browser-local**: stored in this browser's `localStorage` (`useVan`) with no bus topic or hub schema behind it yet, so the Kiosk and each laptop or phone have their own. A field saves on Enter or on leaving it (trimmed), not per keystroke, and Escape drops the edit. Not a **Driver** (the software that publishes on the bus); it describes the vehicle itself.
+Settings → My Van → Van (`VanView`, `?view=van`), opened from the top list's My Van group (last, below Hub and Advanced, as in the mobile app), where the owner types the van's Name, Brand, Model, Kms and Plate. All five are free text, kept as typed (Kms is not a number: nothing computes with it), empty until filled in. **Browser-local**: stored in this browser's `localStorage` (`useVan`) with no bus topic or hub schema behind it yet, so the Kiosk and each laptop or phone have their own. A field saves on Enter or on leaving it (trimmed), not per keystroke, and Escape drops the edit. Not a **Driver** (the software that publishes on the bus); it describes the vehicle itself.
 _Avoid_: Vehicle page, Vehicle info (the page and term are Van), Driver (that is software that publishes on the bus)
 
 **Settings subpage**:
