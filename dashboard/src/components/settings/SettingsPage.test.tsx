@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { storedPreference } from '@/test/preferences'
-import { useVan } from '@/hooks/useVan'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { dashboardVersion } from '@/version'
 import type { UserEvent } from '@testing-library/user-event'
@@ -112,55 +111,77 @@ describe('SettingsPage Van', () => {
     expect(field('Plate')).toHaveValue('1234 ABC')
   })
 
-  it('picks the van colour from a swatch, and the default blue clears it', async () => {
-    const { user } = await openVan()
+  it('sends the van colour from a swatch, and the default blue clears it', async () => {
+    const { user, value } = await openVan()
 
     await user.click(screen.getByRole('radio', { name: '#ef4444' }))
-    expect(storedPreference(useVan).color).toBe('#ef4444')
+    expect(value.setVanDetail).toHaveBeenLastCalledWith('color', '#ef4444')
 
     await user.click(screen.getByRole('radio', { name: 'Default blue' }))
-    expect(storedPreference(useVan).color).toBe('')
+    expect(value.setVanDetail).toHaveBeenLastCalledWith('color', null)
   })
 
-  it('saves a field once, on Enter, not on every keystroke', async () => {
-    const { user } = await openVan()
+  it('sends a field once, on Enter, not on every keystroke', async () => {
+    const { user, value } = await openVan()
 
     await user.type(field('Model'), 'Ducato')
-    expect(storedPreference(useVan).model).toBe('')
+    expect(value.setVanDetail).not.toHaveBeenCalled()
 
     await user.keyboard('{Enter}')
-    expect(storedPreference(useVan).model).toBe('Ducato')
+    expect(value.setVanDetail).toHaveBeenCalledExactlyOnceWith('model', 'Ducato')
   })
 
-  it('saves on leaving the field, trimmed', async () => {
-    const { user } = await openVan()
+  it('sends on leaving the field, trimmed', async () => {
+    const { user, value } = await openVan()
 
     await user.type(field('Brand'), '  Fiat ')
     await user.tab()
 
-    expect(storedPreference(useVan).brand).toBe('Fiat')
+    expect(value.setVanDetail).toHaveBeenCalledExactlyOnceWith('brand', 'Fiat')
+  })
+
+  it('clears a detail emptied by the owner', async () => {
+    const { user, value } = await openVan({
+      van: { name: 'Bluey', brand: '', model: '', kms: '', plate: '', color: '' },
+    })
+
+    await user.clear(field('Name'))
+    await user.tab()
+
+    expect(value.setVanDetail).toHaveBeenCalledExactlyOnceWith('name', null)
   })
 
   it('drops the edit on Escape', async () => {
-    const { user } = await openVan()
+    const { user, value } = await openVan()
 
     await user.type(field('Name'), 'Oops')
     await user.keyboard('{Escape}')
 
-    expect(storedPreference(useVan).name).toBe('')
+    expect(value.setVanDetail).not.toHaveBeenCalled()
   })
 
-  it('does not save a field that was not changed', async () => {
-    const { user } = await openVan({
+  it('does not send a field that was not changed', async () => {
+    const { user, value } = await openVan({
       van: { name: 'Bluey', brand: '', model: '', kms: '', plate: '', color: '' },
     })
-    const setItem = vi.spyOn(Storage.prototype, 'setItem')
-    onTestFinished(() => setItem.mockRestore())
 
     await user.click(field('Name'))
     await user.tab()
 
-    expect(setItem).not.toHaveBeenCalled()
+    expect(value.setVanDetail).not.toHaveBeenCalled()
+  })
+
+  it("shows the details the hub shares, and another client's change as it arrives", async () => {
+    const { rerenderSettings } = await openVan({
+      van: { name: 'Bluey', brand: '', model: '', kms: '', plate: '', color: '' },
+    })
+    expect(field('Name')).toHaveValue('Bluey')
+
+    rerenderSettings({
+      van: { name: 'Bluey', brand: '', model: '', kms: '', plate: '1234 ABC', color: '' },
+    })
+
+    expect(field('Plate')).toHaveValue('1234 ABC')
   })
 })
 

@@ -60,7 +60,7 @@ import { useStartLayout } from '@/hooks/useStartLayout'
 import { useStartView } from '@/hooks/useStartView'
 import { useStartTiles } from '@/hooks/useStartTiles'
 import { usePowerLayout } from '@/hooks/usePowerLayout'
-import { useVan } from '@/hooks/useVan'
+import { useShareLocalVanDetails } from '@/hooks/useShareLocalVanDetails'
 import { useUrlPage } from '@/hooks/useUrlPage'
 import { useHubAddress } from '@/hooks/useHubAddress'
 import { ShellHeaderContext } from '@/components/settings/ShellHeaderContext'
@@ -153,7 +153,6 @@ function App() {
   const [startView] = useStartView()
   const [startTiles] = useStartTiles()
   const [powerLayout] = usePowerLayout()
-  const [van] = useVan()
   // `theme` is the choice, which may be System; the logo and the map need the look drawn.
   const resolvedTheme = useResolvedTheme(theme)
   const alertHistory = useAlertHistory()
@@ -179,6 +178,9 @@ function App() {
     [busVan, localHeaterOn, localHeater.heaters],
   )
   useAlertToasts({ van: busVan, status, tailscale, enabled: alertsEnabled })
+  // The details this browser kept before the hub shared them go to the hub once (hub ADR 0036).
+  useShareLocalVanDetails(bus.vanDetails, commands.setVanDetail)
+  const vanColor = busVan.vanDetails.color
   const [activePage, setActivePage] = useUrlPage(PAGE_IDS, 'start', PAGE_ALIASES)
   // A view (and the tank it shows) belongs to the Settings page: any other page change leaves
   // both behind (one entry).
@@ -363,7 +365,7 @@ function App() {
             tiles={startTiles}
             isDark={resolvedTheme === 'dark'}
             mapIsDark={resolveMapTheme(mapTheme, resolvedTheme === 'dark') === 'dark'}
-            vanColor={van.color}
+            vanColor={vanColor}
             onConfigureTank={openTankSettings}
             onOpenInstance={openInstanceSettings}
             heater={heaterProps}
@@ -387,7 +389,7 @@ function App() {
           <Suspense fallback={<MapLoading />}>
             <MapPage
               isDark={resolveMapTheme(mapTheme, resolvedTheme === 'dark') === 'dark'}
-              vanColor={van.color}
+              vanColor={vanColor}
             />
           </Suspense>
         )

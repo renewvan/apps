@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onTestFinished, vi } from 'vite-plus/test'
 import { buildCommands } from '@renewvan/core'
@@ -22,7 +22,6 @@ import { useStartTiles } from '@/hooks/useStartTiles'
 import { useStartView } from '@/hooks/useStartView'
 import { useTheme } from '@/hooks/useTheme'
 import type { VanDetails } from '@renewvan/core/vanDetails'
-import { useVan } from '@/hooks/useVan'
 import { emptyRenewvanBusState, type Commands, type RenewvanBusState, type Router } from '@/types'
 import { stubMatchMedia } from './matchMedia'
 import { SettingsUnderTest } from './SettingsUnderTest'
@@ -95,6 +94,8 @@ export interface BusFields {
   relayGroups: Record<string, string>
   relayGroupList: string[] | null
   relayOrder: string[]
+  /** The van's details as the hub shares them (`renewvan/hub/van`); null until it has. */
+  van: VanDetails | null
   /**
    * The van's router as the Live van holds it. It stays out of the bus records, so no fallback
    * Router row joins Devices, and its health reads online whether or not a router Driver is there.
@@ -112,7 +113,7 @@ export interface ShellFields {
   setNavPinned: (pinned: boolean) => void
 }
 
-/** The stored preferences a test may set, each through its own hook (`useVan` apart: per field). */
+/** The stored preferences a test may set, each through its own hook. */
 const PREFERENCES = {
   alertsEnabled: useAlertsEnabled,
   theme: useTheme,
@@ -128,7 +129,7 @@ const PREFERENCES = {
 
 type StoredPreferences = {
   [K in keyof typeof PREFERENCES]: ReturnType<(typeof PREFERENCES)[K]>[0]
-} & { van: VanDetails }
+}
 
 /**
  * What a test sets, flat: the records on the bus (`tanks`, `temperatures`, ...), the bus-level
@@ -167,6 +168,7 @@ const BUS_DEFAULTS: BusFields = {
   relayGroups: {},
   relayGroupList: null,
   relayOrder: [],
+  van: null,
   router: liveRouter,
   routerHealth: 'online',
   routerUpdatedAt: Date.now(),
@@ -185,14 +187,6 @@ function storePreferences(overrides: SettingsOverrides) {
     const value = overrides[key as keyof typeof PREFERENCES]
     if (value !== undefined) storePreference(useHook as never, value as never)
   }
-  const { van } = overrides
-  if (van === undefined) return
-  const { result, unmount } = renderHook(useVan)
-  act(() => {
-    for (const [field, value] of Object.entries(van))
-      result.current[1](field as keyof VanDetails, value)
-  })
-  unmount()
 }
 
 /**
@@ -254,6 +248,7 @@ export function renderSettings(
       relayGroups: fields.relayGroups,
       relayGroupList: fields.relayGroupList,
       relayOrder: fields.relayOrder,
+      vanDetails: fields.van,
       winterMode: null,
       entityIcons,
       publish: vi.fn(),
