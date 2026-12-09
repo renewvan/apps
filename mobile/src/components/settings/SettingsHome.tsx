@@ -40,8 +40,8 @@ import { useSettingsData } from './useSettingsData'
 
 /**
  * Settings: device configuration and General (firmware of the hub, this app and the Drivers, and
- * the van-wide Demo mode) at the root, then the tabs' own choices, the hub, advanced screens and
- * this phone, then My account (the van's details) at the bottom.
+ * the van-wide Demo mode) at the root, then Preferences (each tab's own choices), the hub, advanced screens and
+ * this phone, then My Van (the van's details) at the bottom.
  */
 export function SettingsHome() {
   const { colors } = useTheme()
@@ -67,7 +67,7 @@ export function SettingsHome() {
         description="Firmware, demo mode"
         onPress={() => openSettings('general')}
       />
-      <Group title="Tabs">
+      <Group title="Preferences">
         <NavRow
           icon={<House {...icon} />}
           label="Home"
@@ -161,7 +161,7 @@ export function SettingsHome() {
           onPress={() => openSettings('connection')}
         />
       </Group>
-      <Group title="My account">
+      <Group title="My Van">
         <NavRow
           icon={<Car {...icon} />}
           label="Van"
