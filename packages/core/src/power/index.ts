@@ -22,7 +22,12 @@ export {
   type PrimaryBattery,
   type PrimaryBatteryMode,
 } from './primaryBattery'
-export { starterBattery, starterSourceNote, type StarterBattery } from './starterBattery'
+export {
+  starterBattery,
+  starterGauge,
+  starterSourceNote,
+  type StarterBattery,
+} from './starterBattery'
 export { batteryTimeToGoS, formatTimeToGo } from './time-to-go'
 export {
   BATTERY_STATE_LABEL,

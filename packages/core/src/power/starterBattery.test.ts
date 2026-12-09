@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Battery, Charger } from '../types'
-import { starterBattery } from './starterBattery'
+import { starterBattery, starterGauge } from './starterBattery'
 
 const house: Battery = { soc_pct: 93, voltage_v: 12.95, current_a: -26.4, power_w: -342 }
 const orion: Charger = {
@@ -50,5 +50,15 @@ describe('starterBattery', () => {
     const b = { ...house, starter_voltage_v: 12.7 }
 
     expect(starterBattery({ b, a }, {})?.voltage).toBe(12.5)
+  })
+})
+
+describe('starterGauge', () => {
+  it('reads 0 at 11 V and below, 1 at 14.4 V and above, and between linearly', () => {
+    expect(starterGauge(10)).toBe(0)
+    expect(starterGauge(11)).toBe(0)
+    expect(starterGauge(12.7)).toBeCloseTo(0.5)
+    expect(starterGauge(14.4)).toBe(1)
+    expect(starterGauge(15)).toBe(1)
   })
 })

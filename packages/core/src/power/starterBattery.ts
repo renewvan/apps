@@ -17,6 +17,14 @@ export function starterSourceNote({ source, name }: StarterBattery): string {
   return `Read at the ${name ?? 'alternator charger'} input`
 }
 
+/**
+ * How full a gauge for the starter battery reads, 0 to 1: a rough 11 V (flat) to 14.4 V (the
+ * alternator charging it) scale, for drawing only. Whether it is low is the driver's alarm, not this.
+ */
+export function starterGauge(voltage: number): number {
+  return Math.max(0, Math.min(1, (voltage - 11) / 3.4))
+}
+
 const sorted = <T>(records: Record<string, T>): T[] =>
   Object.keys(records)
     .sort()
