@@ -51,4 +51,25 @@ describe('Settings › General › Display & Appearance › Temperature page', (
 
     expect(storedPreference(useHiddenTemperatures)).toEqual([])
   })
+
+  it("lists the heater's External probe while one is fitted, never its Internal sensor", async () => {
+    await openTemperaturePage({
+      temperatures: TEMPERATURES,
+      heaters: {
+        cabin: { phase: 'off', internal_temperature_c: 18, external_temperature_c: 4 },
+      },
+    })
+
+    expect(screen.getByRole('switch', { name: /Heater External/ })).toBeChecked()
+    expect(screen.queryByRole('switch', { name: /Internal/ })).not.toBeInTheDocument()
+  })
+
+  it('lists no heater probe while none is fitted', async () => {
+    await openTemperaturePage({
+      temperatures: TEMPERATURES,
+      heaters: { cabin: { phase: 'off', internal_temperature_c: 18 } },
+    })
+
+    expect(screen.queryByRole('switch', { name: /Heater/ })).not.toBeInTheDocument()
+  })
 })

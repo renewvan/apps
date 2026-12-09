@@ -3,6 +3,7 @@ import { AlertDialog, Button, Label, Switch } from '@heroui/react'
 import {
   MODE_LABELS,
   canChangeSettings,
+  externalProbeFitted,
   heaterSensor,
   isReporting,
   sensorLocked,
@@ -114,10 +115,8 @@ export function HeaterView() {
       {ids.map((id) => {
         const heater = heaters[id]
         const inUse = heaterSensor(heater)
-        // Both sensors always show; the external probe is greyed out until one is fitted (it stays
-        // available while it is already the sensor in use).
-        const probeFitted =
-          heater.external_temperature_c !== undefined || inUse === 'external_temperature'
+        // Both sensors always show; the external probe is greyed out until one is fitted.
+        const probeFitted = externalProbeFitted(heater)
         const choices: { value: HeaterSensor; label: string; isDisabled?: boolean }[] = [
           { value: 'heater_temperature', label: MODE_LABELS.heater_temperature },
           {

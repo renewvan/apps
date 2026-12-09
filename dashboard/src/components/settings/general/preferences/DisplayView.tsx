@@ -186,17 +186,16 @@ interface DisplayViewProps {
  * brightness, auto-sleep and its timeout).
  */
 export function DisplayView({ onOpen, navPinned, onNavPinnedChange }: DisplayViewProps) {
-  const { kiosk, state } = useRawBus()
+  const { kiosk } = useRawBus()
   const { autoSleepEnabled } = kiosk
-  const { temperatures } = state
   const [mapTheme] = useMapTheme()
   const [startView] = useStartView()
   const [hiddenTemperatures] = useHiddenTemperatures()
-  const relayGroupList = useLiveVan().relayGroups.list
-  const relayGroupCount = ownGroups(relayGroupList).length
-  const shownTemperatures = Object.keys(temperatures).filter(
-    (id) => !hiddenTemperatures.includes(id),
-  ).length
+  const { relayGroups, instances } = useLiveVan()
+  const relayGroupCount = ownGroups(relayGroups.list).length
+  // The sensors the Temperature page lists, a heater's external probe included.
+  const temperatureIds = instances.temperature.map(({ id }) => id)
+  const shownTemperatures = temperatureIds.filter((id) => !hiddenTemperatures.includes(id)).length
 
   return (
     <div className="flex flex-col gap-4">
@@ -219,7 +218,7 @@ export function DisplayView({ onOpen, navPinned, onNavPinnedChange }: DisplayVie
           />
           <GroupRow
             label="Temperature page"
-            description={`${shownTemperatures} of ${Object.keys(temperatures).length} sensors shown`}
+            description={`${shownTemperatures} of ${temperatureIds.length} sensors shown`}
             onOpen={() => onOpen('temperature-page')}
           />
           <GroupRow

@@ -1,21 +1,22 @@
 import { Label, Switch } from '@heroui/react'
-import { sensorLabel, sortedSensorIds } from '@renewvan/core/sensors'
-import type { TemperatureSensor } from '@/types'
+import { sensorLabel } from '@renewvan/core/sensors'
+import { useLiveVan } from '@/hooks/useLiveVan'
 import { Group } from '../../shared/Group'
 
 interface TemperaturePageViewProps {
-  temperatures: Record<string, Partial<TemperatureSensor>>
   hidden: readonly string[]
   onChange: (hidden: readonly string[]) => void
 }
 
 /**
  * Settings › General › Display & Appearance › Temperature page: which sensors the page shows. A
- * switch per sensor on the bus, and per one hidden that is not (yet), so a hidden sensor can
- * always be switched back on.
+ * switch per sensor the page lists (a heater's external probe too, while one is fitted), and per one hidden that is not (yet), so a hidden sensor can always be switched back
+ * on.
  */
-export function TemperaturePageView({ temperatures, hidden, onChange }: TemperaturePageViewProps) {
-  const reported = sortedSensorIds(temperatures)
+export function TemperaturePageView({ hidden, onChange }: TemperaturePageViewProps) {
+  const sensors = useLiveVan().instances.temperature
+  const temperatures = Object.fromEntries(sensors.map(({ id, record }) => [id, record]))
+  const reported = sensors.map(({ id }) => id)
   const ids = [...reported, ...hidden.filter((id) => !reported.includes(id))]
 
   const setShown = (id: string, shown: boolean) =>

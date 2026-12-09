@@ -17,7 +17,6 @@ import {
   type RouterHealth,
   type Solar,
   type Tank,
-  type TemperatureSensor,
   type Tilt,
 } from '../types'
 import { routerHealthOf } from '../reducer'
@@ -46,7 +45,7 @@ import {
   type StarterBattery,
 } from '../power'
 import { DEFAULT_RELAY_GROUP_LIST, resolvedRelayGroups } from '../relays'
-import { sortedSensorIds } from '../sensors'
+import { heaterProbes, sortedSensorIds, type TemperatureProbe } from '../sensors'
 import { hubPowerOf, winterModeProblem, type HubPower } from '../winterMode'
 import { sortTankIds } from '../tank'
 
@@ -112,8 +111,12 @@ export interface LiveInstances {
   battery: LiveInstance<Battery>[]
   solar: LiveInstance<Solar>[]
   charger: LiveInstance<Charger>[]
-  /** Reporting while the probe publishes a `status`; a reading still counts only while it is ok. */
-  temperature: LiveInstance<Partial<TemperatureSensor>>[]
+  /**
+   * Reporting while the probe publishes a `status`; a reading still counts only while it is ok. The
+   * temperature Drivers' probes in the sensors' order, then each heater's external probe
+   * (`heaterProbes`), there only while a heater Driver has published a heater with one fitted.
+   */
+  temperature: LiveInstance<TemperatureProbe>[]
   /** Reporting while its Driver is online and a `state` is retained (see `InstanceState`). */
   relay: LiveInstance<Relay>[]
 }
@@ -149,10 +152,10 @@ export interface LiveVan {
   /** The reporting chargers, by id. */
   chargers: Record<string, Charger>
   /**
-   * The reporting probes, by id: a reading counts only while its `status` is ok
-   * (`temperatureReading`). A list of every probe reads `instances.temperature`.
+   * The reporting probes, by id, a heater's external probe included: a reading counts only while its
+   * `status` is ok (`temperatureReading`). A list of every probe reads `instances.temperature`.
    */
-  temperatures: Record<string, Partial<TemperatureSensor>>
+  temperatures: Record<string, TemperatureProbe>
   /** The first complete GPS record (one GPS per van); it may have no position (`hasGpsFix`). */
   gps: { id: string; record: Gps } | undefined
   /**
@@ -232,7 +235,10 @@ function reportingState(state: RenewvanBusState, instances: LiveInstances) {
     batteries: reportingOnly(state.batteries, instances.battery),
     solar: reportingOnly(state.solar, instances.solar),
     chargers: reportingOnly(state.chargers, instances.charger),
-    temperatures: reportingOnly(state.temperatures, instances.temperature),
+    // A heater's external probe too, so a Start page side can be set to it.
+    temperatures: Object.fromEntries(
+      instances.temperature.flatMap((i) => (i.state === 'reporting' ? [[i.id, i.record]] : [])),
+    ),
   }
 }
 
@@ -259,6 +265,16 @@ function instancesOf<T>(
 
 const byId = (records: Record<string, unknown>) => Object.keys(records).sort(compareInstanceIds)
 
+/** Each heater's fitted external probe, read by their heater's Driver's health as the heater is. */
+function heaterProbeInstances(state: RenewvanBusState): LiveInstance<TemperatureProbe>[] {
+  return heaterProbes(state.heaters).map(({ id, record }): LiveInstance<TemperatureProbe> => {
+    if (instanceDriverHealth(state, 'heater', record) === 'offline') {
+      return { id, state: 'unknown', record }
+    }
+    return { id, state: record.status === undefined ? 'silent' : 'reporting', record }
+  })
+}
+
 function instancesFrom(state: RenewvanBusState): LiveInstances {
   return {
     tank: instancesOf(
@@ -277,13 +293,16 @@ function instancesFrom(state: RenewvanBusState): LiveInstances {
     ),
     solar: instancesOf(state, 'solar', state.solar, byId(state.solar), isCompleteSolar),
     charger: instancesOf(state, 'charger', state.chargers, byId(state.chargers), isCompleteCharger),
-    temperature: instancesOf<Partial<TemperatureSensor>>(
-      state,
-      'temperature',
-      state.temperatures,
-      sortedSensorIds(state.temperatures),
-      (t): t is Partial<TemperatureSensor> => t.status !== undefined,
-    ),
+    temperature: [
+      ...instancesOf<TemperatureProbe>(
+        state,
+        'temperature',
+        state.temperatures,
+        sortedSensorIds(state.temperatures),
+        (t): t is TemperatureProbe => t.status !== undefined,
+      ),
+      ...heaterProbeInstances(state),
+    ],
     relay: instancesOf<Relay>(
       state,
       'relay',
