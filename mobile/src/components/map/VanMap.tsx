@@ -67,7 +67,6 @@ import {
   headingDeg,
 } from '@renewvan/core/sensors'
 import { useOverlayTop } from '@/components/settings/kit'
-import { usePreferences } from '@/preferences/PreferencesProvider'
 import { useSession } from '@/session/SessionProvider'
 import { radius, useTheme } from '@/theme'
 import type { Gps } from '@/types'
@@ -335,12 +334,11 @@ export interface VanMapProps {
 export function VanMap(props: VanMapProps) {
   // The first complete GPS record (a single receiver per hub; `no_fix` is complete, with no
   // coordinates to plot), and the tilt, absent while its Driver is offline: the van stays level.
-  const { gps, tilt } = useLiveVan()
+  const { gps, tilt, vanDetails } = useLiveVan()
   const { pitch } = tiltReading(tilt.record)
   // The van pitches to the nearest half degree: a sensor's noise below that, redrawn at every
   // message, cost the Start tab more than any other widget.
   const shownPitch = pitch === null ? null : Math.round(pitch * 2) / 2
-  const { van } = usePreferences()
   const position = usePosition()
   return (
     <VanMapView
@@ -348,7 +346,7 @@ export function VanMap(props: VanMapProps) {
       {...position}
       record={gps?.record}
       pitch={shownPitch}
-      vanColor={van.color}
+      vanColor={vanDetails.color}
     />
   )
 }

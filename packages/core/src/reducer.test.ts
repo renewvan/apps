@@ -1,3 +1,4 @@
+import { EMPTY_VAN_DETAILS } from './vanDetails'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   emptyBusData,
@@ -724,6 +725,43 @@ describe('primary battery', () => {
     ['bare text', 'auto'],
   ])('reads %s as unknown, replacing an earlier choice', (_, payload) => {
     expect(primary('"512"', payload)).toBeNull()
+  })
+})
+
+describe("the van's details", () => {
+  const details = (...payloads: string[]) =>
+    feed(payloads.map((p): Message => ['renewvan/hub/van', p])).vanDetails
+
+  it('is unknown until the retained topic arrives', () => {
+    expect(emptyBusData.vanDetails).toBeNull()
+  })
+
+  it('reads the filled-in details, every other one empty', () => {
+    expect(details('{"name":"Bluey","color":"#ef4444"}')).toEqual({
+      ...EMPTY_VAN_DETAILS,
+      name: 'Bluey',
+      color: '#ef4444',
+    })
+  })
+
+  it('reads nothing filled in as every detail empty, not as unknown', () => {
+    expect(details('{}')).toEqual(EMPTY_VAN_DETAILS)
+  })
+
+  it('drops a detail of the wrong shape and keeps the others', () => {
+    expect(details('{"name":"Bluey","kms":3,"color":"#fff"}')).toEqual({
+      ...EMPTY_VAN_DETAILS,
+      name: 'Bluey',
+    })
+  })
+
+  it.each([
+    ['an empty payload (cleared)', ''],
+    ['malformed JSON', '{"name":'],
+    ['an array', '["Bluey"]'],
+    ['a string', '"Bluey"'],
+  ])('reads %s as unknown, replacing earlier details', (_, payload) => {
+    expect(details('{"name":"Bluey"}', payload)).toBeNull()
   })
 })
 

@@ -1,3 +1,4 @@
+import { EMPTY_VAN_DETAILS } from '../vanDetails'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   emptyRenewvanBusState,
@@ -56,6 +57,7 @@ function input(
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     winterMode: null,
     demoMode: false,
     status: 'connected',
@@ -380,6 +382,17 @@ describe('liveVan: Drivers and relay groups', () => {
     const v = van({}, { relayGroups: { r1: 'Lights' }, relayOrder: ['r2', 'r1'] })
     expect(v.relayGroups.assignments).toEqual({ r1: 'Lights' })
     expect(v.relayGroups.order).toEqual(['r2', 'r1'])
+  })
+})
+
+describe("liveVan: the van's details", () => {
+  it('reads nothing filled in until the hub has published them', () => {
+    expect(van().vanDetails).toEqual(EMPTY_VAN_DETAILS)
+  })
+
+  it('carries the details as the hub has them', () => {
+    const details = { ...EMPTY_VAN_DETAILS, name: 'Bluey', color: '#ef4444' }
+    expect(van({}, { vanDetails: details }).vanDetails).toEqual(details)
   })
 })
 

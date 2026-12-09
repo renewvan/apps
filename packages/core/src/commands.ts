@@ -11,9 +11,11 @@ import {
   TOPIC_RELAY_GROUP_LIST_SET,
   TOPIC_RELAY_GROUPS_SET,
   TOPIC_RELAY_ORDER_SET,
+  TOPIC_VAN_DETAILS_SET,
   TOPIC_WINTER_MODE_SET,
 } from './topics'
 import type { AutoSleepTimeoutMinutes, HeaterMode, TemperatureUnit } from './types'
+import type { VanDetails } from './vanDetails'
 
 // Every Command a client sends: a JSON value on the `/set` topic of the entity or setting it asks
 // to change. Always a TARGET, never a toggle, so a Command delivered twice or late cannot flip a
@@ -71,6 +73,11 @@ export interface Commands {
   setTiltLevel: (id: string) => void
   /** Clears the captured level, so the angles read raw again. */
   resetTiltLevel: (id: string) => void
+  /**
+   * Sets one of the van's details, or clears it with `null`. The hub plugin owns the shared details
+   * (hub ADR 0036) and refuses a value it would not keep, so send `vanDetailValue` of what was typed.
+   */
+  setVanDetail: (field: keyof VanDetails, value: string | null) => void
   /** `auto` or a battery instance id; the hub plugin persists it and republishes the retained state. */
   setPrimaryBattery: (value: string) => void
   /** Asks `driver-demo` to switch Demo mode for every client; the view follows the bus, not the tap. */
@@ -113,6 +120,7 @@ export function buildCommands(publish: Publish): Commands {
     // The Driver treats any payload as "capture"; `reset` clears. Quoted like every other payload.
     setTiltLevel: (id) => send(entityTopic('tilt', id, 'level_zero/set'), 'capture'),
     resetTiltLevel: (id) => send(entityTopic('tilt', id, 'level_zero/set'), 'reset'),
+    setVanDetail: (field, value) => send(TOPIC_VAN_DETAILS_SET, { field, value }),
     setPrimaryBattery: (value) => send(TOPIC_PRIMARY_BATTERY_SET, value),
     setDemoMode: (demo) => send(TOPIC_DEMO_ENABLED_SET, demo),
     setKioskBrightness: (value) => send(TOPIC_BRIGHTNESS_SET, value),

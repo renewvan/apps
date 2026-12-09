@@ -9,6 +9,7 @@ import {
   Workflow,
 } from 'lucide-react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
+import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import {
   driversSummary,
@@ -34,7 +35,8 @@ export function SettingsHome() {
   const { drivers, state } = useSettingsData()
   const { settled } = useRenewvanBus()
   const { openCount } = useAlerts()
-  const { alertsEnabled, van } = usePreferences()
+  const { alertsEnabled } = usePreferences()
+  const { vanDetails } = useLiveVan()
   const icon = { size: 22, color: colors.muted }
   return (
     <SettingsScreen title="Settings">
@@ -96,7 +98,7 @@ export function SettingsHome() {
         <NavRow
           icon={<Car {...icon} />}
           label="Van"
-          description={van.name || 'Vehicle information'}
+          description={vanDetails.name || 'Vehicle information'}
           onPress={() => openSettings('van')}
         />
       </Group>

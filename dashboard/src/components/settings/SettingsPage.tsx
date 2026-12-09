@@ -18,6 +18,7 @@ import { gpsSummary, sensorLabel } from '@renewvan/core/sensors'
 import { isCompleteGps } from '@/types'
 import { pushSearchParams } from '@/lib/urlHistory'
 import { FLUID_LABELS } from '@renewvan/core/tank'
+import { vanDetailValue } from '@renewvan/core/vanDetails'
 import { AlertsView } from './general/preferences/AlertsView'
 import { AlertsButton } from '@/components/AlertsButton'
 import { DemoBadge } from '@/components/DemoBadge'
@@ -62,7 +63,6 @@ import { usePowerLayout } from '@/hooks/usePowerLayout'
 import { useShowStarter } from '@/hooks/useShowStarter'
 import { useMapTheme } from '@/hooks/useMapTheme'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
-import { useVan } from '@/hooks/useVan'
 import { VanView } from './advanced/VanView'
 import { TailscaleView } from './connectivity/TailscaleView'
 import { TankSettingsView } from './drivers/TankSettingsView'
@@ -178,14 +178,14 @@ export const SettingsPage = memo(function SettingsPage({
   exit,
   onOpenMap,
 }: SettingsPageProps) {
-  const { drivers, relayGroups, demo: demoMode, instances } = useLiveVan()
+  const { drivers, relayGroups, demo: demoMode, instances, vanDetails } = useLiveVan()
   // Every probe the Start page's sides can read, a heater's external probe included.
   const probes = Object.fromEntries(instances.temperature.map(({ id, record }) => [id, record]))
   const relayGroupList = relayGroups.list
   const { state, kiosk, status: busStatus, tailscale, hubStatus } = useRawBus()
   const { tanks, batteries, solar, chargers, gps, temperatures, relays, tilt } = state
   const hub = useHubAddress(hubStatus)
-  const { setKioskDisplayPower, setDemoMode } = useCommands()
+  const { setKioskDisplayPower, setDemoMode, setVanDetail } = useCommands()
   const [startPowerSources, setStartPowerSources] = useStartPowerSources()
   const [startLayout, setStartLayout] = useStartLayout()
   const [startView, setStartView] = useStartView()
@@ -194,7 +194,6 @@ export const SettingsPage = memo(function SettingsPage({
   const [showStarter, setShowStarter] = useShowStarter()
   const [mapTheme, setMapTheme] = useMapTheme()
   const [hiddenTemperatures, setHiddenTemperatures] = useHiddenTemperatures()
-  const [van, setVanField] = useVan()
   const [alertsEnabled] = useAlertsEnabled()
   const isMobile = useIsMobile()
   // The open view lives in `?view=`; no param (or an unknown one) is the top list.
@@ -449,7 +448,12 @@ export const SettingsPage = memo(function SettingsPage({
       case 'tailscale':
         return <TailscaleView />
       case 'van':
-        return <VanView van={van} onChange={setVanField} />
+        return (
+          <VanView
+            van={vanDetails}
+            onChange={(field, value) => setVanDetail(field, vanDetailValue(value))}
+          />
+        )
     }
   }
 
@@ -506,7 +510,7 @@ export const SettingsPage = memo(function SettingsPage({
           <GroupRow
             icon={<Van />}
             label="Van"
-            description={van.name || 'Vehicle information'}
+            description={vanDetails.name || 'Vehicle information'}
             onOpen={() => setView('van')}
           />
         </Group>
