@@ -17,7 +17,7 @@ import {
   type PowerSnapshot,
 } from '@renewvan/core/power'
 import { RollingNumber, Value } from './PowerValue'
-import { PortDomes, VanHub, Wire } from './VanDiagram'
+import { PortDomes, StarterText, VanHub, Wire } from './VanDiagram'
 import { SourceTarget } from './SourceTarget'
 import { VAN_FRAME, wirePath, type Point, type PortSide } from './vanGeometry'
 import { SolarHistory } from '@/components/widgets/solar/SolarHistory'
@@ -78,7 +78,6 @@ const ANCHORS: Partial<Record<NodeId, Anchor>> = {
  * text is large, so a longer line ("Charging starter · 14.2 V") steps down a size to fit the tile.
  */
 function StarterLine({ sub, compact }: { sub: string; compact: boolean }) {
-  const match = /^(.*?)(\d+(?:\.\d+)?)( V)$/.exec(sub)
   const size = !compact
     ? 'text-xl'
     : sub.length <= 16
@@ -88,15 +87,7 @@ function StarterLine({ sub, compact }: { sub: string; compact: boolean }) {
         : 'text-xl'
   return (
     <div className={`text-muted mt-3 whitespace-nowrap ${size}`}>
-      {match ? (
-        <>
-          {match[1]}
-          <span className="text-foreground">{match[2]}</span>
-          <span className="text-accent font-semibold">{match[3]}</span>
-        </>
-      ) : (
-        sub
-      )}
+      <StarterText sub={sub} />
     </div>
   )
 }

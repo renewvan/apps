@@ -16,7 +16,7 @@ import {
   type PowerSnapshot,
 } from '@renewvan/core/power'
 import { RollingNumber, Value } from './PowerValue'
-import { PortDomes, VanCharge, VanHub, Wire } from './VanDiagram'
+import { PortDomes, StarterText, VanCharge, VanHub, Wire } from './VanDiagram'
 import { SourceTarget } from './SourceTarget'
 import { VAN_FRAME, wirePath, type Point, type PortSide } from './vanGeometry'
 
@@ -266,7 +266,7 @@ function Orb({
             <div
               className={`text-muted mt-2 text-center ${compact ? 'px-8 text-3xl leading-tight' : 'text-lg'}`}
             >
-              {note}
+              <StarterText sub={note} />
             </div>
           )}
         </SourceTarget>
@@ -458,7 +458,8 @@ export function VanOrbsLayout({
             return (
               <g key={id} data-testid={`power-wire-${id}`}>
                 <Wire
-                  d={wirePath(edge(s, R), s.port, s.side, isLoad(id))}
+                  // A card's orbs sit close to the van, so their wires bend more to read as curves.
+                  d={wirePath(edge(s, R), s.port, s.side, isLoad(id), compact ? 1 : 0.5)}
                   watts={wattsOf(id)}
                   peakW={flow.peakW}
                 />

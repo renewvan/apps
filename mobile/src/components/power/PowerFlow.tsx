@@ -174,7 +174,7 @@ function orbGeometry({
 }
 
 const PAGE_ORBS = orbGeometry({ r: ORB_R, vanW: VAN.w, gap: 50, stackH: 100 })
-const CARD_ORBS = orbGeometry({ r: 136, vanW: 466, gap: 50, stackH: 0 })
+const CARD_ORBS = orbGeometry({ r: 146, vanW: 430, gap: 50, stackH: 0 })
 
 // The starter battery, as on the dashboard (Van orbs, `VanOrbsLayout.tsx`): a small orb tucked
 // against the alternator's, with Alternator raised and Shore lowered to make room for it. The
@@ -210,11 +210,16 @@ const ICONS: Record<NodeKey, LucideIcon> = {
   loads: memo(Plug) as unknown as LucideIcon,
 }
 
-/** A wire between a tile and the van's port: an S-curve, leaving each end square to its edge. */
-function wirePath(a: Point, b: Point, side: Side): string {
+/**
+ * A wire between a tile and the van's port: an S-curve, leaving each end square to its edge. `bend`
+ * is how far along the gap its control points reach: 0.5 meets in the middle, 1 makes a fuller S.
+ */
+function wirePath(a: Point, b: Point, side: Side, bend = 0.5): string {
+  const cy = (b.y - a.y) * bend
+  const cx = (b.x - a.x) * bend
   return side === 't'
-    ? `M${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y}`
-    : `M${a.x} ${a.y} C ${(a.x + b.x) / 2} ${a.y}, ${(a.x + b.x) / 2} ${b.y}, ${b.x} ${b.y}`
+    ? `M${a.x} ${a.y} C ${a.x} ${a.y + cy}, ${b.x} ${b.y - cy}, ${b.x} ${b.y}`
+    : `M${a.x} ${a.y} C ${a.x + cx} ${a.y}, ${b.x - cx} ${b.y}, ${b.x} ${b.y}`
 }
 
 const DOME_R = 9
@@ -968,10 +973,12 @@ export function PowerFlow({
   const van = orbs ? g.van : VAN
   /** The wire between a reading and the van, drawn in the direction the power runs. */
   const wireOf = (id: NodeKey): string => {
-    const port = ANCHORS[id].port
+    const port = orbs ? spotOf(id).port : ANCHORS[id].port
     const side = ANCHORS[id].side
     const end = orbs ? orbEdge(spotOf(id), g.r) : ANCHORS[id].end
-    return id === 'loads' ? wirePath(port, end, side) : wirePath(end, port, side)
+    // A card's orbs sit close to the van, so their wires bend more to read as curves.
+    const bend = fit ? 1 : 0.5
+    return id === 'loads' ? wirePath(port, end, side, bend) : wirePath(end, port, side, bend)
   }
 
   // The wires and rings, redrawn only when one of them changes: what each draws, as one key.

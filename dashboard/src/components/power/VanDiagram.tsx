@@ -140,3 +140,19 @@ export function VanCharge({
     </div>
   )
 }
+
+/**
+ * The alternator's starter line, coloured as its reading: the words as the line around it, the
+ * voltage in the foreground, its unit in the accent.
+ */
+export function StarterText({ sub }: { sub: string }) {
+  const match = /^(.*?)(\d+(?:\.\d+)?)( V)$/.exec(sub)
+  if (!match) return sub
+  return (
+    <>
+      {match[1]}
+      <span className="text-foreground">{match[2]}</span>
+      <span className="text-accent font-semibold">{match[3]}</span>
+    </>
+  )
+}
