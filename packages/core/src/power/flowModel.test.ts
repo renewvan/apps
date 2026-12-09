@@ -350,7 +350,7 @@ describe('the starter battery on the alternator source', () => {
       starter: { voltage: 12.61, low: false, source: 'charger' },
     })
 
-    expect(flow.nodes.alternator.sub).toBe('Starter 12.61 V')
+    expect(flow.nodes.alternator.sub).toBe('Starter 12.6 V')
   })
 
   it('says it is low when the driver raised the alarm', () => {
@@ -362,7 +362,7 @@ describe('the starter battery on the alternator source', () => {
       starter: { voltage: 12.31, low: true, source: 'charger' },
     })
 
-    expect(flow.nodes.alternator.sub).toBe('Starter low · 12.31 V')
+    expect(flow.nodes.alternator.sub).toBe('Starter low · 12.3 V')
   })
 
   it('adds the voltage to an emergency charge', () => {
@@ -374,7 +374,7 @@ describe('the starter battery on the alternator source', () => {
       starter: { voltage: 14.21, low: false, source: 'charger' },
     })
 
-    expect(flow.nodes.alternator.sub).toBe('Charging starter · 14.21 V')
+    expect(flow.nodes.alternator.sub).toBe('Charging starter · 14.2 V')
   })
 
   it('reads it off the bus: the shunt aux input first, else the alternator charger input', () => {
@@ -385,9 +385,9 @@ describe('the starter battery on the alternator source', () => {
     }
     const alternator = { ...orion, input_voltage_v: 12.4, input_voltage_alarm: 'low' as const }
 
-    expect(flowFromBus({ house }, {}, { alternator }).nodes.alternator.sub).toBe('Starter 12.55 V')
+    expect(flowFromBus({ house }, {}, { alternator }).nodes.alternator.sub).toBe('Starter 12.6 V')
     expect(flowFromBus({ house: battery(80, -50) }, {}, { alternator }).nodes.alternator.sub).toBe(
-      'Starter low · 12.40 V',
+      'Starter low · 12.4 V',
     )
   })
 })

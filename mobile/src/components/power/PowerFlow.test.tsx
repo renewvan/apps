@@ -97,7 +97,7 @@ describe('the starter battery', () => {
 
   it('is a line in the Alternator tile in Van tiles', async () => {
     await draw(flowWith({ orion: ORION }), 'van-tiles')
-    expect(screen.getByText('Starter 12.40 V')).toBeTruthy()
+    expect(screen.getByText('Starter 12.4 V')).toBeTruthy()
   })
 
   it('is an orb of its own in Van orbs', async () => {

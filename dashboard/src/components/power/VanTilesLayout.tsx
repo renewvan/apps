@@ -75,7 +75,7 @@ const ANCHORS: Partial<Record<NodeId, Anchor>> = {
 /**
  * The Alternator tile's starter line: the words muted, the voltage in the foreground like the
  * tile's own reading, its unit in the accent. It stays on one line: in a phone card (`compact`) the
- * text is large, so a longer line ("Charging starter · 14.21 V") steps down a size to fit the tile.
+ * text is large, so a longer line ("Charging starter · 14.2 V") steps down a size to fit the tile.
  */
 function StarterLine({ sub, compact }: { sub: string; compact: boolean }) {
   const match = /^(.*?)(\d+(?:\.\d+)?)( V)$/.exec(sub)

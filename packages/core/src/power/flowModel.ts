@@ -125,7 +125,7 @@ function alternatorSub(
   alternator: Charger | undefined,
   starter: StarterBattery | undefined,
 ): string | undefined {
-  const volts = starter && `${starter.voltage.toFixed(2)} V`
+  const volts = starter && `${starter.voltage.toFixed(1)} V`
   if (alternator?.charge_state === 'emergency_charge') {
     return volts ? `Charging starter · ${volts}` : 'Charging starter battery'
   }
