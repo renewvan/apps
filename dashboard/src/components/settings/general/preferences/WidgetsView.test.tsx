@@ -49,11 +49,11 @@ describe('Settings › General › Display & Appearance › Widgets', () => {
     expect(rowOf('battery')).toHaveTextContent('Battery')
   })
 
-  it('has every widget above the divider on the shipped page', async () => {
+  it('has every shipped widget above the divider, and the starter battery below it', async () => {
     const { user } = renderSettings()
     await openWidgets(user)
 
-    expect(rowOrder().at(-1)).toBe('divider')
+    expect(rowOrder().slice(-2)).toEqual(['divider', 'starter'])
   })
 
   it('disables Reset on the shipped page, and restores it from a customised one', async () => {
@@ -87,7 +87,7 @@ describe('Settings › General › Display & Appearance › Widgets › switches
 
     expect(screen.getByRole('switch', { name: 'Show Tilt' })).toBeChecked()
     expect(screen.getByRole('switch', { name: 'Show Map' })).not.toBeChecked()
-    expect(screen.getAllByRole('switch')).toHaveLength(9)
+    expect(screen.getAllByRole('switch')).toHaveLength(10)
   })
 
   it('hides the widget when switched off', async () => {

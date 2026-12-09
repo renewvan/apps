@@ -6,10 +6,12 @@ import { useIsMobile } from '@/hooks/use-media-query'
 import { useFirstSolarWithHistory } from '@/hooks/useSolarYieldHistory'
 import type { PowerLayout } from '@/hooks/usePowerLayout'
 import { useLiveVan } from '@/hooks/useLiveVan'
+import { useShownFlow } from '@/hooks/useShowStarter'
 import { instanceLabel } from '@renewvan/core/drivers'
 import { BatterySource } from './BatterySource'
 import { ChargersCard } from './ChargersCard'
 import { batterySourceLabel } from './batterySourceLabel'
+import { StarterBatteryCard } from './StarterBatteryCard'
 import { OrbsLayout } from './OrbsLayout'
 import { TilesLayout } from './TilesLayout'
 import { VanOrbsLayout } from './VanOrbsLayout'
@@ -39,7 +41,8 @@ interface PowerPageProps {
  */
 export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   const van = useLiveVan()
-  const { primaryBattery: primary, flow, drivers } = van
+  const { primaryBattery: primary, drivers } = van
+  const flow = useShownFlow(van.flow)
   const hasBattery = primary !== undefined
   const namesSource = Object.keys(van.batteries).length > 1 && primary !== undefined
   const isMobile = useIsMobile()
@@ -63,9 +66,11 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
           title="Power"
           icon={<Zap className="size-4" />}
           right={cardSource && <BatterySource name={cardSource} />}
+          contentClassName="mt-3"
         >
           <PowerCard flow={flow} layout={layout} onOpenInstance={onOpenInstance} />
         </PhoneCard>
+        {flow.starter && <StarterBatteryCard starter={flow.starter} />}
         <ChargersCard />
         {firstSolarRecord && (
           <PhoneCard title="Solar production" icon={<Sun className="size-4" />}>

@@ -4,8 +4,8 @@ import type { Capability, EntityType } from '@renewvan/core/drivers'
  * Home's widget catalogue: what the app can draw and what it needs from the van. The widgets and
  * their order are the dashboard's phone Start page (`START_WIDGET_IDS` in its
  * `hooks/useStartLayout.ts`, labels from `components/start/widgets/registry.tsx`); the dashboard
- * has no copy of this file. Temperature is the app's own: the Weather widget's readings alone,
- * off by default.
+ * has no copy of this file. Temperature and Starter battery are the app's own, both off by
+ * default: Temperature is the Weather widget's readings alone.
  */
 
 /** What a widget needs: nothing (`always`), every listed type (`all`), or at least one (`any`). */
@@ -16,6 +16,7 @@ export type WidgetId =
   | 'temperature'
   | 'map'
   | 'energy'
+  | 'starter'
   | 'heater'
   | 'solar'
   | 'tilt'
@@ -42,6 +43,13 @@ export const WIDGETS: readonly WidgetDef[] = [
     label: 'Energy',
     needs: { any: ['battery', 'solar', 'charger'] },
     defaultOn: true,
+  },
+  // The starter battery's voltage; the Energy tab has it by default, Home only when asked.
+  {
+    id: 'starter',
+    label: 'Starter battery',
+    needs: { any: ['battery', 'charger'] },
+    defaultOn: false,
   },
   { id: 'heater', label: 'Heater', needs: { all: ['heater'] }, defaultOn: true },
   { id: 'solar', label: 'Solar production', needs: { all: ['solar'] }, defaultOn: true },

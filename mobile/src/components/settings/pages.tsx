@@ -50,12 +50,12 @@ export function PageCards<T extends string>({
 
 /** The Energy tab's cards. */
 export function EnergyCardsGroup() {
-  const { capabilities } = useLiveVan()
+  const { capabilities, flow } = useLiveVan()
   return (
     <PageCards
       page="energy"
       title="Cards"
-      available={energyCards(capabilities)}
+      available={energyCards(capabilities, flow.starter !== undefined)}
       labelOf={(id) => ENERGY_CARD_LABELS[id]}
       none="No energy devices on this van."
     />

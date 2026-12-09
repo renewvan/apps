@@ -8,6 +8,7 @@ import { HeaterCard } from '@/components/heater/HeaterCard'
 import { VanMap } from '@/components/map/VanMap'
 import { EditableCards, useEditMode } from '@/components/editing/EditableCards'
 import { NativeButton } from '@/components/native'
+import { StarterBatteryCard } from '@/components/power/StarterBatteryCard'
 import { SOLAR_HISTORY_DAYS, SolarCard } from '@/components/power/SolarCard'
 import { Screen } from '@/components/Screen'
 import { openSettings } from '@/components/settings/routes'
@@ -18,6 +19,7 @@ import { TankCard } from '@/components/tanks/TankCard'
 import { Card, EmptyState, MutedIcon, NoData, TitledCard } from '@/components/ui'
 import { useFirstSolarWithHistory } from '@/hooks/useSolarYieldHistory'
 import { useNow } from '@/hooks/useNow'
+import { withoutStarter } from '@renewvan/core/power'
 import { iconKey } from '@renewvan/core/icons'
 import { usePreferences } from '@/preferences/PreferencesProvider'
 import { homeLayoutWithAvailable, shownWidgets, WIDGET_LABELS } from '@/preferences/preferences'
@@ -42,7 +44,7 @@ export default function StartTab() {
   const van = useLiveVan()
   const { capabilities, flow, tanksByFluid, heaters, temperatures } = van
   const commands = useCommands()
-  const { homeLayout, powerLayout, update } = usePreferences()
+  const { homeLayout, powerLayout, showStarter, update } = usePreferences()
   const edit = useEditMode()
   const layout = shownWidgets(homeLayout)
   const now = useNow(REFRESH_MS)
@@ -50,8 +52,12 @@ export default function StartTab() {
   // What the Energy widget draws: parts of the Live van, each kept while its content does not change.
   const { primaryBattery, batteries } = van
   const power = useMemo(
-    () => ({ flow, primaryBattery, batteries }),
-    [flow, primaryBattery, batteries],
+    () => ({
+      flow: showStarter ? flow : withoutStarter(flow),
+      primaryBattery,
+      batteries,
+    }),
+    [flow, showStarter, primaryBattery, batteries],
   )
 
   const tankWidget = (fluid: FluidType, title: string, Icon: typeof Droplet) => {
@@ -81,6 +87,8 @@ export default function StartTab() {
         )
       case 'energy':
         return <EnergyCard van={power} layout={powerLayout} />
+      case 'starter':
+        return <StarterBatteryCard starter={flow.starter} />
       case 'heater': {
         const heaterId = Object.keys(heaters).sort()[0]
         return heaterId === undefined ? (
@@ -129,6 +137,8 @@ export default function StartTab() {
         return [colors]
       case 'energy':
         return [colors, power, powerLayout]
+      case 'starter':
+        return [colors, flow.starter?.voltage, flow.starter?.low, flow.starter?.source]
       case 'heater':
         return [colors, heaters, heaterFrozen, commands]
       case 'solar':

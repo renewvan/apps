@@ -74,6 +74,55 @@ describe('PowerPage', () => {
     expect(screen.queryByTestId('power-orbs')).not.toBeInTheDocument()
   })
 
+  describe('the starter battery', () => {
+    const orion: Partial<Charger> = {
+      voltage_v: 13,
+      power_w: 240,
+      source: 'alternator',
+      input_voltage_v: 12.4,
+    }
+    const tiles = () =>
+      render(
+        <PowerPage
+          batteries={{ house: battery }}
+          solar={{ roof: sun }}
+          chargers={{ orion }}
+          layout="van-tiles"
+        />,
+      )
+    afterEach(() => window.localStorage.removeItem('renewvan-dashboard-show-starter'))
+
+    it('is a line in the Alternator tile by default', () => {
+      tiles()
+      expect(screen.getByTestId('power-source-alternator')).toHaveTextContent('Starter 12.40 V')
+    })
+
+    it('is an orb of its own in Van orbs, and gone when Settings hides it', () => {
+      const orbs = () =>
+        render(
+          <PowerPage
+            batteries={{ house: battery }}
+            solar={{ roof: sun }}
+            chargers={{ orion }}
+            layout="van-orbs"
+          />,
+        )
+      const first = orbs()
+      expect(screen.getByTestId('power-starter-orb')).toBeInTheDocument()
+      first.unmount()
+
+      window.localStorage.setItem('renewvan-dashboard-show-starter', 'false')
+      orbs()
+      expect(screen.queryByTestId('power-starter-orb')).not.toBeInTheDocument()
+    })
+
+    it('is left out of the layout when Settings hides it', () => {
+      window.localStorage.setItem('renewvan-dashboard-show-starter', 'false')
+      tiles()
+      expect(screen.queryByText(/Starter/)).not.toBeInTheDocument()
+    })
+  })
+
   it('draws the Orbs layout when asked for orbs', () => {
     render(
       <PowerPage

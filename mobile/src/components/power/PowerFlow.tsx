@@ -1,4 +1,4 @@
-import { Cable, Plug, PlugZap, Sun, type LucideIcon } from 'lucide-react-native'
+import { CarBattery, Engine, Plug, PlugZap, Sun, type LucideIcon } from 'lucide-react-native'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import Svg, {
@@ -30,6 +30,7 @@ import {
   PULSE_PAUSE_S,
   pulsePass,
   shownSources,
+  starterGauge,
   type NodeId,
   type NotReportingSource,
   type PowerSnapshot,
@@ -49,7 +50,8 @@ const FRAME_TOP = -10
 const FRAME_H = 570
 const VAN = { x: 410, y: 290.3, w: 380 }
 const K = VAN.w / VAN_SIDE_W
-const TILE_W = 250
+// Wide enough for "Shore power" and the Alternator's starter line each on one line.
+const TILE_W = 330
 const TILE_H = 210
 const SOLAR_W = 320
 
@@ -140,6 +142,25 @@ const SPOTS: Record<NodeKey, Spot> = {
   },
 }
 
+// The starter battery, as on the dashboard (Van orbs, `VanOrbsLayout.tsx`): a small orb tucked
+// against the alternator's, with Alternator raised and Shore lowered to make room for it. The
+// frame grows equally on both sides to hold it, so the van stays centred.
+const STARTER_R = 70
+const STARTER_CIRC = 2 * Math.PI * STARTER_R
+const STARTER_GAP = 20
+/** How far below the alternator's centre the starter orb's centre sits. */
+const STARTER_DY = 150
+const ALT_RISE = 20
+const SHORE_DROP = 30
+/** Where the starter orb sits for an alternator orb at `alt`, with room round it for the canvas. */
+function starterAt(alt: Point): { c: Point; extra: number } {
+  const c = {
+    x: alt.x - Math.sqrt((ORB_R + STARTER_R + STARTER_GAP) ** 2 - STARTER_DY ** 2),
+    y: alt.y + STARTER_DY,
+  }
+  return { c, extra: Math.max(0, STARTER_R - c.x + 20) }
+}
+
 /** Where the wire leaves the orb: the point of its ring nearest the van along its side. */
 function orbEdge({ c, side }: Spot): Point {
   if (side === 'l') return { x: c.x + ORB_R, y: c.y }
@@ -150,7 +171,7 @@ function orbEdge({ c, side }: Spot): Point {
 // Memoised: an icon's props never change, so a new reading never redraws its SVG.
 const ICONS: Record<NodeKey, LucideIcon> = {
   solar: memo(Sun) as unknown as LucideIcon,
-  alternator: memo(Cable) as unknown as LucideIcon,
+  alternator: memo(Engine) as unknown as LucideIcon,
   shore: memo(PlugZap) as unknown as LucideIcon,
   loads: memo(Plug) as unknown as LucideIcon,
 }
@@ -569,7 +590,7 @@ const OrbReadout = memo(function OrbReadout({
   // under its title, and left of it elsewhere; under the lower orb of a stacked pair, above any
   // other.
   const beside = id === 'solar' && !labelAbove
-  const below = y === SLOT_DOWN_Y
+  const below = y >= SLOT_DOWN_Y
   const labelGap = ORB_LABEL_GAP * scale
   return (
     <View
@@ -623,6 +644,98 @@ const OrbReadout = memo(function OrbReadout({
   )
 })
 
+/** The starter battery's orb: its ring a rough 11-14.4 V gauge, a line to the alternator's orb. */
+const StarterRing = memo(function StarterRing({
+  c,
+  alt,
+  volts,
+  low,
+}: {
+  c: Point
+  alt: Point
+  volts: number
+  low: boolean
+}) {
+  const { colors } = useTheme()
+  const colour = low ? colors.danger : colors.accent
+  const share = starterGauge(volts)
+  const d = Math.hypot(alt.x - c.x, alt.y - c.y)
+  const ux = (alt.x - c.x) / d
+  const uy = (alt.y - c.y) / d
+  return (
+    <G>
+      <Path
+        d={`M${c.x + ux * STARTER_R} ${c.y + uy * STARTER_R} L${alt.x - ux * ORB_R} ${alt.y - uy * ORB_R}`}
+        stroke={colors.accent}
+        strokeOpacity={0.8}
+        strokeWidth={5}
+      />
+      <Circle
+        cx={c.x}
+        cy={c.y}
+        r={STARTER_R}
+        fill={colors.surface}
+        stroke={colour}
+        strokeOpacity={0.25}
+        strokeWidth={6}
+      />
+      <Circle
+        cx={c.x}
+        cy={c.y}
+        r={STARTER_R}
+        fill="none"
+        stroke={colour}
+        strokeWidth={7}
+        strokeLinecap="round"
+        strokeDasharray={`${STARTER_CIRC * share} ${STARTER_CIRC}`}
+        transform={`rotate(-90 ${c.x} ${c.y})`}
+      />
+    </G>
+  )
+})
+
+/** The starter orb's icon and voltage over its ring (centred on `c`, in the frame's units). */
+const StarterReadout = memo(function StarterReadout({
+  c,
+  volts,
+  low,
+  scale,
+}: {
+  c: Point
+  volts: number
+  low: boolean
+  scale: number
+}) {
+  const { colors } = useTheme()
+  const size = STARTER_R * 2 * scale
+  const text = volts.toFixed(1)
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Starter battery: ${text} V${low ? ', low' : ''}`}
+      style={{
+        position: 'absolute',
+        left: (c.x - STARTER_R) * scale,
+        top: (c.y - STARTER_R - FRAME_TOP) * scale,
+        width: size,
+        height: size,
+      }}
+    >
+      <View style={styles.orb}>
+        <CarBattery size={12} color={low ? colors.danger : colors.accent} />
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.orbValue, { color: low ? colors.danger : colors.foreground }]}
+        >
+          {text}
+          <Text style={[styles.tileUnit, { color: colors.accent }]}> V</Text>
+        </Text>
+      </View>
+    </View>
+  )
+})
+
 /** A boxed reading (Van tiles), outlined in the accent while power runs through it. */
 const Tile = memo(function Tile({
   id,
@@ -632,7 +745,12 @@ const Tile = memo(function Tile({
   active,
   scale,
   notReporting,
-}: ReadoutProps & { active: boolean }) {
+  note,
+}: ReadoutProps & {
+  active: boolean
+  /** A line under the reading (the Alternator tile's starter battery). */
+  note?: string
+}) {
   const { colors } = useTheme()
   const a = ANCHORS[id]
   const Icon = ICONS[id]
@@ -676,9 +794,37 @@ const Tile = memo(function Tile({
           <Text style={[styles.tileUnit, { color: colors.accent }]}> {unit}</Text>
         </Text>
       )}
+      {note ? <TileNote note={note} /> : null}
     </View>
   )
 })
+
+/**
+ * The Alternator tile's starter line, on one line (it shrinks to fit): the words muted, the voltage
+ * in the foreground like the tile's own reading, its unit in the accent.
+ */
+function TileNote({ note }: { note: string }) {
+  const { colors } = useTheme()
+  const match = /^(.*?)(\d+(?:\.\d+)?)( V)$/.exec(note)
+  return (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.6}
+      style={[styles.tileNote, { color: colors.muted }]}
+    >
+      {match ? (
+        <>
+          {match[1]}
+          <Text style={{ color: colors.foreground }}>{match[2]}</Text>
+          <Text style={{ color: colors.accent, fontWeight: '700' }}>{match[3]}</Text>
+        </>
+      ) : (
+        note
+      )}
+    </Text>
+  )
+}
 
 /** A reading as a screen reader says it: its watts, or its state while it is not reporting. */
 function readoutLabel(
@@ -706,7 +852,6 @@ export function PowerFlow({
 }) {
   const { colors } = useTheme()
   const [width, setWidth] = useState(0)
-  const scale = width / FRAME_W
   const orbs = layout === 'van-orbs'
   const reduceMotion = useReduceMotion()
   const frameH = orbs ? ORBS_FRAME_H : FRAME_H
@@ -724,12 +869,30 @@ export function PowerFlow({
   const charging = flow.batteryState !== 'unknown' && inputWatts(flow) > IDLE_W
   // A left column with a single orb puts it level with the van's side port.
   const leftCount = sources.filter((id) => id !== 'solar').length
+  const starter = flow.starter
+  const ownOrb = orbs && starter !== undefined && sources.includes('alternator')
   const spotOf = (id: NodeKey): Spot => {
     const spot = SPOTS[id]
-    return leftCount === 1 && (id === 'alternator' || id === 'shore')
-      ? { ...spot, c: { ...spot.c, y: SIDE_Y } }
-      : spot
+    if (leftCount === 1 && (id === 'alternator' || id === 'shore')) {
+      return { ...spot, c: { ...spot.c, y: SIDE_Y } }
+    }
+    // Shore drops and Alternator rises, to leave room for the starter orb between them.
+    if (ownOrb && id === 'shore') return { ...spot, c: { ...spot.c, y: spot.c.y + SHORE_DROP } }
+    if (ownOrb && id === 'alternator') return { ...spot, c: { ...spot.c, y: spot.c.y - ALT_RISE } }
+    return spot
   }
+  const altC = spotOf('alternator').c
+  // With shore in the column the starter orb tucks into the notch; alone, it sits left of Alternator.
+  const starterC =
+    leftCount === 2
+      ? starterAt(altC)
+      : {
+          c: { x: altC.x - ORB_R - STARTER_GAP - STARTER_R, y: altC.y },
+          extra: Math.max(0, STARTER_R - (altC.x - ORB_R - STARTER_GAP - STARTER_R) + 20),
+        }
+  const extra = ownOrb ? starterC.extra : 0
+  const frameW = FRAME_W + 2 * extra
+  const scale = width / frameW
   /** The wire between a reading and the van, drawn in the direction the power runs. */
   const wireOf = (id: NodeKey): string => {
     const port = ANCHORS[id].port
@@ -755,22 +918,26 @@ export function PowerFlow({
   })
   // The orbs of the sources that are not reporting: a muted ring each, no wire and no arc.
   const muted = all.filter((id) => !flow.nodes[id].present).map((id) => ({ id, ...spotOf(id).c }))
-  const wiresKey = JSON.stringify([wires, muted])
+  const wiresKey = JSON.stringify([
+    wires,
+    muted,
+    ownOrb && starter ? [starter.voltage, starter.low, starterC.c, altC, extra] : null,
+  ])
   const wireLayer = useMemo(
     () => (
       <Svg
         width={width}
         height={frameH * scale}
-        viewBox={`0 ${FRAME_TOP} ${FRAME_W} ${frameH}`}
+        viewBox={`${-extra} ${FRAME_TOP} ${frameW} ${frameH}`}
         style={StyleSheet.absoluteFill}
       >
         <Defs>
           <Filter
             id="wire-glow"
             filterUnits="userSpaceOnUse"
-            x={0}
+            x={-extra}
             y={FRAME_TOP}
-            width={FRAME_W}
+            width={frameW}
             height={frameH}
           >
             <FeGaussianBlur stdDeviation={2.5} />
@@ -783,6 +950,9 @@ export function PowerFlow({
           wires.map(({ id, x, y, share, active }) => (
             <OrbRing key={id} x={x} y={y} share={share} active={active} />
           ))}
+        {ownOrb && starter && (
+          <StarterRing c={starterC.c} alt={altC} volts={starter.voltage} low={starter.low} />
+        )}
         {orbs &&
           muted.map(({ id, x, y }) => (
             <OrbRing key={id} x={x} y={y} share={0} active={false} muted />
@@ -791,7 +961,7 @@ export function PowerFlow({
     ),
     // `wires` is read through its key: a new array with the same contents draws the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [wiresKey, width, frameH, scale, orbs, reduceMotion],
+    [wiresKey, width, frameH, scale, orbs, reduceMotion, extra],
   )
 
   return (
@@ -807,7 +977,7 @@ export function PowerFlow({
           <View
             style={{
               position: 'absolute',
-              left: VAN.x * scale,
+              left: (VAN.x + extra) * scale,
               top: (VAN.y - FRAME_TOP) * scale,
               opacity: charging || flow.batteryState !== 'unknown' ? 1 : 0.6,
             }}
@@ -824,7 +994,7 @@ export function PowerFlow({
           <Svg
             width={width}
             height={frameH * scale}
-            viewBox={`0 ${FRAME_TOP} ${FRAME_W} ${frameH}`}
+            viewBox={`${-extra} ${FRAME_TOP} ${frameW} ${frameH}`}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           >
@@ -837,42 +1007,63 @@ export function PowerFlow({
             ))}
           </Svg>
 
-          {orbs &&
-            all.map((id) => {
-              const spot = spotOf(id)
-              const power = formatPower(flow.nodes[id].watts)
-              return (
-                <OrbReadout
-                  key={id}
-                  id={id}
-                  label={flow.nodes[id].label}
-                  value={power.value}
-                  unit={power.unit}
-                  x={spot.c.x}
-                  y={spot.c.y}
-                  scale={scale}
-                  labelAbove={card}
-                  notReporting={flow.nodes[id].notReporting}
-                />
-              )
-            })}
+          {/* The readouts are placed in the frame's own units: the frame's left edge is `extra` in. */}
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: 'absolute',
+              left: extra * scale,
+              top: 0,
+              width: FRAME_W * scale,
+              height: frameH * scale,
+            }}
+          >
+            {ownOrb && starter && (
+              <StarterReadout
+                c={starterC.c}
+                volts={starter.voltage}
+                low={starter.low}
+                scale={scale}
+              />
+            )}
+            {orbs &&
+              all.map((id) => {
+                const spot = spotOf(id)
+                const power = formatPower(flow.nodes[id].watts)
+                return (
+                  <OrbReadout
+                    key={id}
+                    id={id}
+                    label={flow.nodes[id].label}
+                    value={power.value}
+                    unit={power.unit}
+                    x={spot.c.x}
+                    y={spot.c.y}
+                    scale={scale}
+                    labelAbove={card}
+                    notReporting={flow.nodes[id].notReporting}
+                  />
+                )
+              })}
 
-          {!orbs &&
-            all.map((id) => {
-              const power = formatPower(flow.nodes[id].watts)
-              return (
-                <Tile
-                  key={id}
-                  id={id}
-                  label={flow.nodes[id].label}
-                  value={power.value}
-                  unit={power.unit}
-                  active={wattsOf(id) > IDLE_W}
-                  scale={scale}
-                  notReporting={flow.nodes[id].notReporting}
-                />
-              )
-            })}
+            {!orbs &&
+              all.map((id) => {
+                const power = formatPower(flow.nodes[id].watts)
+                return (
+                  <Tile
+                    key={id}
+                    id={id}
+                    label={flow.nodes[id].label}
+                    value={power.value}
+                    unit={power.unit}
+                    active={wattsOf(id) > IDLE_W}
+                    scale={scale}
+                    notReporting={flow.nodes[id].notReporting}
+                    note={id === 'alternator' ? flow.nodes.alternator.sub : undefined}
+                  />
+                )
+              })}
+          </View>
         </View>
       )}
 
@@ -921,10 +1112,18 @@ const styles = StyleSheet.create({
   tileLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tileName: { fontSize: 10, lineHeight: 12, flexShrink: 1 },
   tileValue: { fontSize: 16, fontWeight: '300', fontStyle: 'italic', ...tabular },
+  tileNote: { fontSize: 10, lineHeight: 12 },
   tileUnit: { fontSize: 10, fontWeight: '700', fontStyle: 'normal' },
   /** A source's state in place of its reading (`Off`, `Not reporting`, `Driver offline`). */
   sourceState: { fontSize: 13 },
-  soc: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  // Room between the van and the charge bar under it.
+  soc: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    marginTop: 20,
+  },
   socBar: { width: 96 },
   socText: { fontSize: 20, ...tabular },
   bar: { height: 24, borderRadius: radius.lg, borderWidth: 2, overflow: 'hidden' },

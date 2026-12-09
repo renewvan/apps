@@ -7,6 +7,22 @@ export interface StarterBattery {
   low: boolean
   /** Which entity it was read off: a battery monitor's aux input, or an alternator charger's input. */
   source: 'battery' | 'charger'
+  /** The device it was read off, when its Driver names it (an alternator charger, e.g. `Orion XS`). */
+  name?: string
+}
+
+/** Where the reading comes from, in words: a card's second line, the same in both apps. */
+export function starterSourceNote({ source, name }: StarterBattery): string {
+  if (source === 'battery') return 'Read by the battery monitor'
+  return `Read at the ${name ?? 'alternator charger'} input`
+}
+
+/**
+ * How full a gauge for the starter battery reads, 0 to 1: a rough 11 V (flat) to 14.4 V (the
+ * alternator charging it) scale, for drawing only. Whether it is low is the driver's alarm, not this.
+ */
+export function starterGauge(voltage: number): number {
+  return Math.max(0, Math.min(1, (voltage - 11) / 3.4))
 }
 
 const sorted = <T>(records: Record<string, T>): T[] =>
@@ -40,6 +56,7 @@ export function starterBattery(
       voltage: charger.input_voltage_v!,
       low: charger.input_voltage_alarm === 'low',
       source: 'charger',
+      name: charger.name,
     }
   }
   return undefined

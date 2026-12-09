@@ -25,6 +25,12 @@ describe('catalogue', () => {
     expect(WIDGETS.find((w) => w.id === 'temperature')?.defaultOn).toBe(false)
   })
 
+  it('offers the starter battery after Energy, off by default', () => {
+    const ids = WIDGETS.map((w) => w.id)
+    expect(ids[ids.indexOf('energy') + 1]).toBe('starter')
+    expect(WIDGETS.find((w) => w.id === 'starter')?.defaultOn).toBe(false)
+  })
+
   it('has unique ids and a label for each', () => {
     const ids = WIDGETS.map((w) => w.id)
     expect(new Set(ids).size).toBe(ids.length)

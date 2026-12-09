@@ -17,6 +17,7 @@ import { FreshWaterCard, GreyWaterCard } from './FluidTankCard'
 import { HeaterWidget } from './HeaterWidget'
 import { MapCard } from './MapCard'
 import { PowerFlowCard } from './PowerFlowCard'
+import { StarterCard } from './StarterCard'
 import { SolarYieldCard } from './SolarYieldCard'
 import { TiltCard } from './TiltCard'
 import { WeatherCard } from './WeatherCard'
@@ -44,6 +45,7 @@ export const START_WIDGETS: Record<StartWidgetId, StartWidgetDefinition> = {
     Component: PowerFlowCard,
   },
   battery: { id: 'battery', label: 'Battery', icon: CarBattery, Component: BatteryCard },
+  starter: { id: 'starter', label: 'Starter battery', icon: CarBattery, Component: StarterCard },
   heater: { id: 'heater', label: 'Heater', icon: HeaterIcon, Component: HeaterWidget },
   solar: { id: 'solar', label: 'Solar production', icon: Sun, Component: SolarYieldCard },
   tilt: { id: 'tilt', label: 'Tilt', icon: Move3d, Component: TiltCard },
@@ -70,6 +72,7 @@ export const START_TILES: Record<
   map: START_WIDGETS.map,
   power: START_WIDGETS['power-flow'],
   battery: START_WIDGETS.battery,
+  starter: START_WIDGETS.starter,
   heater: START_WIDGETS.heater,
   solar: START_WIDGETS.solar,
   tilt: START_WIDGETS.tilt,

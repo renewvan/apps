@@ -1,3 +1,4 @@
+import { Label, Switch } from '@heroui/react'
 import { POWER_LAYOUTS, POWER_LAYOUT_LABELS, type PowerLayout } from '@/hooks/usePowerLayout'
 import { Card, ChoiceRow } from '../../shared/ChoiceRow'
 import { Group } from '../../shared/Group'
@@ -22,13 +23,20 @@ const LAYOUT_HINTS: Record<PowerLayout, string> = {
 interface PowerPageViewProps {
   layout: PowerLayout
   onChange: (layout: PowerLayout) => void
+  showStarter: boolean
+  onShowStarterChange: (show: boolean) => void
 }
 
 /**
  * Settings › General › Display & Appearance › Power page: how the Power page draws the van's
  * power. The choice only changes the picture; both layouts show the same numbers.
  */
-export function PowerPageView({ layout, onChange }: PowerPageViewProps) {
+export function PowerPageView({
+  layout,
+  onChange,
+  showStarter,
+  onShowStarterChange,
+}: PowerPageViewProps) {
   return (
     <div className="flex flex-col gap-4">
       <Group title="Layout">
@@ -41,6 +49,22 @@ export function PowerPageView({ layout, onChange }: PowerPageViewProps) {
           />
         </Card>
         <p className="text-muted px-1 text-sm">{LAYOUT_HINTS[layout]}</p>
+      </Group>
+      <Group title="Starter battery">
+        <Card>
+          <Switch className="w-full" isSelected={showStarter} onChange={onShowStarterChange}>
+            <Switch.Content className="w-full justify-between px-3.5 py-3">
+              <Label>Show the starter battery</Label>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
+        </Card>
+        <p className="text-muted px-1 text-sm">
+          Van orbs draw it as an orb by the alternator; the tiles add a line to the Alternator tile.
+          The Starter battery card is not affected.
+        </p>
       </Group>
     </div>
   )

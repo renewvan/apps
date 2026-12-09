@@ -18,4 +18,11 @@ describe('energyCards', () => {
     ).toEqual(['power', 'battery', 'chargers'])
     expect(energyCards(capabilities({ solar: { roof: {} as never } }))).toEqual(['solar'])
   })
+
+  it('adds the starter battery card after the battery dial only when a starter reports', () => {
+    const caps = capabilities({ batteries: { house: {} as never } })
+    expect(energyCards(caps, true)).toEqual(['power', 'battery', 'starter'])
+    expect(energyCards(caps, false)).toEqual(['power', 'battery'])
+    expect(energyCards(capabilities({}), true)).toEqual(['starter'])
+  })
 })

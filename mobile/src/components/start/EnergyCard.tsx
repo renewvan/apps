@@ -4,6 +4,7 @@ import { Carousel } from '@/components/Carousel'
 import type { LiveVan } from '@renewvan/core/van'
 import type { PowerLayout } from '@/preferences/preferences'
 import { PowerFlow } from '@/components/power/PowerFlow'
+import { StarterBatteryReadout } from '@/components/power/StarterBatteryCard'
 import { SourceLabel } from '@/components/power/SourceLabel'
 import { batterySourceName } from '@/components/power/sourceName'
 import { MutedIcon, NoData, TitledCard } from '@/components/ui'
@@ -12,7 +13,8 @@ import { batteryDial } from '@renewvan/core/dial'
 
 /**
  * Home's Energy widget, as the dashboard's phone Start page draws it: a carousel of the power
- * flow, then the Primary battery's cockpit dial.
+ * flow, the Primary battery's cockpit dial, and the starter battery's voltage when one reports
+ * (and the phone has not hidden it: `flow` comes without it then, Settings › Energy).
  */
 export function EnergyCard({
   van,
@@ -29,9 +31,12 @@ export function EnergyCard({
       icon={<MutedIcon icon={Zap} />}
       title="Energy"
       right={<SourceLabel name={batterySourceName(van)} />}
+      // Room between the header and the slides under it.
+      contentStyle={styles.content}
     >
       <Carousel
         label="Energy"
+        centered
         slides={[
           {
             id: 'flow',
@@ -54,6 +59,15 @@ export function EnergyCard({
               <NoData icon={<MutedIcon icon={CarBattery} />} label="Battery" />
             ),
           },
+          ...(flow.starter
+            ? [
+                {
+                  id: 'starter',
+                  label: 'Starter battery',
+                  content: <StarterBatteryReadout starter={flow.starter} titled />,
+                },
+              ]
+            : []),
         ]}
       />
     </TitledCard>
@@ -62,4 +76,5 @@ export function EnergyCard({
 
 const styles = StyleSheet.create({
   orbs: { paddingTop: 32 },
+  content: { marginTop: 12 },
 })

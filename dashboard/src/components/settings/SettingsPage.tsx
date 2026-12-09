@@ -55,6 +55,7 @@ import { useStartLayout } from '@/hooks/useStartLayout'
 import { useStartView } from '@/hooks/useStartView'
 import { useStartTiles } from '@/hooks/useStartTiles'
 import { usePowerLayout } from '@/hooks/usePowerLayout'
+import { useShowStarter } from '@/hooks/useShowStarter'
 import { useMapTheme } from '@/hooks/useMapTheme'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
 import { useVan } from '@/hooks/useVan'
@@ -175,6 +176,7 @@ export const SettingsPage = memo(function SettingsPage({
   const [startView, setStartView] = useStartView()
   const [startTiles, setStartTiles] = useStartTiles()
   const [powerLayout, setPowerLayout] = usePowerLayout()
+  const [showStarter, setShowStarter] = useShowStarter()
   const [mapTheme, setMapTheme] = useMapTheme()
   const [hiddenTemperatures, setHiddenTemperatures] = useHiddenTemperatures()
   const [van, setVanField] = useVan()
@@ -402,7 +404,14 @@ export const SettingsPage = memo(function SettingsPage({
           />
         )
       case 'power-page':
-        return <PowerPageView layout={powerLayout} onChange={setPowerLayout} />
+        return (
+          <PowerPageView
+            layout={powerLayout}
+            onChange={setPowerLayout}
+            showStarter={showStarter}
+            onShowStarterChange={setShowStarter}
+          />
+        )
       case 'map-page':
         return <MapPageView theme={mapTheme} onChange={setMapTheme} />
       case 'temperature-page':

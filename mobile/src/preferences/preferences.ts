@@ -117,6 +117,8 @@ export interface Preferences {
   devicesSort: DevicesSort
   /** The Power tab's diagram, and the Start tab's Power flow widget, which draws the same one. */
   powerLayout: PowerLayout
+  /** Whether the power diagram draws the starter battery (Van orbs: its own orb by the alternator). */
+  showStarter: boolean
   /** Whether a new alert is posted as a system notification. The Alerts screen records them either way. */
   alertsEnabled: boolean
   van: VanDetails
@@ -128,6 +130,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pageLayouts: {},
   devicesSort: 'driver',
   powerLayout: 'van-tiles',
+  showStarter: true,
   alertsEnabled: true,
   van: EMPTY_VAN_DETAILS,
 }
@@ -183,6 +186,7 @@ export function parsePreferences(raw: string | null): Preferences {
     pageLayouts: parsePageLayouts(stored),
     devicesSort: stored.devicesSort === 'entity' ? 'entity' : 'driver',
     powerLayout: stored.powerLayout === 'van-orbs' ? 'van-orbs' : 'van-tiles',
+    showStarter: stored.showStarter !== false,
     alertsEnabled: stored.alertsEnabled !== false,
     van: readVanDetails(stored.van),
   }
