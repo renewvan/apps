@@ -91,6 +91,8 @@ export interface PowerSnapshot {
   current: number | undefined
   /** The Primary battery's active BMS protections; `undefined` while there are none. */
   bmsAlert: BmsAlert | undefined
+  /** The starter battery's reading, when the bus reports one. */
+  starter?: StarterBattery
 }
 
 export interface InverterInput {
@@ -129,6 +131,20 @@ function alternatorSub(
   }
   if (!volts) return undefined
   return starter.low ? `Starter low · ${volts}` : `Starter ${volts}`
+}
+
+/**
+ * The snapshot with the starter battery left out: no `starter`, and the Alternator's second line
+ * (which is only ever the starter's) gone, so every layout, which reads one or the other, draws
+ * nothing of it. The same snapshot while there is nothing to leave out.
+ */
+export function withoutStarter(flow: PowerSnapshot): PowerSnapshot {
+  if (flow.starter === undefined && flow.nodes.alternator.sub === undefined) return flow
+  return {
+    ...flow,
+    starter: undefined,
+    nodes: { ...flow.nodes, alternator: { ...flow.nodes.alternator, sub: undefined } },
+  }
 }
 
 /** Below this the link is drawn idle: shunts jitter around zero and would flicker the particles. */
@@ -320,6 +336,7 @@ export function buildFlow({
     voltage: b?.voltage_v,
     current: b?.current_a,
     bmsAlert: bmsAlert(b),
+    starter,
   }
 }
 

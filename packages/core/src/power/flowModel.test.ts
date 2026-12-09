@@ -9,6 +9,7 @@ import {
   pulsePass,
   shownSources,
   withNotReportingSources,
+  withoutStarter,
   type FlowEdge,
   type NodeId,
 } from './flowModel'
@@ -388,5 +389,35 @@ describe('the starter battery on the alternator source', () => {
     expect(flowFromBus({ house: battery(80, -50) }, {}, { alternator }).nodes.alternator.sub).toBe(
       'Starter low · 12.40 V',
     )
+  })
+})
+
+describe('withoutStarter', () => {
+  const orion: Charger = {
+    voltage_v: 13.0,
+    power_w: -238,
+    source: 'alternator',
+    charge_state: 'emergency_charge',
+  }
+  const flow = buildFlow({
+    battery: battery(93, -343),
+    solar: undefined,
+    alternator: orion,
+    shore: undefined,
+    starter: { voltage: 14.21, low: false, source: 'charger' },
+  })
+
+  it('drops the starter and the alternator line that says it, and nothing else', () => {
+    const without = withoutStarter(flow)
+    expect(flow.nodes.alternator.sub).toBeDefined()
+    expect(without.starter).toBeUndefined()
+    expect(without.nodes.alternator.sub).toBeUndefined()
+    expect(without.nodes.alternator.watts).toBe(flow.nodes.alternator.watts)
+    expect(without.edges).toBe(flow.edges)
+  })
+
+  it('returns the same snapshot when there is no starter to drop', () => {
+    const bare = withoutStarter(flow)
+    expect(withoutStarter(bare)).toBe(bare)
   })
 })

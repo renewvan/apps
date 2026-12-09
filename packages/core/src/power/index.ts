@@ -22,7 +22,7 @@ export {
   type PrimaryBattery,
   type PrimaryBatteryMode,
 } from './primaryBattery'
-export { starterBattery, type StarterBattery } from './starterBattery'
+export { starterBattery, starterSourceNote, type StarterBattery } from './starterBattery'
 export { batteryTimeToGoS, formatTimeToGo } from './time-to-go'
 export {
   BATTERY_STATE_LABEL,
@@ -38,6 +38,7 @@ export {
   pulseSeconds,
   shownSources,
   SOURCE_IDS,
+  withoutStarter,
   sourceOpener,
   withNotReportingSources,
   type FlowEdge,

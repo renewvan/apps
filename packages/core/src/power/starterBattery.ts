@@ -7,6 +7,14 @@ export interface StarterBattery {
   low: boolean
   /** Which entity it was read off: a battery monitor's aux input, or an alternator charger's input. */
   source: 'battery' | 'charger'
+  /** The device it was read off, when its Driver names it (an alternator charger, e.g. `Orion XS`). */
+  name?: string
+}
+
+/** Where the reading comes from, in words: a card's second line, the same in both apps. */
+export function starterSourceNote({ source, name }: StarterBattery): string {
+  if (source === 'battery') return 'Read by the battery monitor'
+  return `Read at the ${name ?? 'alternator charger'} input`
 }
 
 const sorted = <T>(records: Record<string, T>): T[] =>
@@ -40,6 +48,7 @@ export function starterBattery(
       voltage: charger.input_voltage_v!,
       low: charger.input_voltage_alarm === 'low',
       source: 'charger',
+      name: charger.name,
     }
   }
   return undefined
