@@ -31,7 +31,7 @@ export function useResolvedTheme(choice: ThemeChoice): Theme {
 
 /**
  * Kiosk theme preference — defaults to dark and is chosen in Settings › General › Display &
- * Appearance (the phone drawer also flips it). Applies instantly (no reboot needed); persisted to
+ * Appearance. Applies instantly (no reboot needed); persisted to
  * `localStorage` so the choice survives a reload/power cycle. Returns the stored choice, which
  * may be `system`: read the look it draws with `useResolvedTheme`.
  */

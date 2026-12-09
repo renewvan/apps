@@ -28,8 +28,6 @@ export interface UplinkStatusButtonProps {
    * reaches the broker. Null while neither is known. */
   hub: HubAddress | null
   onOpenSettings: () => void
-  /** An icon-only tile in the phone drawer's bottom row of three (Connection, Theme, Sleep). */
-  tile?: boolean
 }
 
 interface TierPresentation {
@@ -91,7 +89,6 @@ export function UplinkStatusButton({
   busStatus,
   hub,
   onOpenSettings,
-  tile,
 }: UplinkStatusButtonProps) {
   const now = useNow(30_000)
   // `record` is partial between retained messages, deliberately (see types.ts); `updatedAt` feeds
@@ -134,7 +131,6 @@ export function UplinkStatusButton({
       title={uplinkHeadline(router, tier)}
       onOpenSettings={onOpenSettings}
       settingsLabel="Network settings"
-      tile={tile}
     >
       {tier !== 'checking' && tier !== 'connected' && tier !== 'offline' && (
         <Section heading="Router connection">

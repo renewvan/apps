@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { Settings } from 'lucide-react'
 import { Button, Popover } from '@heroui/react'
 import type { ButtonProps } from '@heroui/react'
-import { MENU_TILE } from './menuStyles'
 
 export interface IconStatusButtonProps extends Omit<ButtonProps, 'children' | 'variant'> {
   /** Caller-built, already-colored icon node (lucide element or inline-SVG span). */
@@ -20,8 +19,6 @@ export interface IconStatusButtonProps extends Omit<ButtonProps, 'children' | 'v
   settingsLabel?: string
   /** When given, adds a settings footer that closes the popover first. */
   onOpenSettings?: () => void
-  /** An icon-only tile in the phone drawer's bottom row of three; the popover is unchanged. */
-  tile?: boolean
 }
 
 /**
@@ -44,20 +41,13 @@ export function IconStatusButton({
   children,
   settingsLabel = 'Open settings',
   onOpenSettings,
-  tile = false,
   ...rest
 }: IconStatusButtonProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
-      <Button
-        isIconOnly
-        variant="ghost"
-        aria-label={label}
-        className={tile ? MENU_TILE : undefined}
-        {...rest}
-      >
+      <Button isIconOnly variant="ghost" aria-label={label} {...rest}>
         {icon}
       </Button>
       <Popover.Content className="w-64">

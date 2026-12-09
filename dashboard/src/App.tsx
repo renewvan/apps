@@ -10,14 +10,13 @@ import {
   ToggleLeft,
   Zap,
 } from 'lucide-react'
-import { Tabs } from '@heroui/react'
+import { Button, Tabs } from '@heroui/react'
 import lockupLight from '@renewvan/brand/svg/renewvan-lockup-light.svg'
 import lockupDark from '@renewvan/brand/svg/renewvan-lockup-dark.svg'
 import { cn } from '@/lib/utils'
 import { Clock } from '@/components/Clock'
-import { HeaderMenu } from '@/components/HeaderMenu'
+import { BackButton } from '@/components/BackButton'
 import { LogoLink } from '@/components/LogoLink'
-import { DrawerMenuControls, DrawerMenuFooter } from '@/components/DrawerMenuContent'
 import { DisplaySleepButton } from '@/components/DisplaySleepButton'
 import { AlertsButton } from '@/components/AlertsButton'
 import { devFlagOn } from '@/lib/devFlags'
@@ -104,7 +103,7 @@ const NAV_ITEMS: NavItem[] = [
 // The Phone layout's bottom bar, grouped as the mobile app's tabs: Home, Energy, Controls, Levels
 // (Tanks and Temperature as sub-tabs) and Climate. Each tab is the kiosk page it shows, under the
 // mobile app's name; Levels is the only one that is not a page of its own (it shows `tanks` or
-// `temperature`). Map and Settings are no tab here: they open from the menu drawer.
+// `temperature`). Settings, Alerts and Map are no tab here: see `PHONE_PUSHED_PAGES`.
 const LEVELS_TAB = 'levels'
 const PHONE_NAV_ITEMS: NavItem[] = [
   { id: 'start', label: 'Home', icon: <House className="size-5" /> },
@@ -113,6 +112,14 @@ const PHONE_NAV_ITEMS: NavItem[] = [
   { id: LEVELS_TAB, label: 'Levels', icon: <Droplet className="size-5" /> },
   { id: 'heater', label: 'Climate', icon: <Heater className="size-5" /> },
 ]
+
+/**
+ * The phone's pages pushed over the tabs, as the mobile app's stack screens: no bottom bar, and a
+ * navigation bar (back, title) in place of the header. Settings and Alerts open from the header's
+ * gear and bell and go back to the tab they came from; the Map opens from Settings and goes back
+ * there.
+ */
+const PHONE_PUSHED_PAGES = ['settings', 'alerts', 'map']
 
 /** The phone's panes: Tanks and Temperature share the Levels pane; every other page has its own. */
 const PHONE_PANES: NavItem[] = [
@@ -134,7 +141,7 @@ function App() {
   const rawBus = useRawBusValue(bus)
   // The browser-local preferences the shell and the pages draw from; Settings calls the same hooks,
   // which read one stored value per key, so the two can never disagree.
-  const [theme, setTheme] = useTheme()
+  const [theme] = useTheme()
   const [mapTheme] = useMapTheme()
   const [hiddenTemperatures] = useHiddenTemperatures()
   const [alertsEnabled] = useAlertsEnabled()
@@ -144,7 +151,7 @@ function App() {
   const [startTiles] = useStartTiles()
   const [powerLayout] = usePowerLayout()
   const [van] = useVan()
-  // `theme` is the choice, which may be System; the logo, the map and the drawer need the look drawn.
+  // `theme` is the choice, which may be System; the logo and the map need the look drawn.
   const resolvedTheme = useResolvedTheme(theme)
   const alertHistory = useAlertHistory()
   const hub = useHubAddress(hubStatus)
@@ -193,6 +200,13 @@ function App() {
   const isMobile = useIsMobile()
   // On a phone, Tanks and Temperature show in the Levels tab; the URL keeps the page itself.
   const shownPage = isMobile && isLevelsPage(activePage) ? LEVELS_TAB : activePage
+  // The tab a pushed page goes back to on a phone: the last page shown that is not one itself.
+  const [tabPage, setTabPage] = useState('start')
+  if (!PHONE_PUSHED_PAGES.includes(activePage) && tabPage !== activePage) setTabPage(activePage)
+  const tabLabel =
+    PHONE_NAV_ITEMS.find((item) => item.id === (isLevelsPage(tabPage) ? LEVELS_TAB : tabPage))
+      ?.label ?? 'Home'
+  const pushedPage = isMobile && PHONE_PUSHED_PAGES.includes(activePage) ? activePage : null
   // The Levels tab opens Tanks, as the mobile app's does.
   const selectTab = (id: string) => goToPage(id === LEVELS_TAB ? 'tanks' : id)
   // Derived at render and never written: the stored kiosk choice survives a phone visit.
@@ -222,6 +236,14 @@ function App() {
   const openAlerts = useStableCallback(() => goToPage('alerts'))
   // Dev only: the kiosk navbar's pin, set from Settings › Display.
   const devNavPin = import.meta.env.DEV && !isMobile
+  // Phone only: Settings' way back to the tab it was opened from, and to the Map. Stable, so the
+  // memoised Settings page keeps still.
+  const leaveSettings = useStableCallback(() => goToPage(tabPage))
+  const openMap = useStableCallback(() => goToPage('map'))
+  const settingsExit = useMemo(
+    () => (isMobile ? { label: tabLabel, onExit: leaveSettings } : undefined),
+    [isMobile, tabLabel, leaveSettings],
+  )
 
   const demoBadge = demoMode && <DemoBadge onPress={() => setDemoMode(false)} />
 
@@ -247,47 +269,55 @@ function App() {
 
   const logo = resolvedTheme === 'dark' ? lockupDark : lockupLight
 
-  // The drawer's header row: the logo, linked to Start, beside the close control.
-  const menuLogo = (close: () => void) => (
-    <LogoLink
-      src={logo}
-      onNavigate={() => {
-        close()
-        goToPage('start')
-      }}
-    />
-  )
-
-  const menuControls = (close: () => void) => (
-    <DrawerMenuControls
-      close={close}
-      activePage={activePage}
-      onGoToPage={goToPage}
-      onOpenVan={() => openSettings('van')}
-      onOpenWidgets={() => openSettings('widgets')}
-    />
-  )
-
-  const menuFooter = (close: () => void) => (
-    <DrawerMenuFooter
-      close={close}
-      uplink={uplinkProps}
-      theme={resolvedTheme}
-      onThemeChange={setTheme}
-      displayPower={kiosk.power}
-      onSetPower={setKioskDisplayPower}
-    />
-  )
-
   // The Map runs under its header, so there the header floats over it: out of the layout, with no
   // surface or border, only a soft scrim fading out below it so the logo and icons stay readable on
   // any tile. Everywhere else it is a bar above the page.
   const floatingHeader = activePage === 'map' && !headerHidden
+
+  // The phone header, as the mobile app's: on a tab, the logo on the left and the Demo badge, the
+  // Alerts bell and Settings on the right; on a pushed page, its back button and title instead.
+  const phoneHeader =
+    pushedPage === null ? (
+      <>
+        <LogoLink src={logo} onNavigate={() => goToPage('start')} />
+        <div className="flex items-center gap-1.5">
+          {demoBadge}
+          <AlertsButton
+            onClick={() => goToPage('alerts')}
+            count={unseenAlertCount}
+            active={false}
+          />
+          <Button
+            isIconOnly
+            variant="ghost"
+            aria-label="Settings"
+            data-testid="settings-button"
+            onPress={() => goToPage('settings')}
+          >
+            <Settings aria-hidden="true" className="size-5" />
+          </Button>
+        </div>
+      </>
+    ) : (
+      <>
+        <BackButton
+          // The Map is opened from Settings; Settings and Alerts from a tab.
+          label={pushedPage === 'map' ? 'Settings' : tabLabel}
+          onPress={() => goToPage(pushedPage === 'map' ? 'settings' : tabPage)}
+          className={cn(floatingHeader && 'text-white!')}
+        />
+        <h1 className={cn('truncate px-2 text-lg font-semibold', floatingHeader && 'text-white')}>
+          {pushedPage === 'map' ? 'Map' : pushedPage === 'alerts' ? 'Alerts' : 'Settings'}
+        </h1>
+        <div className="flex items-center justify-end gap-1.5">{demoBadge}</div>
+      </>
+    )
+
   const header = (
     <header
       ref={headerRef}
       className={cn(
-        isMobile
+        isMobile && pushedPage === null
           ? 'flex items-center justify-between px-4 py-2'
           : 'grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2',
         floatingHeader
@@ -298,31 +328,21 @@ function App() {
         headerHidden && 'hidden',
       )}
     >
-      {isMobile && (
-        <HeaderMenu logo={menuLogo} footer={menuFooter}>
-          {menuControls}
-        </HeaderMenu>
-      )}
-      <LogoLink
-        src={logo}
-        className={!isMobile ? 'justify-self-start' : undefined}
-        onNavigate={() => goToPage('start')}
-      />
-      {!isMobile && <Clock />}
       {isMobile ? (
-        <div className="flex items-center gap-1.5">
-          {demoBadge}
-          <AlertsButton
-            onClick={() => goToPage('alerts')}
-            count={unseenAlertCount}
-            active={activePage === 'alerts'}
-          />
-        </div>
+        phoneHeader
       ) : (
-        <div className="flex items-center justify-end gap-1.5">
-          {headerControls}
-          <DisplaySleepButton displayPower={kiosk.power} onSetPower={setKioskDisplayPower} />
-        </div>
+        <>
+          <LogoLink
+            src={logo}
+            className="justify-self-start"
+            onNavigate={() => goToPage('start')}
+          />
+          <Clock />
+          <div className="flex items-center justify-end gap-1.5">
+            {headerControls}
+            <DisplaySleepButton displayPower={kiosk.power} onSetPower={setKioskDisplayPower} />
+          </div>
+        </>
       )}
     </header>
   )
@@ -396,6 +416,8 @@ function App() {
             onOpenAlerts={openAlerts}
             navPinned={devNavPin ? navPinned : undefined}
             onNavPinnedChange={devNavPin ? setNavPinned : undefined}
+            exit={settingsExit}
+            onOpenMap={isMobile ? openMap : undefined}
           />
         )
       default:
@@ -448,7 +470,7 @@ function App() {
                   <BottomNavBar
                     items={isMobile ? PHONE_NAV_ITEMS : NAV_ITEMS}
                     isMobile={isMobile}
-                    hidden={navHidden}
+                    hidden={isMobile ? pushedPage !== null : navHidden}
                   />
                   <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
                     {header}

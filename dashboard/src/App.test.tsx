@@ -149,16 +149,11 @@ type User = ReturnType<typeof userEvent.setup>
 
 /**
  * Opens Settings the way the layout offers it: the nav tab on the kiosk, and on a phone, where
- * Settings is not a bottom-bar tab, the Settings row at the bottom of the hamburger drawer.
+ * Settings is not a bottom-bar tab, the header's Settings button.
  */
 async function openSettingsPage(user: User) {
   const tab = screen.queryByRole('tab', { name: 'Settings' })
-  if (tab) {
-    await user.click(tab)
-    return
-  }
-  await user.click(screen.getByRole('button', { name: 'Menu' }))
-  await user.click(await screen.findByTestId('settings-button'))
+  await user.click(tab ?? screen.getByTestId('settings-button'))
 }
 
 /** Whether Settings is the page showing: a phone has no Settings tab to read it from. */
@@ -171,8 +166,6 @@ function onSettingsPage() {
  * shows its own bar, which carries the same button, so the one to tap is whichever is displayed.
  */
 async function openNetworkSettingsFromUplink(user: UserEvent) {
-  const menu = screen.queryByRole('button', { name: 'Menu' })
-  if (menu !== null && menu.closest('.hidden') === null) await user.click(menu)
   const shown = screen
     .getAllByTestId('uplink-status-button')
     .find((button) => button.closest('.hidden') === null)
@@ -285,211 +278,92 @@ describe('App shell navigation layout', () => {
     )
   })
 
-  describe('phone drawer', () => {
-    const openDrawer = async (user: User) => {
-      await user.click(screen.getByRole('button', { name: 'Menu' }))
-      return within(await screen.findByRole('dialog'))
-    }
-    it('groups Profile (My Account, My Van, Map, Widgets) and System (Automations, Scenes)', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      const drawer = await openDrawer(user)
+  describe('phone pushed pages', () => {
+    /** The phone bar, which stays mounted under a pushed page but is not shown. */
+    const primaryNav = () => screen.getByRole('navigation', { name: 'Primary' })
 
-      const groupRows = (name: string) =>
-        within(drawer.getByRole('region', { name }))
-          .getAllByRole('button')
-          .map((button) => button.getAttribute('aria-label'))
-      expect(groupRows('Profile')).toEqual(['My Account', 'My Van', 'Map', 'Widgets'])
-      expect(groupRows('System')).toEqual(['Automations', 'Scenes', 'Settings'])
-    })
-
-    it('pins the Connection, Theme and Sleep row to the bottom, after the System group', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      const drawer = await openDrawer(user)
-
-      // Document order is the visual order: a flex row and a column both follow the source.
-      const order = [
-        drawer.getByRole('region', { name: 'System' }),
-        drawer.getByTestId('uplink-status-button'),
-        drawer.getByRole('button', { name: /^Switch to (light|dark) theme$/ }),
-        drawer.getByTestId('display-sleep-button'),
-      ]
-      order.slice(1).forEach((el, i) => {
-        expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      })
-      // The three icon buttons share one row.
-      const row = order[1].parentElement
-      expect(row).toContainElement(order[2])
-      expect(row).toContainElement(order[3])
-      expect(drawer.queryByRole('button', { name: /^Alerts/ })).not.toBeInTheDocument()
-    })
-
-    it('shows the pages that are not built yet as disabled, and pressing them does nothing', async () => {
+    it('opens Settings from the header over the tabs, and goes back to the tab it came from', async () => {
       const user = userEvent.setup()
       await renderAt(PHONE_WIDTH, '/?page=power')
-      const drawer = await openDrawer(user)
 
-      for (const name of ['My Account', 'Automations', 'Scenes']) {
-        const row = drawer.getByRole('button', { name })
-        expect(row).toBeDisabled()
-        // No arrow: a row that opens nothing must not promise a page.
-        expect(row.querySelector('[data-testid="menu-chevron"]')).toBeNull()
-        await user.click(row)
-      }
-
-      expect(window.location.search).toBe('?page=power')
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-    })
-
-    it('marks the rows that open a page with an arrow, and no other', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      const drawer = await openDrawer(user)
-
-      const withArrow = drawer
-        .getAllByRole('button')
-        .filter((button) => button.querySelector('[data-testid="menu-chevron"]'))
-        .map((button) => button.getAttribute('aria-label'))
-      expect(withArrow).toEqual(['My Van', 'Map', 'Widgets', 'Settings'])
-    })
-
-    it('opens the Map, which is no bottom-bar tab on a phone, and closes the drawer', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      const drawer = await openDrawer(user)
-
-      await user.click(drawer.getByRole('button', { name: 'Map' }))
-
-      expect(window.location.search).toBe('?page=map')
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      expect(selectedPage()).toBeNull()
-      const reopened = await openDrawer(user)
-      expect(reopened.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
-    })
-
-    it('puts the logo in the drawer header, beside the close button, linked to Start', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH, '/?page=power')
-      const drawer = await openDrawer(user)
-
-      const logo = drawer.getByRole('link', { name: 'Renewvan' })
-      expect(logo).toHaveAttribute('href', '?page=start')
-      // The same header row as the close control, with the logo first.
-      const row = logo.parentElement
-      expect(row).toContainElement(drawer.getByRole('button', { name: 'Close' }))
-      expect(
-        logo.compareDocumentPosition(drawer.getByRole('button', { name: 'Close' })) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy()
-    })
-
-    it('takes the drawer logo to Start and closes the drawer, in one history entry', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH, '/?page=power')
-      const drawer = await openDrawer(user)
-      const before = window.history.length
-
-      await user.click(drawer.getByRole('link', { name: 'Renewvan' }))
-
-      expect(window.location.search).toBe('?page=start')
-      expect(window.history.length).toBe(before + 1)
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    })
-
-    it('leaves a modified click on the drawer logo to the browser, as the header logo does', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH, '/?page=power')
-      const drawer = await openDrawer(user)
-
-      await user.keyboard('{Control>}')
-      await user.click(drawer.getByRole('link', { name: 'Renewvan' }))
-      await user.keyboard('{/Control}')
-
-      // The SPA did not navigate (the browser would open the link in a new tab) and the drawer stays.
-      expect(window.location.search).toBe('?page=power')
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-    })
-
-    it('closes the drawer when Sleep is pressed, as the display is about to go dark', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      await receive('renewvan/kiosk/display/power', 'on')
-      const drawer = await openDrawer(user)
-
-      await user.click(drawer.getByTestId('display-sleep-button'))
-
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    })
-
-    it('has no visible title, only group captions, but the dialog keeps its name for assistive technology', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      await openDrawer(user)
-
-      const dialog = screen.getByRole('dialog', { name: 'Menu' })
-      // The only headings are the group captions: no "Menu" title above them.
-      const headings = within(dialog)
-        .getAllByRole('heading')
-        .map((heading) => heading.textContent)
-      expect(headings).toEqual(['Profile', 'System'])
-    })
-
-    it('opens Settings › Van from My Van, and closes the drawer', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH, '/?page=power')
-      const drawer = await openDrawer(user)
-
-      await user.click(drawer.getByRole('button', { name: 'My Van' }))
-
-      expect(window.location.search).toBe('?page=settings&view=van')
-      expect(onSettingsPage()).toBe(true)
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    })
-
-    it('opens Settings › Widgets from Widgets, and closes the drawer', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH, '/?page=power')
-      const drawer = await openDrawer(user)
-
-      await user.click(drawer.getByRole('button', { name: 'Widgets' }))
-
-      expect(window.location.search).toBe('?page=settings&view=widgets')
-      expect(onSettingsPage()).toBe(true)
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    })
-
-    it('opens Settings from its row, closes the drawer, and marks the row as the current page', async () => {
-      const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH)
-      const drawer = await openDrawer(user)
-      expect(drawer.getByRole('button', { name: 'Settings' })).not.toHaveAttribute('aria-current')
-
-      await user.click(drawer.getByRole('button', { name: 'Settings' }))
+      await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Settings' }))
 
       expect(window.location.search).toBe('?page=settings')
       expect(onSettingsPage()).toBe(true)
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      // No bottom tab is selected on Settings: the drawer row is what marks it.
-      expect(selectedPage()).toBeNull()
-      const reopened = await openDrawer(user)
-      expect(reopened.getByRole('button', { name: 'Settings' })).toHaveAttribute(
-        'aria-current',
-        'page',
-      )
+      expect(primaryNav()).toHaveClass('hidden')
+      // Settings' own bar takes the header's place: back to Energy, titled Settings.
+      expect(screen.getByRole('banner')).toHaveClass('hidden')
+      const bar = within(screen.getByRole('navigation', { name: 'Settings navigation' }))
+      expect(bar.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+
+      await user.click(bar.getByRole('button', { name: 'Energy' }))
+
+      expect(window.location.search).toBe('?page=power')
+      expect(primaryNav()).not.toHaveClass('hidden')
+      expect(screen.getByRole('banner')).not.toHaveClass('hidden')
     })
 
-    it('flips the theme from its row and keeps the drawer open to see the change', async () => {
+    it('goes back from Settings to the Levels sub-tab it was opened from', async () => {
+      const user = userEvent.setup()
+      await renderAt(PHONE_WIDTH, '/?page=temperature')
+      await user.click(screen.getByTestId('settings-button'))
+
+      const bar = within(screen.getByRole('navigation', { name: 'Settings navigation' }))
+      await user.click(bar.getByRole('button', { name: 'Levels' }))
+
+      expect(window.location.search).toBe('?page=temperature')
+    })
+
+    it('opens the Map from Settings › Advanced, and goes back to Settings', async () => {
       const user = userEvent.setup()
       await renderAt(PHONE_WIDTH)
-      const drawer = await openDrawer(user)
-      const toggle = () => drawer.getByTestId('dark-theme-toggle')
-      const before = toggle().getAttribute('aria-label')
+      await user.click(screen.getByTestId('settings-button'))
 
-      await user.click(toggle())
+      await user.click(
+        within(screen.getByTestId('pane-settings')).getByRole('button', { name: /^Map/ }),
+      )
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-      expect(toggle().getAttribute('aria-label')).not.toBe(before)
+      expect(window.location.search).toBe('?page=map')
+      expect(primaryNav()).toHaveClass('hidden')
+      const header = within(screen.getByRole('banner'))
+      expect(header.getByRole('heading', { level: 1, name: 'Map' })).toBeInTheDocument()
+      expect(header.queryByRole('link', { name: 'Renewvan' })).not.toBeInTheDocument()
+
+      await user.click(header.getByRole('button', { name: 'Settings' }))
+
+      expect(window.location.search).toBe('?page=settings')
+      expect(onSettingsPage()).toBe(true)
+    })
+
+    it('opens Alerts from the bell over the tabs, and goes back to the tab it came from', async () => {
+      const user = userEvent.setup()
+      await renderAt(PHONE_WIDTH, '/?page=switches')
+
+      await user.click(within(screen.getByRole('banner')).getByRole('button', { name: /^alerts/i }))
+
+      expect(screen.getByTestId('pane-alerts')).toBeInTheDocument()
+      expect(primaryNav()).toHaveClass('hidden')
+      const header = within(screen.getByRole('banner'))
+      expect(header.getByRole('heading', { level: 1, name: 'Alerts' })).toBeInTheDocument()
+
+      await user.click(header.getByRole('button', { name: 'Controls' }))
+
+      expect(window.location.search).toBe('?page=switches')
+      expect(primaryNav()).not.toHaveClass('hidden')
+    })
+
+    it('carries no status buttons in a Settings subpage bar, as the mobile app', async () => {
+      await renderAt(PHONE_WIDTH, '/?page=settings&view=van')
+      const bar = within(screen.getByRole('navigation', { name: 'Settings navigation' }))
+      expect(bar.queryByRole('button', { name: /^alerts/i })).not.toBeInTheDocument()
+      expect(bar.queryByTestId('uplink-status-button')).not.toBeInTheDocument()
+      expect(bar.queryByTestId('display-sleep-button')).not.toBeInTheDocument()
+    })
+
+    it('has no Map row in Settings on the kiosk, where the Map is a tab', async () => {
+      await renderAt(KIOSK_WIDTH, '/?page=settings')
+      const pane = within(screen.getByTestId('pane-settings'))
+      expect(pane.queryByRole('button', { name: /^Map/ })).not.toBeInTheDocument()
     })
   })
 
@@ -558,12 +432,9 @@ describe('App shell page selection', () => {
 })
 
 describe('App shell alerts bell', () => {
-  it.each([
-    ['kiosk', KIOSK_WIDTH],
-    ['phone', PHONE_WIDTH],
-  ])('opens the alerts pane with no page selected (%s)', async (_name, width) => {
+  it('opens the alerts pane with no page selected', async () => {
     const user = userEvent.setup()
-    await renderAt(width)
+    await renderAt(KIOSK_WIDTH)
     const bell = screen.getByRole('button', { name: /^alerts/i })
     expect(bell).not.toHaveAttribute('aria-current')
     await user.click(bell)
@@ -891,19 +762,6 @@ describe('App shell theme', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     expect(window.localStorage.getItem(THEME_KEY)).toBe('system')
   })
-
-  it("flips the phone drawer's toggle from the look System shows, which leaves System", async () => {
-    window.localStorage.setItem(THEME_KEY, 'system')
-    const user = userEvent.setup()
-    await renderAt(PHONE_WIDTH)
-    act(() => viewport.setPrefersDark(true))
-    await user.click(screen.getByRole('button', { name: 'Menu' }))
-
-    await user.click(await screen.findByRole('button', { name: 'Switch to light theme' }))
-
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
-    expect(window.localStorage.getItem(THEME_KEY)).toBe('light')
-  })
 })
 
 describe('App shell header', () => {
@@ -939,20 +797,22 @@ describe('App shell header', () => {
     expect(window.history.length).toBe(entries)
   })
 
-  it('keeps the logo and the alerts bell in the phone header, everything else behind the menu', async () => {
-    const user = userEvent.setup()
+  it("lays out the phone header as the mobile app's: the logo, then Alerts and Settings", async () => {
     await renderAt(PHONE_WIDTH)
-    const header = within(screen.getByRole('banner'))
-    expect(header.getByRole('link', { name: 'Renewvan' })).toBeInTheDocument()
+    const banner = screen.getByRole('banner')
+    const header = within(banner)
     expect(screen.queryByTestId('clock')).not.toBeInTheDocument()
     expect(header.queryByTestId('display-sleep-button')).not.toBeInTheDocument()
     expect(header.queryByTestId('uplink-status-button')).not.toBeInTheDocument()
-    expect(header.getByRole('button', { name: /^alerts/i })).toBeInTheDocument()
-
-    await user.click(header.getByRole('button', { name: 'Menu' }))
-    expect(screen.getByTestId('uplink-status-button')).toBeInTheDocument()
-    expect(screen.getByTestId('display-sleep-button')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /switch to .* theme/i })).toBeInTheDocument()
+    expect(header.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument()
+    const order = [
+      header.getByRole('link', { name: 'Renewvan' }),
+      header.getByRole('button', { name: /^alerts/i }),
+      header.getByRole('button', { name: 'Settings' }),
+    ]
+    order.slice(1).forEach((el, i) => {
+      expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
   })
 
   it('orders the header controls alerts, sleep, with no theme toggle among them', async () => {
@@ -1068,12 +928,9 @@ describe('App shell Settings view in the URL', () => {
     expect(window.location.search).toBe('?page=settings&view=connectivity')
   })
 
-  it.each([
-    ['kiosk', KIOSK_WIDTH],
-    ['phone', PHONE_WIDTH],
-  ])('opens Connectivity from the popover CTA on another page (%s)', async (_name, width) => {
+  it('opens Connectivity from the popover CTA on another page', async () => {
     const user = userEvent.setup()
-    await renderAt(width, '/?page=tanks')
+    await renderAt(KIOSK_WIDTH, '/?page=tanks')
     await openNetworkSettingsFromUplink(user)
     expectInConnectivity()
     expect(window.location.search).toBe('?page=settings&view=connectivity')
@@ -1098,10 +955,8 @@ describe('App shell Settings view in the URL', () => {
     expectTopList()
   })
 
-  it.each([
-    ['kiosk', KIOSK_WIDTH],
-    ['phone', PHONE_WIDTH],
-  ])(
+  // Kiosk only: on a phone, Settings covers the header and its Settings button.
+  it.each([['kiosk', KIOSK_WIDTH]])(
     're-tapping the selected Settings entry inside a view returns to the top list (%s)',
     async (_name, width) => {
       const user = userEvent.setup()

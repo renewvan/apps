@@ -1,7 +1,6 @@
 import type { SVGProps } from 'react'
 import { Button } from '@heroui/react'
 import type { DisplayPower } from '@/hooks/useRenewvanBus'
-import { MENU_TILE } from './menuStyles'
 
 // lucide-react has no "idle/sleeping display" glyph pair distinct from
 // generic power on/off -- these are Material Design Icons' `sleep` and
@@ -27,8 +26,6 @@ export interface DisplaySleepButtonProps {
   displayPower: DisplayPower
   /** Sends the target: `false` sleeps the display, `true` wakes it. */
   onSetPower: (on: boolean) => void
-  /** An icon-only tile in the phone drawer's bottom row of three. */
-  tile?: boolean
 }
 
 /**
@@ -46,11 +43,7 @@ export interface DisplaySleepButtonProps {
  * Disabled until the retained display-power topic arrives
  * (`displayPower === null`).
  */
-export function DisplaySleepButton({
-  displayPower,
-  onSetPower,
-  tile = false,
-}: DisplaySleepButtonProps) {
+export function DisplaySleepButton({ displayPower, onSetPower }: DisplaySleepButtonProps) {
   const isOn = displayPower !== 'off'
   const Icon = isOn ? SleepIcon : SleepOffIcon
   return (
@@ -60,7 +53,6 @@ export function DisplaySleepButton({
       aria-label={isOn ? 'Sleep display' : 'Wake display'}
       data-testid="display-sleep-button"
       isDisabled={displayPower === null}
-      className={tile ? MENU_TILE : undefined}
       onPress={() => onSetPower(!isOn)}
     >
       <Icon className="size-5" />

@@ -26,9 +26,7 @@
 @import '@heroui/styles/components/textfield.css';
 @import '@heroui/styles/components/input.css';
 @import '@heroui/styles/components/field-error.css';
-/* close-button first: its `relative` would otherwise beat the drawer's `absolute` close trigger (both unlayered). */
 @import '@heroui/styles/components/close-button.css';
-@import '@heroui/styles/components/drawer.css';
 @import '@heroui/styles/components/alert-dialog.css';
 @import '@heroui/styles/components/select.css';
 @import '@heroui/styles/components/combo-box.css';

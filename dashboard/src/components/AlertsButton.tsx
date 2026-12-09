@@ -16,7 +16,7 @@ export interface AlertsButtonProps {
  * Header alert bell — a real *action* button (`CONTEXT.md`'s distinction
  * from a *status* button): tapping it navigates to the "Alerts" page
  * rather than opening a popover in place, so it's a filled HeroUI
- * button like `ThemeToggleButton`/`DisplaySleepButton`, not
+ * button like `DisplaySleepButton`, not
  * `IconStatusButton`'s transparent trigger.
  *
  * The icon is tinted `text-danger` only while `count > 0` — no unseen

@@ -1,6 +1,6 @@
 import { memo, useCallback, type ReactNode } from 'react'
 import { ScrollShadow } from '@heroui/react'
-import { Workflow, SlidersHorizontal, Van, Wifi } from 'lucide-react'
+import { Map as MapIcon, Workflow, SlidersHorizontal, Van, Wifi } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useUrlParam } from '@/hooks/useUrlParam'
@@ -14,7 +14,8 @@ import {
   parseInstanceKey,
   type InstanceType,
 } from '@renewvan/core/drivers'
-import { sensorLabel } from '@renewvan/core/sensors'
+import { gpsSummary, sensorLabel } from '@renewvan/core/sensors'
+import { isCompleteGps } from '@/types'
 import { pushSearchParams } from '@/lib/urlHistory'
 import { FLUID_LABELS } from '@renewvan/core/tank'
 import { AlertsView } from './general/preferences/AlertsView'
@@ -148,6 +149,14 @@ interface SettingsPageProps {
   /** Dev only: whether the Kiosk layout navbar is pinned open. Absent in the Phone layout and in a production build. */
   navPinned?: boolean
   onNavPinnedChange?: (pinned: boolean) => void
+  /**
+   * Phone only: Settings is a page pushed over the tabs, as in the mobile app, so the top list has
+   * a navigation bar too, whose back button leaves Settings for `label`, the page it came from.
+   * Absent on the kiosk, where Settings is a navbar tab under the app header.
+   */
+  exit?: { label: string; onExit: () => void }
+  /** Phone only: the Map, which is no bottom-bar tab there, opened from the Advanced group. */
+  onOpenMap?: () => void
 }
 
 /**
@@ -162,6 +171,8 @@ export const SettingsPage = memo(function SettingsPage({
   onOpenAlerts,
   navPinned,
   onNavPinnedChange,
+  exit,
+  onOpenMap,
 }: SettingsPageProps) {
   const { drivers, relayGroups, demo: demoMode, instances } = useLiveVan()
   // Every probe the Start page's sides can read, a heater's external probe included.
@@ -441,7 +452,7 @@ export const SettingsPage = memo(function SettingsPage({
 
   const topList = (
     <>
-      <h1 className="px-1 text-base font-medium">Settings</h1>
+      {exit === undefined && <h1 className="px-1 text-base font-medium">Settings</h1>}
       <div className="flex flex-col gap-2">
         <GroupRow
           icon={<Workflow />}
@@ -470,14 +481,23 @@ export const SettingsPage = memo(function SettingsPage({
             description="Vehicle information"
             onOpen={() => setView('van')}
           />
+          {onOpenMap && (
+            <GroupRow
+              icon={<MapIcon />}
+              label="Map"
+              description={gpsSummary(Object.values(gps).find(isCompleteGps))}
+              onOpen={onOpenMap}
+            />
+          )}
         </Group>
       </div>
     </>
   )
 
-  // A subpage replaces the app header with its own bar; the top list keeps it.
+  // A subpage replaces the app header with its own bar; on the kiosk the top list keeps it, and on a
+  // phone the top list has a bar of its own as well, back out of Settings.
   const subpage = view !== 'list' ? view : null
-  useHideShellHeader(subpage !== null)
+  useHideShellHeader(subpage !== null || exit !== undefined)
   const subpageParent = subpage === null ? 'list' : parentOf(subpage)
 
   return (
@@ -486,6 +506,14 @@ export const SettingsPage = memo(function SettingsPage({
       data-testid="pane-settings"
       className="flex min-h-0 flex-1 flex-col px-4 pb-4"
     >
+      {subpage === null && exit !== undefined && (
+        <SettingsNavBar
+          title="Settings"
+          parentTitle={exit.label}
+          onBack={exit.onExit}
+          action={demoMode ? <DemoBadge onPress={() => setDemoMode(false)} /> : undefined}
+        />
+      )}
       {subpage !== null && (
         <SettingsNavBar
           title={titleOf(subpage)}
@@ -494,9 +522,8 @@ export const SettingsPage = memo(function SettingsPage({
           action={
             <div className="flex items-center gap-1.5">
               {demoMode && <DemoBadge onPress={() => setDemoMode(false)} />}
-              {/* On a phone the bar carries the alerts button alone: the menu drawer and the other
-                  status controls are the app header's, which this bar replaces, and they come back
-                  with it. Sleep lives in the drawer there. */}
+              {/* On a phone the bar carries no status controls, as the mobile app's Settings
+                  screens: Alerts opens from the tabs' header, which this bar covers. */}
               {!isMobile && (
                 <UplinkStatusButton
                   tailscale={tailscale}
@@ -505,7 +532,9 @@ export const SettingsPage = memo(function SettingsPage({
                   onOpenSettings={() => setView('connectivity')}
                 />
               )}
-              <AlertsButton onClick={onOpenAlerts} count={unseenAlertCount} active={false} />
+              {!isMobile && (
+                <AlertsButton onClick={onOpenAlerts} count={unseenAlertCount} active={false} />
+              )}
               {!isMobile && (
                 <DisplaySleepButton displayPower={kiosk.power} onSetPower={setKioskDisplayPower} />
               )}
