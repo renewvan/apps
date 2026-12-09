@@ -189,16 +189,25 @@ function parseDriverInfo(payload: string): DriverInfo | undefined {
  * string or null, both required, and a non-empty string `version`. An empty payload clears the
  * topic and anything malformed reads as no status, so a stale address is never shown as the hub's.
  * A payload with no `version` is a hub plugin older than the field, so it is kept without one; a
- * present but invalid `version` is malformed.
+ * present but invalid `version` is malformed. `dashboard_version` is the same, and also null when the
+ * hub never stamped it: absent or null, the status is kept without a `dashboardVersion`.
  */
 function parseHubStatus(payload: string): HubStatus | null {
   const o = parseValue(payload)
   if (!isRecord(o)) return null
   // `undefined` fails `isStringOrNull`, so a payload missing either required key is rejected here.
   if (!isStringOrNull(o.ip) || !isStringOrNull(o.hostname)) return null
-  if (o.version === undefined) return { ip: o.ip, hostname: o.hostname }
-  if (typeof o.version !== 'string' || o.version === '') return null
-  return { ip: o.ip, hostname: o.hostname, version: o.version }
+  const status: HubStatus = { ip: o.ip, hostname: o.hostname }
+  if (o.version !== undefined) {
+    if (typeof o.version !== 'string' || o.version === '') return null
+    status.version = o.version
+  }
+  // Null (never stamped) and absent (an older plugin) both mean the hub cannot tell.
+  if (o.dashboard_version !== undefined && o.dashboard_version !== null) {
+    if (typeof o.dashboard_version !== 'string' || o.dashboard_version === '') return null
+    status.dashboardVersion = o.dashboard_version
+  }
+  return status
 }
 
 /**

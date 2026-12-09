@@ -667,6 +667,21 @@ describe('hub status', () => {
     expect(hubStatus(JSON.stringify(status))).toEqual(status)
   })
 
+  it("reads the dashboard's version, which the hub stamps beside its own", () => {
+    const withDashboard = { ...status, dashboard_version: 'v0.38.0' }
+    expect(hubStatus(JSON.stringify(withDashboard))).toEqual({
+      ...status,
+      dashboardVersion: 'v0.38.0',
+    })
+  })
+
+  it.each([
+    ['null, as a hub that never stamped it publishes', null],
+    ['absent, as a hub plugin that predates the field publishes', undefined],
+  ])('keeps the status without a dashboard version when it is %s', (_, value) => {
+    expect(hubStatus(JSON.stringify({ ...status, dashboard_version: value }))).toEqual(status)
+  })
+
   it('accepts a null ip while the Pi has no default route', () => {
     const noRoute = { ip: null, hostname: 'renewvan', version: 'dev' }
     expect(hubStatus(JSON.stringify(noRoute))).toEqual(noRoute)
@@ -689,6 +704,8 @@ describe('hub status', () => {
     ['an empty version', JSON.stringify({ ...status, version: '' })],
     ['a numeric version', JSON.stringify({ ...status, version: 4 })],
     ['a null version', JSON.stringify({ ...status, version: null })],
+    ['an empty dashboard version', JSON.stringify({ ...status, dashboard_version: '' })],
+    ['a numeric dashboard version', JSON.stringify({ ...status, dashboard_version: 38 })],
     ['an array', JSON.stringify([status])],
   ])('reads %s as no status, so the last address does not stay on screen', (_, payload) => {
     expect(hubStatus(JSON.stringify(status), payload)).toBeNull()

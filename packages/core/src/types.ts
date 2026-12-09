@@ -559,6 +559,12 @@ export interface HubStatus {
    * hide the hub's address until the next deploy.
    */
   version?: string
+  /**
+   * The dashboard (the kiosk's app) deployed on the Pi: the image tag `bin/deploy.sh` stamped
+   * (`v0.38.0`). Absent when the hub never stamped one (`null` on the wire) or its plugin predates
+   * the field. The kiosk knows its own build; this is how a phone learns it.
+   */
+  dashboardVersion?: string
 }
 
 /** The Tailscale plugin's retained status (hub `tailscale-status.schema.json`). */
