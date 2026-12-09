@@ -94,7 +94,7 @@ describe('PowerPage', () => {
 
     it('is a line in the Alternator tile by default', () => {
       tiles()
-      expect(screen.getByTestId('power-source-alternator')).toHaveTextContent('Starter 12.40 V')
+      expect(screen.getByTestId('power-source-alternator')).toHaveTextContent('Starter 12.4 V')
     })
 
     it('is an orb of its own in Van orbs, and gone when Settings hides it', () => {

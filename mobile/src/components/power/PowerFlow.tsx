@@ -101,22 +101,18 @@ const ANCHORS: Record<'solar' | 'alternator' | 'shore' | 'loads', Anchor> = {
 
 type NodeKey = keyof typeof ANCHORS
 
-// Van orbs. Each side column holds up to two orbs, stacked about the figure's vertical centre; a
-// column with one puts it level with the van's side port instead.
+// Van orbs, in one of two geometries: the Energy tab's, with the van where Van tiles has it, and
+// a Home card's, where the van and the orbs are larger and the frame fits what it draws (the
+// dashboard's phone card, `VanOrbsLayout.tsx`). Each side column holds up to two orbs, stacked
+// about the figure's vertical centre; a column with one puts it level with the van's side port.
 const ORB_R = 115
-const ORB_CIRC = 2 * Math.PI * ORB_R
 /** The orbs reach lower than the tiles, and the lower one's label sits under it. */
 const ORBS_FRAME_H = 640
 const ORB_EDGE_GAP = 40
-const ORB_STACK_GAP = 50
 /** Space between an orb's ring and the label outside it. */
 const ORB_LABEL_GAP = 24
-const SIDE_Y = VAN.y + 30 * K
-const SOLAR_Y = VAN.y - (ORB_R + 60)
-const VAN_H = (VAN.w * VAN_SIDE_H) / VAN_SIDE_W
-const COLUMN_Y = (SOLAR_Y - ORB_R + VAN.y + VAN_H + 100) / 2
-const SLOT_UP_Y = COLUMN_Y - (ORB_R + ORB_STACK_GAP / 2)
-const SLOT_DOWN_Y = COLUMN_Y + (ORB_R + ORB_STACK_GAP / 2)
+/** The orb label's line height, in points. */
+const ORB_LABEL_H = 16
 
 interface Spot {
   /** Orb centre. */
@@ -127,20 +123,58 @@ interface Spot {
   side: Side
 }
 
-const SPOTS: Record<NodeKey, Spot> = {
-  solar: { c: { x: FRAME_W / 2, y: SOLAR_Y }, port: ANCHORS.solar.port, side: 't' },
-  alternator: {
-    c: { x: ORB_EDGE_GAP + ORB_R, y: SLOT_UP_Y },
-    port: ANCHORS.alternator.port,
-    side: 'l',
-  },
-  shore: { c: { x: ORB_EDGE_GAP + ORB_R, y: SLOT_DOWN_Y }, port: ANCHORS.shore.port, side: 'l' },
-  loads: {
-    c: { x: FRAME_W - ORB_EDGE_GAP - ORB_R, y: SIDE_Y },
-    port: ANCHORS.loads.port,
-    side: 'r',
-  },
+interface OrbGeometry {
+  r: number
+  /** The van's box. */
+  van: { x: number; y: number; w: number }
+  spots: Record<NodeKey, Spot>
+  /** The van's side-port row, where a column's lone orb sits. */
+  sideY: number
+  /** The lower slot of a stacked pair: its label hangs below the ring. */
+  slotDownY: number
 }
+
+/**
+ * Orbs of radius `r` round a van `vanW` wide, centred where Van tiles has it. A stacked pair is
+ * `gap` apart, centred halfway between the top of the Solar orb and the bottom of the van plus
+ * `stackH` (the room the Energy tab once kept for the charge under it).
+ */
+function orbGeometry({
+  r,
+  vanW,
+  gap,
+  stackH,
+}: {
+  r: number
+  vanW: number
+  gap: number
+  stackH: number
+}): OrbGeometry {
+  const van = { x: (FRAME_W - vanW) / 2, y: VAN.y, w: vanW }
+  const k = vanW / VAN_SIDE_W
+  const at = (px: number, py: number): Point => ({ x: van.x + px * k, y: van.y + py * k })
+  const solarY = van.y - (r + 60)
+  const columnY = (solarY - r + van.y + (vanW * VAN_SIDE_H) / VAN_SIDE_W + stackH) / 2
+  const up = columnY - (r + gap / 2)
+  const down = columnY + (r + gap / 2)
+  const sideY = van.y + 30 * k
+  const leftX = ORB_EDGE_GAP + r
+  return {
+    r,
+    van,
+    sideY,
+    slotDownY: down,
+    spots: {
+      solar: { c: { x: FRAME_W / 2, y: solarY }, port: at(VAN_SIDE_W / 2, 1.25), side: 't' },
+      alternator: { c: { x: leftX, y: up }, port: at(3.7, 26), side: 'l' },
+      shore: { c: { x: leftX, y: down }, port: at(1.25, 55.3), side: 'l' },
+      loads: { c: { x: FRAME_W - leftX, y: sideY }, port: at(108.68, 34), side: 'r' },
+    },
+  }
+}
+
+const PAGE_ORBS = orbGeometry({ r: ORB_R, vanW: VAN.w, gap: 50, stackH: 100 })
+const CARD_ORBS = orbGeometry({ r: 146, vanW: 430, gap: 50, stackH: 0 })
 
 // The starter battery, as on the dashboard (Van orbs, `VanOrbsLayout.tsx`): a small orb tucked
 // against the alternator's, with Alternator raised and Shore lowered to make room for it. The
@@ -162,10 +196,10 @@ function starterAt(alt: Point): { c: Point; extra: number } {
 }
 
 /** Where the wire leaves the orb: the point of its ring nearest the van along its side. */
-function orbEdge({ c, side }: Spot): Point {
-  if (side === 'l') return { x: c.x + ORB_R, y: c.y }
-  if (side === 'r') return { x: c.x - ORB_R, y: c.y }
-  return { x: c.x, y: c.y + ORB_R }
+function orbEdge({ c, side }: Spot, r: number): Point {
+  if (side === 'l') return { x: c.x + r, y: c.y }
+  if (side === 'r') return { x: c.x - r, y: c.y }
+  return { x: c.x, y: c.y + r }
 }
 
 // Memoised: an icon's props never change, so a new reading never redraws its SVG.
@@ -176,11 +210,16 @@ const ICONS: Record<NodeKey, LucideIcon> = {
   loads: memo(Plug) as unknown as LucideIcon,
 }
 
-/** A wire between a tile and the van's port: an S-curve, leaving each end square to its edge. */
-function wirePath(a: Point, b: Point, side: Side): string {
+/**
+ * A wire between a tile and the van's port: an S-curve, leaving each end square to its edge. `bend`
+ * is how far along the gap its control points reach: 0.5 meets in the middle, 1 makes a fuller S.
+ */
+function wirePath(a: Point, b: Point, side: Side, bend = 0.5): string {
+  const cy = (b.y - a.y) * bend
+  const cx = (b.x - a.x) * bend
   return side === 't'
-    ? `M${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y}`
-    : `M${a.x} ${a.y} C ${(a.x + b.x) / 2} ${a.y}, ${(a.x + b.x) / 2} ${b.y}, ${b.x} ${b.y}`
+    ? `M${a.x} ${a.y} C ${a.x} ${a.y + cy}, ${b.x} ${b.y - cy}, ${b.x} ${b.y}`
+    : `M${a.x} ${a.y} C ${a.x + cx} ${a.y}, ${b.x - cx} ${b.y}, ${b.x} ${b.y}`
 }
 
 const DOME_R = 9
@@ -518,26 +557,29 @@ const ChargeBar = memo(function ChargeBar({ soc }: { soc: number | undefined }) 
 const OrbRing = memo(function OrbRing({
   x,
   y,
+  r,
   share,
   active,
   muted = false,
 }: {
   x: number
   y: number
+  r: number
   share: number
   active: boolean
   /** A source that is not reporting: a muted ring with no arc. */
   muted?: boolean
 }) {
   const { colors } = useTheme()
+  const circ = 2 * Math.PI * r
   const arc = {
     cx: x,
     cy: y,
-    r: ORB_R,
+    r,
     fill: 'none',
     stroke: colors.accent,
     strokeLinecap: 'round' as const,
-    strokeDasharray: `${ORB_CIRC * share} ${ORB_CIRC}`,
+    strokeDasharray: `${circ * share} ${circ}`,
     transform: `rotate(-90 ${x} ${y})`,
   }
   return (
@@ -545,7 +587,7 @@ const OrbRing = memo(function OrbRing({
       <Circle
         cx={x}
         cy={y}
-        r={ORB_R}
+        r={r}
         fill={colors.surface}
         stroke={muted ? colors.muted : colors.accent}
         strokeOpacity={0.25}
@@ -577,20 +619,34 @@ const OrbReadout = memo(function OrbReadout({
   unit,
   x,
   y,
+  r,
+  frameTop,
   scale,
   labelAbove,
+  below,
   notReporting,
-}: ReadoutProps & { x: number; y: number; labelAbove: boolean }) {
+  note,
+}: ReadoutProps & {
+  x: number
+  y: number
+  r: number
+  /** The frame's top edge, in its units. */
+  frameTop: number
+  labelAbove: boolean
+  /** The lower orb of a stacked pair: its label hangs under it. */
+  below: boolean
+  /** A line under the reading (the Alternator orb's starter battery, in a Home card). */
+  note?: string
+}) {
   const { colors } = useTheme()
   const Icon = ICONS[id]
-  const size = ORB_R * 2 * scale
-  const left = (x - ORB_R) * scale
-  const top = (y - ORB_R - FRAME_TOP) * scale
+  const size = r * 2 * scale
+  const left = (x - r) * scale
+  const top = (y - r - frameTop) * scale
   // The label sits outside the ring: above the Solar orb in a card, which leaves room for it
   // under its title, and left of it elsewhere; under the lower orb of a stacked pair, above any
   // other.
   const beside = id === 'solar' && !labelAbove
-  const below = y >= SLOT_DOWN_Y
   const labelGap = ORB_LABEL_GAP * scale
   return (
     <View
@@ -625,6 +681,7 @@ const OrbReadout = memo(function OrbReadout({
             <Text style={[styles.tileUnit, { color: colors.accent }]}> {unit}</Text>
           </Text>
         )}
+        {note ? <TileNote note={note} /> : null}
       </View>
       <Text
         numberOfLines={1}
@@ -847,14 +904,17 @@ export function PowerFlow({
 }: {
   flow: PowerSnapshot
   layout?: PowerLayout
-  /** In a card on the Start tab: the Van orbs' Solar label sits above its orb, not beside it. */
+  /**
+   * In a card on the Start tab, Van orbs draw larger round a larger van, in a frame that fits them,
+   * with the Solar label above its orb and the starter battery as a line in the Alternator orb.
+   */
   card?: boolean
 }) {
   const { colors } = useTheme()
   const [width, setWidth] = useState(0)
   const orbs = layout === 'van-orbs'
+  const g = card ? CARD_ORBS : PAGE_ORBS
   const reduceMotion = useReduceMotion()
-  const frameH = orbs ? ORBS_FRAME_H : FRAME_H
   // A source that is not reporting keeps its tile or orb, muted, but has no wire and no port.
   const sources = shownSources(flow)
   const all = [...sources, 'loads'] as const
@@ -870,11 +930,12 @@ export function PowerFlow({
   // A left column with a single orb puts it level with the van's side port.
   const leftCount = sources.filter((id) => id !== 'solar').length
   const starter = flow.starter
-  const ownOrb = orbs && starter !== undefined && sources.includes('alternator')
+  // A card has no room for the starter's own orb: the Alternator orb reads it out instead.
+  const ownOrb = orbs && !card && starter !== undefined && sources.includes('alternator')
   const spotOf = (id: NodeKey): Spot => {
-    const spot = SPOTS[id]
+    const spot = g.spots[id]
     if (leftCount === 1 && (id === 'alternator' || id === 'shore')) {
-      return { ...spot, c: { ...spot.c, y: SIDE_Y } }
+      return { ...spot, c: { ...spot.c, y: g.sideY } }
     }
     // Shore drops and Alternator rises, to leave room for the starter orb between them.
     if (ownOrb && id === 'shore') return { ...spot, c: { ...spot.c, y: spot.c.y + SHORE_DROP } }
@@ -893,12 +954,31 @@ export function PowerFlow({
   const extra = ownOrb ? starterC.extra : 0
   const frameW = FRAME_W + 2 * extra
   const scale = width / frameW
+  // A card's frame runs from the highest orb label to the lowest, with a little air; the label's
+  // line is in points, so in frame units it depends on the scale.
+  const label = ORB_LABEL_GAP / 2 + (scale > 0 ? ORB_LABEL_H / scale : 0)
+  const reach = all.map((id) => {
+    const { y } = spotOf(id).c
+    return y >= g.slotDownY ? [y - g.r, y + g.r + label] : [y - g.r - label, y + g.r]
+  })
+  const fit = orbs && card
+  const frameTop = fit ? Math.min(...reach.map(([t]) => t)) - 10 : FRAME_TOP
+  const frameH = fit
+    ? Math.max(g.van.y + (g.van.w * VAN_SIDE_H) / VAN_SIDE_W, ...reach.map(([, b]) => b)) +
+      10 -
+      frameTop
+    : orbs
+      ? ORBS_FRAME_H
+      : FRAME_H
+  const van = orbs ? g.van : VAN
   /** The wire between a reading and the van, drawn in the direction the power runs. */
   const wireOf = (id: NodeKey): string => {
-    const port = ANCHORS[id].port
+    const port = orbs ? spotOf(id).port : ANCHORS[id].port
     const side = ANCHORS[id].side
-    const end = orbs ? orbEdge(spotOf(id)) : ANCHORS[id].end
-    return id === 'loads' ? wirePath(port, end, side) : wirePath(end, port, side)
+    const end = orbs ? orbEdge(spotOf(id), g.r) : ANCHORS[id].end
+    // A card's orbs sit close to the van, so their wires bend more to read as curves.
+    const bend = fit ? 1 : 0.5
+    return id === 'loads' ? wirePath(port, end, side, bend) : wirePath(end, port, side, bend)
   }
 
   // The wires and rings, redrawn only when one of them changes: what each draws, as one key.
@@ -928,7 +1008,7 @@ export function PowerFlow({
       <Svg
         width={width}
         height={frameH * scale}
-        viewBox={`${-extra} ${FRAME_TOP} ${frameW} ${frameH}`}
+        viewBox={`${-extra} ${frameTop} ${frameW} ${frameH}`}
         style={StyleSheet.absoluteFill}
       >
         <Defs>
@@ -936,7 +1016,7 @@ export function PowerFlow({
             id="wire-glow"
             filterUnits="userSpaceOnUse"
             x={-extra}
-            y={FRAME_TOP}
+            y={frameTop}
             width={frameW}
             height={frameH}
           >
@@ -948,20 +1028,20 @@ export function PowerFlow({
         ))}
         {orbs &&
           wires.map(({ id, x, y, share, active }) => (
-            <OrbRing key={id} x={x} y={y} share={share} active={active} />
+            <OrbRing key={id} x={x} y={y} r={g.r} share={share} active={active} />
           ))}
         {ownOrb && starter && (
           <StarterRing c={starterC.c} alt={altC} volts={starter.voltage} low={starter.low} />
         )}
         {orbs &&
           muted.map(({ id, x, y }) => (
-            <OrbRing key={id} x={x} y={y} share={0} active={false} muted />
+            <OrbRing key={id} x={x} y={y} r={g.r} share={0} active={false} muted />
           ))}
       </Svg>
     ),
     // `wires` is read through its key: a new array with the same contents draws the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [wiresKey, width, frameH, scale, orbs, reduceMotion, extra],
+    [wiresKey, width, frameTop, frameH, scale, orbs, g.r, reduceMotion, extra],
   )
 
   return (
@@ -977,14 +1057,14 @@ export function PowerFlow({
           <View
             style={{
               position: 'absolute',
-              left: (VAN.x + extra) * scale,
-              top: (VAN.y - FRAME_TOP) * scale,
+              left: (van.x + extra) * scale,
+              top: (van.y - frameTop) * scale,
               opacity: charging || flow.batteryState !== 'unknown' ? 1 : 0.6,
             }}
           >
             <VanArt
               soc={soc}
-              width={VAN.w * scale}
+              width={van.w * scale}
               powered={charging}
               pulseS={pulsePass(inputWatts(flow), flow.peakW)}
               still={reduceMotion}
@@ -994,7 +1074,7 @@ export function PowerFlow({
           <Svg
             width={width}
             height={frameH * scale}
-            viewBox={`${-extra} ${FRAME_TOP} ${frameW} ${frameH}`}
+            viewBox={`${-extra} ${frameTop} ${frameW} ${frameH}`}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           >
@@ -1039,9 +1119,13 @@ export function PowerFlow({
                     unit={power.unit}
                     x={spot.c.x}
                     y={spot.c.y}
+                    r={g.r}
+                    frameTop={frameTop}
                     scale={scale}
                     labelAbove={card}
+                    below={spot.c.y >= g.slotDownY}
                     notReporting={flow.nodes[id].notReporting}
+                    note={id === 'alternator' && card ? flow.nodes.alternator.sub : undefined}
                   />
                 )
               })}

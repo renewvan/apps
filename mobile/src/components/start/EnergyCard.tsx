@@ -1,5 +1,5 @@
 import { CarBattery, Waypoints, Zap } from 'lucide-react-native'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Carousel } from '@/components/Carousel'
 import type { LiveVan } from '@renewvan/core/van'
 import type { PowerLayout } from '@/preferences/preferences'
@@ -42,10 +42,7 @@ export function EnergyCard({
             id: 'flow',
             label: 'Power flow',
             content: flow.nodes.battery.present ? (
-              // Room for the Van orbs' Solar label, which sits above its orb.
-              <View style={layout === 'van-orbs' ? styles.orbs : undefined}>
-                <PowerFlow flow={flow} layout={layout} card />
-              </View>
+              <PowerFlow flow={flow} layout={layout} card />
             ) : (
               <NoData icon={<MutedIcon icon={Waypoints} />} label="Power flow" />
             ),
@@ -75,6 +72,5 @@ export function EnergyCard({
 }
 
 const styles = StyleSheet.create({
-  orbs: { paddingTop: 32 },
   content: { marginTop: 12 },
 })

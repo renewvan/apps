@@ -27,11 +27,20 @@ export const VAN_FRAME = {
  * The wire between an endpoint and a port on the van, as an SVG path. Left and right ports are
  * joined by an S-curve that leaves and arrives horizontally; the roof port by one that leaves and
  * arrives vertically. `reverse` runs it from the van to the endpoint, so the dashes travel in the
- * direction of the power (loads draw from the van, sources feed it).
+ * direction of the power (loads draw from the van, sources feed it). `bend` is how far along the
+ * gap the curve's control points reach: 0.5 meets in the middle, 1 makes a fuller S.
  */
-export function wirePath(start: Point, port: Point, side: PortSide, reverse: boolean): string {
+export function wirePath(
+  start: Point,
+  port: Point,
+  side: PortSide,
+  reverse: boolean,
+  bend = 0.5,
+): string {
   const [a, b] = reverse ? [port, start] : [start, port]
+  const cx = (b.x - a.x) * bend
+  const cy = (b.y - a.y) * bend
   return side === 't'
-    ? `M${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y}`
-    : `M${a.x} ${a.y} C ${(a.x + b.x) / 2} ${a.y}, ${(a.x + b.x) / 2} ${b.y}, ${b.x} ${b.y}`
+    ? `M${a.x} ${a.y} C ${a.x} ${a.y + cy}, ${b.x} ${b.y - cy}, ${b.x} ${b.y}`
+    : `M${a.x} ${a.y} C ${a.x + cx} ${a.y}, ${b.x - cx} ${b.y}, ${b.x} ${b.y}`
 }
