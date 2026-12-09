@@ -30,6 +30,7 @@ import {
   PULSE_PAUSE_S,
   pulsePass,
   shownSources,
+  starterGauge,
   type NodeId,
   type NotReportingSource,
   type PowerSnapshot,
@@ -657,7 +658,7 @@ const StarterRing = memo(function StarterRing({
 }) {
   const { colors } = useTheme()
   const colour = low ? colors.danger : colors.accent
-  const share = Math.max(0, Math.min(1, (volts - 11) / 3.4))
+  const share = starterGauge(volts)
   const d = Math.hypot(alt.x - c.x, alt.y - c.y)
   const ux = (alt.x - c.x) / d
   const uy = (alt.y - c.y) / d

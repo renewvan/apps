@@ -31,6 +31,8 @@ export function EnergyCard({
       icon={<MutedIcon icon={Zap} />}
       title="Energy"
       right={<SourceLabel name={batterySourceName(van)} />}
+      // Room between the header and the slides under it.
+      contentStyle={styles.content}
     >
       <Carousel
         label="Energy"
@@ -74,4 +76,5 @@ export function EnergyCard({
 
 const styles = StyleSheet.create({
   orbs: { paddingTop: 32 },
+  content: { marginTop: 12 },
 })
