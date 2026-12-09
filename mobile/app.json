@@ -66,7 +66,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "0e5ecf47-d537-4b8e-a629-7e91d7d8f4fa"
+        "projectId": "6f1ff470-dd11-4437-8cef-d41965c0ccc1"
       }
     },
     "owner": "renewvan",
@@ -74,7 +74,7 @@
       "policy": "fingerprint"
     },
     "updates": {
-      "url": "https://u.expo.dev/0e5ecf47-d537-4b8e-a629-7e91d7d8f4fa"
+      "url": "https://u.expo.dev/6f1ff470-dd11-4437-8cef-d41965c0ccc1"
     }
   }
 }
