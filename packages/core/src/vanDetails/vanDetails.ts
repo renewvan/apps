@@ -86,10 +86,12 @@ export const VAN_DETAIL_MAX = 64
 
 /**
  * What to send for a detail as typed: trimmed and cut to the hub's limit, and `null` (clear it)
- * when nothing is left. The hub refuses an empty, padded or too long detail whole.
+ * when nothing is left. The hub refuses an empty, padded or too long detail whole. The limit counts
+ * characters (code points), as the hub's schema does, not UTF-16 units: a cut by `slice` could
+ * split an emoji and leave half of it, which the hub would refuse.
  */
 export function vanDetailValue(typed: string): string | null {
-  const value = typed.trim().slice(0, VAN_DETAIL_MAX).trimEnd()
+  const value = Array.from(typed.trim()).slice(0, VAN_DETAIL_MAX).join('').trimEnd()
   return value === '' ? null : value
 }
 
