@@ -26,6 +26,7 @@ const desired = (tank: Tank, demo = false) =>
       relayGroups: {},
       relayGroupList: null,
       relayOrder: [],
+      vanDetails: null,
       winterMode: null,
       demoMode: demo,
     }),

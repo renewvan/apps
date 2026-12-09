@@ -71,6 +71,7 @@ async function setup(relays: RenewvanBusState['relays'], hubPower?: string) {
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     demoMode: false,
     winterMode: false,
     entityIcons: {},

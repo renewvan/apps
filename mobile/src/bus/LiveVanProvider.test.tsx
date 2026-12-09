@@ -18,6 +18,7 @@ const bus = (state: Partial<RenewvanBusState> = {}): Partial<RenewvanBus> => ({
   relayGroups: {},
   relayGroupList: null,
   relayOrder: [],
+  vanDetails: null,
   demoMode: false,
 })
 

@@ -20,6 +20,7 @@ jest.mock('@/bus/RenewvanBusProvider', () => ({
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     demoMode: false,
   }),
 }))

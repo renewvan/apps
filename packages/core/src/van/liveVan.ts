@@ -48,6 +48,7 @@ import { DEFAULT_RELAY_GROUP_LIST, resolvedRelayGroups } from '../relays'
 import { heaterProbes, sortedSensorIds, type TemperatureProbe } from '../sensors'
 import { hubPowerOf, winterModeProblem, type HubPower } from '../winterMode'
 import { sortTankIds } from '../tank'
+import { EMPTY_VAN_DETAILS, type VanDetails } from '../vanDetails'
 
 /**
  * What the Live van is drawn from: the visible van (`visibleState`) and the shared hub settings as
@@ -56,7 +57,13 @@ import { sortTankIds } from '../tank'
  */
 export interface LiveVanInput extends Pick<
   BusData,
-  'primaryBattery' | 'relayGroups' | 'relayGroupList' | 'relayOrder' | 'demoMode' | 'winterMode'
+  | 'primaryBattery'
+  | 'relayGroups'
+  | 'relayGroupList'
+  | 'relayOrder'
+  | 'vanDetails'
+  | 'demoMode'
+  | 'winterMode'
 > {
   /** The van on screen: the simulated one while Demo mode is on (`visibleState`). */
   state: RenewvanBusState
@@ -167,6 +174,8 @@ export interface LiveVan {
   relayTrust: Trust
   /** The shared relay groups: the list on offer with Unassigned in it, each relay's group, the order. */
   relayGroups: { list: string[]; assignments: Record<string, string>; order: string[] }
+  /** The van's details as the hub shares them (hub ADR 0036); every detail empty until it has. */
+  vanDetails: VanDetails
   /** The relay that powers the hub, from the Drivers' info (hub ADR 0033): reserved, never a switch. */
   hubPower: HubPower
   /**
@@ -397,6 +406,7 @@ export function liveVan(input: LiveVanInput, previous?: LiveVan): LiveVan {
       assignments: input.relayGroups,
       order: input.relayOrder,
     },
+    vanDetails: input.vanDetails ?? EMPTY_VAN_DETAILS,
     hubPower,
     winterMode: {
       reported: input.winterMode,
