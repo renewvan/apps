@@ -48,8 +48,12 @@ function flowWith(chargers: Record<string, Charger>, health: 'online' | 'offline
 }
 
 /** Draws the flow at a phone card's width: it draws nothing until it knows it. */
-async function draw(flow: ReturnType<typeof flowWith>, layout: 'van-tiles' | 'van-orbs') {
-  await render(<PowerFlow flow={flow} layout={layout} />)
+async function draw(
+  flow: ReturnType<typeof flowWith>,
+  layout: 'van-tiles' | 'van-orbs',
+  card = false,
+) {
+  await render(<PowerFlow flow={flow} layout={layout} card={card} />)
   await fireEvent(screen.getByTestId('power-flow'), 'layout', {
     nativeEvent: { layout: { width: 360, height: 300 } },
   })
@@ -103,6 +107,12 @@ describe('the starter battery', () => {
   it('is an orb of its own in Van orbs', async () => {
     await draw(flowWith({ orion: ORION }), 'van-orbs')
     expect(screen.getByLabelText('Starter battery: 12.4 V')).toBeTruthy()
+  })
+
+  it('is a line in the Alternator orb in a Home card', async () => {
+    await draw(flowWith({ orion: ORION }), 'van-orbs', true)
+    expect(screen.getByText('Starter 12.4 V')).toBeTruthy()
+    expect(screen.queryByLabelText('Starter battery: 12.4 V')).toBeNull()
   })
 
   it('is left out of the flow it is stripped from', async () => {
