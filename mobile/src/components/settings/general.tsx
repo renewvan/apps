@@ -522,11 +522,17 @@ export function KioskView() {
   )
 }
 
+/**
+ * The versions on the van and on this phone: the hub, the dashboard the kiosk runs (the image tag
+ * the hub stamped at deploy; `Unknown` until a hub that stamps it has published), this app, then
+ * one row per Driver.
+ */
 export function FirmwareView() {
   const { drivers, hubStatus } = useSettingsData()
   return (
     <DetailList>
       <DetailRow label="Hub" value={hubStatus?.version ?? 'Unknown'} />
+      <DetailRow label="Dashboard" value={hubStatus?.dashboardVersion ?? 'Unknown'} />
       <DetailRow label="App" value={Constants.expoConfig?.version ?? null} />
       {drivers.map((row) => (
         <DetailRow key={row.key} label={row.name} value={row.version} />
