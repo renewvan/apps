@@ -41,6 +41,13 @@ describe('vanDetailValue', () => {
     expect(vanDetailValue('x'.repeat(70))).toBe('x'.repeat(64))
     expect(vanDetailValue(`${'x'.repeat(63)} y`)).toBe('x'.repeat(63))
   })
+
+  it('counts characters as the hub does, so the cut never splits an emoji in half', () => {
+    // 🚐 is two UTF-16 units but one character: 63 letters and the van fit the hub's 64.
+    expect(vanDetailValue(`${'x'.repeat(63)}🚐`)).toBe(`${'x'.repeat(63)}🚐`)
+    // One letter more and the cut falls on the van: it drops whole, leaving no lone surrogate.
+    expect(vanDetailValue(`${'x'.repeat(64)}🚐`)).toBe('x'.repeat(64))
+  })
 })
 
 describe('localVanDetailsToShare', () => {
@@ -60,6 +67,16 @@ describe('localVanDetailsToShare', () => {
 
   it('shares nothing once the hub has any detail: the van the others see wins', () => {
     expect(localVanDetailsToShare(local, { ...EMPTY_VAN_DETAILS, model: 'Crafter' })).toEqual([])
+  })
+
+  it('shares only the filled-in details of a partly filled copy, each as it would be sent', () => {
+    const partly = { ...EMPTY_VAN_DETAILS, name: '   ', plate: ' AB-123 ', model: 'y'.repeat(70) }
+
+    // A blank detail is never sent: a send of nothing is a null, which clears it on the hub.
+    expect(localVanDetailsToShare(partly, EMPTY_VAN_DETAILS)).toEqual([
+      ['model', 'y'.repeat(64)],
+      ['plate', 'AB-123'],
+    ])
   })
 
   it('shares nothing when the client kept nothing', () => {
