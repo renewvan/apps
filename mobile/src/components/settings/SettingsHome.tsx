@@ -1,20 +1,15 @@
 import {
   Bell,
   Car,
-  Gauge,
-  House,
   Map as MapIcon,
   MapPin,
   Monitor,
   Repeat2,
   Settings2,
-  SlidersHorizontal,
   Smartphone,
   SunMoon,
-  Thermometer,
   Wifi,
   Workflow,
-  Zap,
 } from 'lucide-react-native'
 import { Linking } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
@@ -29,7 +24,6 @@ import { gpsSummary } from '@renewvan/core/sensors'
 import { locationPermissionLabel } from '@/location/position'
 import { usePosition } from '@/location/usePosition'
 import { usePreferences } from '@/preferences/PreferencesProvider'
-import { shownWidgets } from '@/preferences/preferences'
 import { useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 import { isCompleteGps } from '@/types'
@@ -39,9 +33,9 @@ import { openSettings } from './routes'
 import { useSettingsData } from './useSettingsData'
 
 /**
- * Settings: device configuration and General (firmware of the hub, this app and the Drivers, and
- * the van-wide Demo mode) at the root, then Preferences (each tab's own choices), the hub, advanced screens and
- * this phone, then My Van (the van's details) at the bottom.
+ * Settings: device configuration and General (each tab's preferences, firmware and the van-wide
+ * Demo mode) at the root, then the hub, advanced screens and this phone, then My Van (the van's
+ * details) at the bottom.
  */
 export function SettingsHome() {
   const { colors } = useTheme()
@@ -49,7 +43,7 @@ export function SettingsHome() {
   const { connection } = useSession()
   const { status, settled } = useRenewvanBus()
   const { openCount } = useAlerts()
-  const { alertsEnabled, homeLayout, theme, van } = usePreferences()
+  const { alertsEnabled, theme, van } = usePreferences()
   const { status: locationStatus } = usePosition()
   const icon = { size: 22, color: colors.muted }
   return (
@@ -64,41 +58,9 @@ export function SettingsHome() {
       <NavRow
         icon={<Settings2 {...icon} />}
         label="General"
-        description="Firmware, demo mode"
+        description="Preferences, firmware, demo mode"
         onPress={() => openSettings('general')}
       />
-      <Group title="Preferences">
-        <NavRow
-          icon={<House {...icon} />}
-          label="Home"
-          description={`${shownWidgets(homeLayout).length} widgets shown`}
-          onPress={() => openSettings('widgets')}
-        />
-        <NavRow
-          icon={<Zap {...icon} />}
-          label="Energy"
-          description="Cards, power layout"
-          onPress={() => openSettings('power-page')}
-        />
-        <NavRow
-          icon={<SlidersHorizontal {...icon} />}
-          label="Controls"
-          description="Panel order, relay groups"
-          onPress={() => openSettings('relays-page')}
-        />
-        <NavRow
-          icon={<Gauge {...icon} />}
-          label="Levels"
-          description="Tanks and temperature sensors"
-          onPress={() => openSettings('levels-page')}
-        />
-        <NavRow
-          icon={<Thermometer {...icon} />}
-          label="Climate"
-          description="Heaters"
-          onPress={() => openSettings('climate-page')}
-        />
-      </Group>
       <Group title="Hub">
         <NavRow
           icon={<Monitor {...icon} />}

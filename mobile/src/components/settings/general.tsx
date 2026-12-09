@@ -1,7 +1,7 @@
 import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { router } from 'expo-router'
-import { Check } from 'lucide-react-native'
+import { Check, Gauge, House, SlidersHorizontal, Thermometer, Zap } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
@@ -64,8 +64,43 @@ import { useSettingsData } from './useSettingsData'
 
 export function GeneralView() {
   const { demoMode, commands } = useSettingsData()
+  const { homeLayout } = usePreferences()
+  const { colors } = useTheme()
+  const icon = { size: 22, color: colors.muted }
   return (
     <>
+      <Group title="Preferences">
+        <NavRow
+          icon={<House {...icon} />}
+          label="Home"
+          description={`${shownWidgets(homeLayout).length} widgets shown`}
+          onPress={() => openSettings('widgets')}
+        />
+        <NavRow
+          icon={<Zap {...icon} />}
+          label="Energy"
+          description="Cards, power layout"
+          onPress={() => openSettings('power-page')}
+        />
+        <NavRow
+          icon={<SlidersHorizontal {...icon} />}
+          label="Controls"
+          description="Panel order, relay groups"
+          onPress={() => openSettings('relays-page')}
+        />
+        <NavRow
+          icon={<Gauge {...icon} />}
+          label="Levels"
+          description="Tanks and temperature sensors"
+          onPress={() => openSettings('levels-page')}
+        />
+        <NavRow
+          icon={<Thermometer {...icon} />}
+          label="Climate"
+          description="Heaters"
+          onPress={() => openSettings('climate-page')}
+        />
+      </Group>
       <Group title="System">
         <NavRow
           label="Firmware"
