@@ -1,9 +1,19 @@
 import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { router } from 'expo-router'
-import { Check, Gauge, House, SlidersHorizontal, Thermometer, Zap } from 'lucide-react-native'
+import {
+  Check,
+  Gauge,
+  House,
+  MapPin,
+  SlidersHorizontal,
+  Smartphone,
+  SunMoon,
+  Thermometer,
+  Zap,
+} from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import { ensureNotificationPermission } from '@/alerts/notifications'
 import { AUTO_SLEEP_TIMEOUT_CHOICES, type AutoSleepTimeoutMinutes } from '@renewvan/core'
@@ -40,6 +50,8 @@ import {
   type ThemeChoice,
 } from '@/preferences/preferences'
 import { useSession } from '@/session/SessionProvider'
+import { locationPermissionLabel } from '@/location/position'
+import { usePosition } from '@/location/usePosition'
 import { useTheme } from '@/theme'
 import { leaveScreen } from './devices'
 import { CardList } from './CardList'
@@ -63,8 +75,10 @@ import { useSettingsData } from './useSettingsData'
 // Settings › General and the section, kiosk, van and phone screens that share these building blocks.
 
 export function GeneralView() {
-  const { demoMode, commands } = useSettingsData()
-  const { homeLayout } = usePreferences()
+  const { demoMode, commands, status } = useSettingsData()
+  const { homeLayout, theme } = usePreferences()
+  const { connection } = useSession()
+  const { status: locationStatus } = usePosition()
   const { colors } = useTheme()
   const icon = { size: 22, color: colors.muted }
   return (
@@ -99,6 +113,27 @@ export function GeneralView() {
           label="Climate"
           description="Heaters"
           onPress={() => openSettings('climate-page')}
+        />
+      </Group>
+      <Group title="This phone">
+        <NavRow
+          icon={<SunMoon {...icon} />}
+          label="Appearance"
+          description={`Theme: ${THEME_OPTIONS.find((option) => option.key === theme)?.label}`}
+          onPress={() => openSettings('appearance')}
+        />
+        <NavRow
+          icon={<MapPin {...icon} />}
+          label="Location"
+          description={locationPermissionLabel(locationStatus)}
+          onPress={() => void Linking.openSettings()}
+        />
+        <NavRow
+          icon={<Smartphone {...icon} />}
+          label="Connection"
+          description={connection?.target.display ?? 'Not connected'}
+          attention={status === 'disconnected'}
+          onPress={() => openSettings('connection')}
         />
       </Group>
       <Group title="System">

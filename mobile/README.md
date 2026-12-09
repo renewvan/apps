@@ -58,7 +58,7 @@ hub's offline Protomaps basemap (`/maps/basemap.pmtiles`, built by the dashboard
 `renewvan-build-basemap` skill) in the app's theme, the van marker facing its heading and leaning
 with its pitch, and a readout of the coordinates, the fix, satellites in use, speed and heading.
 It is a widget on Start (a still card with a button to the full map) and a full page under
-Settings › This phone › Map. With no usable van GPS, a tap can use this phone's foreground
+Settings › Advanced › Map. With no usable van GPS, a tap can use this phone's foreground
 location instead, drawn separately as "Your phone" and never published. The map opens on the
 current position, else on Freiburg; it never follows the position on its own, the locate button
 brings it back.
@@ -135,8 +135,8 @@ The dashboard's Settings tree, for a phone:
 | Van                   | The vehicle's details                                                                                                                                                                                                                                                                                                          |
 | Map                   | The full map: the van's position on the hub's offline basemap, with fix, satellites, speed and heading                                                                                                                                                                                                                         |
 | Automation            | A placeholder; automation is not available yet                                                                                                                                                                                                                                                                                 |
-| Appearance            | This app's theme (System, Light or Dark), this phone's own                                                                                                                                                                                                                                                                     |
-| Connection            | Which van this phone is signed in to, and signing out (a red dot on the row while the van is out of reach)                                                                                                                                                                                                                     |
+| General › Appearance  | This app's theme (System, Light or Dark), this phone's own                                                                                                                                                                                                                                                                     |
+| General › Connection  | Which van this phone is signed in to, and signing out (a red dot on the row while the van is out of reach)                                                                                                                                                                                                                     |
 
 Two kinds of setting live there, and the screens say which is which:
 

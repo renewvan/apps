@@ -2,16 +2,12 @@ import {
   Bell,
   Car,
   Map as MapIcon,
-  MapPin,
   Monitor,
   Repeat2,
   Settings2,
-  Smartphone,
-  SunMoon,
   Wifi,
   Workflow,
 } from 'lucide-react-native'
-import { Linking } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import {
@@ -21,30 +17,24 @@ import {
   routerName,
 } from '@renewvan/core/drivers'
 import { gpsSummary } from '@renewvan/core/sensors'
-import { locationPermissionLabel } from '@/location/position'
-import { usePosition } from '@/location/usePosition'
 import { usePreferences } from '@/preferences/PreferencesProvider'
-import { useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 import { isCompleteGps } from '@/types'
-import { THEME_OPTIONS } from './general'
 import { Group, NavRow, SettingsScreen } from './kit'
 import { openSettings } from './routes'
 import { useSettingsData } from './useSettingsData'
 
 /**
- * Settings: device configuration and General (each tab's preferences, firmware and the van-wide
- * Demo mode) at the root, then the hub, advanced screens and this phone, then My Van (the van's
+ * Settings: device configuration and General (each tab's preferences, this phone, firmware and
+ * the van-wide Demo mode) at the root, then the hub and advanced screens, then My Van (the van's
  * details) at the bottom.
  */
 export function SettingsHome() {
   const { colors } = useTheme()
   const { drivers, state } = useSettingsData()
-  const { connection } = useSession()
-  const { status, settled } = useRenewvanBus()
+  const { settled } = useRenewvanBus()
   const { openCount } = useAlerts()
-  const { alertsEnabled, theme, van } = usePreferences()
-  const { status: locationStatus } = usePosition()
+  const { alertsEnabled, van } = usePreferences()
   const icon = { size: 22, color: colors.muted }
   return (
     <SettingsScreen title="Settings">
@@ -58,7 +48,7 @@ export function SettingsHome() {
       <NavRow
         icon={<Settings2 {...icon} />}
         label="General"
-        description="Preferences, firmware, demo mode"
+        description="Preferences, this phone, firmware, demo mode"
         onPress={() => openSettings('general')}
       />
       <Group title="Hub">
@@ -100,27 +90,6 @@ export function SettingsHome() {
           label="Automation"
           description="Not available yet"
           onPress={() => openSettings('automation')}
-        />
-      </Group>
-      <Group title="This phone">
-        <NavRow
-          icon={<SunMoon {...icon} />}
-          label="Appearance"
-          description={`Theme: ${THEME_OPTIONS.find((option) => option.key === theme)?.label}`}
-          onPress={() => openSettings('appearance')}
-        />
-        <NavRow
-          icon={<MapPin {...icon} />}
-          label="Location"
-          description={locationPermissionLabel(locationStatus)}
-          onPress={() => void Linking.openSettings()}
-        />
-        <NavRow
-          icon={<Smartphone {...icon} />}
-          label="Connection"
-          description={connection?.target.display ?? 'Not connected'}
-          attention={status === 'disconnected'}
-          onPress={() => openSettings('connection')}
         />
       </Group>
       <Group title="My Van">
