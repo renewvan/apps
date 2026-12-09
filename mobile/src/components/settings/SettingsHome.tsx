@@ -32,13 +32,15 @@ import { shownWidgets } from '@/preferences/preferences'
 import { useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 import { isCompleteGps } from '@/types'
-import { DetailList, DetailRow, Group, NavRow, SettingsScreen } from './kit'
+import { ThemeRow } from './general'
+import { Group, NavRow, SettingsScreen } from './kit'
 import { openSettings } from './routes'
 import { useSettingsData } from './useSettingsData'
 
 /**
- * Settings: the account placeholder, device configuration, the sections' own choices, then the hub,
- * advanced screens and this phone.
+ * Settings: device configuration and General (firmware of the hub, this app and the Drivers, and
+ * the van-wide Demo mode) at the root, then the tabs' own choices, the hub, advanced screens and
+ * this phone, then My account (the van's details) at the bottom.
  */
 export function SettingsHome() {
   const { colors } = useTheme()
@@ -51,10 +53,6 @@ export function SettingsHome() {
   const icon = { size: 22, color: colors.muted }
   return (
     <SettingsScreen title="Settings">
-      <DetailList heading="My account">
-        <DetailRow label="Van" value={connection?.target.display ?? null} />
-        <DetailRow label="Name" value={van.name || null} />
-      </DetailList>
       <NavRow
         icon={<Workflow {...icon} />}
         label="Devices"
@@ -62,7 +60,13 @@ export function SettingsHome() {
         attention={settled && unsupportedDrivers(state).length > 0}
         onPress={() => openSettings('devices')}
       />
-      <Group title="Sections">
+      <NavRow
+        icon={<Settings2 {...icon} />}
+        label="General"
+        description="Firmware, demo mode"
+        onPress={() => openSettings('general')}
+      />
+      <Group title="Tabs">
         <NavRow
           icon={<House {...icon} />}
           label="Home"
@@ -96,12 +100,6 @@ export function SettingsHome() {
       </Group>
       <Group title="Hub">
         <NavRow
-          icon={<Settings2 {...icon} />}
-          label="General"
-          description="Theme, firmware, demo mode"
-          onPress={() => openSettings('general')}
-        />
-        <NavRow
           icon={<Monitor {...icon} />}
           label="Dashboard"
           description="Screen power, brightness, auto-sleep"
@@ -129,12 +127,6 @@ export function SettingsHome() {
       </Group>
       <Group title="Advanced">
         <NavRow
-          icon={<Car {...icon} />}
-          label="Van"
-          description="Vehicle information"
-          onPress={() => openSettings('van')}
-        />
-        <NavRow
           icon={<MapIcon {...icon} />}
           label="Map"
           description={gpsSummary(Object.values(state.gps).find(isCompleteGps))}
@@ -148,6 +140,7 @@ export function SettingsHome() {
         />
       </Group>
       <Group title="This phone">
+        <ThemeRow />
         <NavRow
           icon={<MapPin {...icon} />}
           label="Location"
@@ -160,6 +153,14 @@ export function SettingsHome() {
           description={connection?.target.display ?? 'Not connected'}
           attention={status === 'disconnected'}
           onPress={() => openSettings('connection')}
+        />
+      </Group>
+      <Group title="My account">
+        <NavRow
+          icon={<Car {...icon} />}
+          label="Van"
+          description={van.name || 'Vehicle information'}
+          onPress={() => openSettings('van')}
         />
       </Group>
     </SettingsScreen>

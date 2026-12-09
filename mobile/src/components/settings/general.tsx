@@ -66,13 +66,6 @@ export function GeneralView() {
   const { demoMode, commands } = useSettingsData()
   return (
     <>
-      <Group title="Preferences">
-        <NavRow
-          label="Display & Appearance"
-          description="Theme"
-          onPress={() => openSettings('display')}
-        />
-      </Group>
       <Group title="System">
         <NavRow
           label="Firmware"
@@ -147,19 +140,21 @@ const THEME_OPTIONS: readonly { key: ThemeChoice; label: string }[] = [
   { key: 'dark', label: 'Dark' },
 ]
 
-export function DisplayView() {
+/**
+ * This app's theme, in Settings › This phone. The phone's own choice: the kiosk keeps its own
+ * theme in its browser, and no topic carries one between them.
+ */
+export function ThemeRow() {
   const { theme, update } = usePreferences()
   return (
-    <Group title="Appearance" note="The theme is this phone's own.">
-      <Box padded>
-        <ChoiceRow
-          label="Theme"
-          options={THEME_OPTIONS}
-          value={theme}
-          onChange={(next) => update({ theme: next })}
-        />
-      </Box>
-    </Group>
+    <Box padded>
+      <ChoiceRow
+        label="Theme"
+        options={THEME_OPTIONS}
+        value={theme}
+        onChange={(next) => update({ theme: next })}
+      />
+    </Box>
   )
 }
 

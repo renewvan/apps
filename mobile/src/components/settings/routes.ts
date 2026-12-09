@@ -22,7 +22,6 @@ export const SETTINGS_VIEWS = [
   'general',
   'firmware',
   'about',
-  'display',
   'kiosk',
   'alerts',
   'widgets',
