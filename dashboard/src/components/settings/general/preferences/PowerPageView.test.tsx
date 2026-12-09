@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { renderSettings } from '@/test/renderSettings'
 import { storedPreference } from '@/test/preferences'
 import { usePowerLayout } from '@/hooks/usePowerLayout'
+import { useShowStarter } from '@/hooks/useShowStarter'
 
 async function openPowerPage(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
@@ -74,5 +75,17 @@ describe('Settings › General › Display & Appearance › Power page', () => {
     await user.click(screen.getByRole('radio', { name: 'Van tiles' }))
 
     expect(storedPreference(usePowerLayout)).toBe('van-tiles')
+  })
+
+  it('shows the starter battery by default and stores a switch-off', async () => {
+    const { user } = renderSettings()
+    await openPowerPage(user)
+
+    const toggle = screen.getByRole('switch', { name: 'Show the starter battery' })
+    expect(toggle).toBeChecked()
+
+    await user.click(toggle)
+    expect(storedPreference(useShowStarter)).toBe(false)
+    expect(toggle).not.toBeChecked()
   })
 })

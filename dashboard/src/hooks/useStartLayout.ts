@@ -6,6 +6,7 @@ export const START_WIDGET_IDS = [
   'map',
   'power-flow',
   'battery',
+  'starter',
   'heater',
   'solar',
   'tilt',
@@ -15,8 +16,13 @@ export const START_WIDGET_IDS = [
 
 export type StartWidgetId = (typeof START_WIDGET_IDS)[number]
 
-/** The phone Start page as shipped: every widget, in this order. */
-export const DEFAULT_START_LAYOUT: readonly StartWidgetId[] = START_WIDGET_IDS
+/** Widgets on offer but not in the shipped layout: the Power page already shows the starter battery. */
+const OPTIONAL_WIDGETS: readonly StartWidgetId[] = ['starter']
+
+/** The phone Start page as shipped: every widget but the optional ones, in this order. */
+export const DEFAULT_START_LAYOUT: readonly StartWidgetId[] = START_WIDGET_IDS.filter(
+  (id) => !OPTIONAL_WIDGETS.includes(id),
+)
 
 const STORAGE_KEY = 'renewvan-dashboard-start-layout'
 

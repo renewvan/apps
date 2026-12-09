@@ -4,7 +4,7 @@
 // charge, so there is no Battery orb.
 
 import { motion } from 'motion/react'
-import { Engine, Plug2, PlugZap, SolarPanel, type LucideIcon } from 'lucide-react'
+import { CarBattery, Engine, Plug2, PlugZap, SolarPanel, type LucideIcon } from 'lucide-react'
 import {
   formatPower,
   IDLE_W,
@@ -107,7 +107,7 @@ const SPOTS: Partial<Record<NodeId, Spot>> = {
 // van comes out the same size. The orbs reach past it.
 const VIEW_TOP = VAN_FRAME.top
 const VIEW_H = VAN_FRAME.h
-const VIEW_BOX = `0 ${VIEW_TOP} ${W} ${VIEW_H}`
+const viewBoxFor = (x0: number) => `${x0} ${VIEW_TOP} ${W - 2 * x0} ${VIEW_H}`
 
 /**
  * Where the wire leaves the orb: the point of its ring nearest the van along its side. Solar's wire
@@ -159,7 +159,7 @@ function Orb({
   // the ring is too small for it, so the label sits outside: above the ring, or below the lower
   // orb of a stacked pair.
   const inside = !compact
-  const below = spot.c.y === SLOT_DOWN_Y
+  const below = spot.c.y >= SLOT_DOWN_Y
   return (
     <g
       data-testid={isSource ? `power-source-${id}` : undefined}
@@ -248,6 +248,102 @@ function Orb({
   )
 }
 
+const STARTER_R = 70
+/** The starter battery as a small orb of its own, tied to the alternator. */
+function StarterOrb({
+  starter,
+  centre,
+  targets,
+  onPress,
+  compact,
+}: {
+  compact: boolean
+  centre: Point
+  /** The left-column orbs it is tied to (alternator, and shore when it shares the column). */
+  targets: Point[]
+  starter: NonNullable<PowerSnapshot['starter']>
+  onPress?: () => void
+}) {
+  const colour = starter.low ? 'var(--danger)' : 'var(--accent)'
+  const fill = Math.max(0, Math.min(1, (starter.voltage - 11) / 3.4))
+  const { x, y } = centre
+  const c = 2 * Math.PI * STARTER_R
+  return (
+    <g data-testid="power-starter-orb">
+      {targets.map((t, i) => {
+        const d = Math.hypot(t.x - x, t.y - y)
+        const ux = (t.x - x) / d
+        const uy = (t.y - y) / d
+        return (
+          <line
+            key={i}
+            x1={x + ux * STARTER_R}
+            y1={y + uy * STARTER_R}
+            x2={t.x - ux * R}
+            y2={t.y - uy * R}
+            stroke="var(--accent)"
+            strokeOpacity={0.8}
+            strokeWidth={5}
+          />
+        )
+      })}
+      <circle
+        cx={x}
+        cy={y}
+        r={STARTER_R}
+        fill="var(--surface)"
+        stroke={colour}
+        strokeOpacity={0.25}
+        strokeWidth={6}
+      />
+      <motion.circle
+        cx={x}
+        cy={y}
+        r={STARTER_R}
+        fill="none"
+        stroke={colour}
+        strokeWidth={6}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        transform={`rotate(-90 ${x} ${y})`}
+        initial={{ strokeDashoffset: c }}
+        animate={{ strokeDashoffset: c * (1 - fill) }}
+        style={{ filter: `drop-shadow(0 0 5px ${colour})` }}
+      />
+      <foreignObject
+        x={x - STARTER_R}
+        y={y - STARTER_R}
+        width={STARTER_R * 2}
+        height={STARTER_R * 2}
+      >
+        <SourceTarget
+          onPress={onPress}
+          label={`Starter battery: ${starter.voltage.toFixed(1)} V`}
+          className="text-foreground flex size-full flex-col items-center justify-center rounded-full"
+        >
+          <div className={`text-muted leading-none ${compact ? 'text-2xl' : 'text-lg'}`}>
+            Starter
+          </div>
+          <CarBattery
+            className={`my-1 ${compact ? 'size-9' : 'size-7'}`}
+            style={{ color: colour }}
+          />
+          <Value
+            sizeClass={compact ? ['text-4xl', 'text-2xl'] : ['text-2xl', 'text-base']}
+            value={starter.voltage.toFixed(1)}
+            unit="V"
+          />
+          {starter.low ? (
+            <div className={compact ? 'text-2xl' : 'text-base'} style={{ color: colour }}>
+              Low
+            </div>
+          ) : null}
+        </SourceTarget>
+      </foreignObject>
+    </g>
+  )
+}
+
 /** The orbs on the right: what the van feeds. One derived Loads, or AC and DC loads with an inverter. */
 const LOAD_IDS = ['loads', 'acLoads', 'dcLoads'] as const
 const isLoad = (id: NodeId) => (LOAD_IDS as readonly NodeId[]).includes(id)
@@ -272,13 +368,35 @@ export function VanOrbsLayout({
   const wattsOf = (id: NodeId) =>
     isLoad(id) ? (flow.edges.find((e) => e.to === id)?.watts ?? 0) : (flow.nodes[id].watts ?? 0)
   // A column with a single orb puts it on the side-port row; two stack about the column's centre.
+  const starter = flow.starter
+  const ownOrb = starter !== undefined && sources.includes('alternator')
   const leftCount = sources.filter((id) => id !== 'solar').length
   const spotOf = (id: NodeId): Spot => {
     const s = SPOTS[id]!
-    return leftCount === 1 && (id === 'alternator' || id === 'shore')
-      ? { ...s, c: { ...s.c, y: SIDE_Y } }
-      : s
+    if (leftCount === 1 && (id === 'alternator' || id === 'shore')) {
+      return { ...s, c: { ...s.c, y: SIDE_Y } }
+    }
+    // shore drops and alternator rises a little, to give the starter orb more room.
+    if (ownOrb && id === 'shore') return { ...s, c: { ...s.c, y: s.c.y + 30 } }
+    if (ownOrb && id === 'alternator') return { ...s, c: { ...s.c, y: s.c.y - 20 } }
+    return s
   }
+  // tucked into the notch between Alternator and Shore (30 units clear of each), or
+  // left of a lone alternator. The canvas grows by the same on both sides, so the van stays centred.
+  const altC = spotOf('alternator').c
+  const shoreC = sources.includes('shore') && leftCount === 2 ? spotOf('shore').c : undefined
+  const STARTER_GAP = 20
+  const starterDy = 150
+  const starterC: Point = shoreC
+    ? {
+        x: altC.x - Math.sqrt((R + STARTER_R + STARTER_GAP) ** 2 - starterDy ** 2),
+        y: altC.y + starterDy,
+      }
+    : { x: altC.x - R - STARTER_GAP - STARTER_R, y: altC.y }
+  const extra = ownOrb ? Math.max(0, STARTER_R - starterC.x + 20) : 0
+  const vbX = -extra
+  const vbW = W + 2 * extra
+  const viewBox = viewBoxFor(vbX)
   return (
     <div
       data-testid="power-van-orbs"
@@ -286,8 +404,8 @@ export function VanOrbsLayout({
         flow.bmsAlert === undefined ? 'pb-16' : 'pb-24'
       }`}
     >
-      <div className="relative h-full max-w-full" style={{ aspectRatio: `${W} / ${VIEW_H}` }}>
-        <svg viewBox={VIEW_BOX} className="absolute inset-0 size-full overflow-visible">
+      <div className="relative h-full max-w-full" style={{ aspectRatio: `${vbW} / ${VIEW_H}` }}>
+        <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible">
           <g aria-hidden="true">
             {wired.map((id) => {
               const s = spotOf(id)
@@ -302,6 +420,15 @@ export function VanOrbsLayout({
               )
             })}
           </g>
+          {ownOrb && starter ? (
+            <StarterOrb
+              starter={starter}
+              compact={compact}
+              centre={starterC}
+              targets={[altC]}
+              onPress={sourceOpener(flow, 'alternator', onOpenInstance)}
+            />
+          ) : null}
           {all.map((id) => (
             <Orb
               key={id}
@@ -311,7 +438,8 @@ export function VanOrbsLayout({
               watts={wattsOf(id)}
               shown={flow.nodes[id].watts}
               peakW={flow.peakW}
-              note={id === 'alternator' ? flow.nodes.alternator.sub : undefined}
+              // With the starter's own orb drawn, the alternator's line would only repeat it.
+              note={id === 'alternator' && !ownOrb ? flow.nodes.alternator.sub : undefined}
               notReporting={flow.nodes[id].notReporting}
               compact={compact}
               onPress={sourceOpener(flow, id, onOpenInstance)}
@@ -321,12 +449,12 @@ export function VanOrbsLayout({
         <VanHub
           flow={flow}
           onPress={sourceOpener(flow, 'battery', onOpenInstance)}
-          left={`${(VAN_X / W) * 100}%`}
+          left={`${((VAN_X - vbX) / vbW) * 100}%`}
           top={`${((VAN_Y - VIEW_TOP) / VIEW_H) * 100}%`}
-          width={`${(VAN_W_UNITS / W) * 100}%`}
+          width={`${(VAN_W_UNITS / vbW) * 100}%`}
           compact={compact}
         />
-        <PortDomes ports={wired.map(spotOf)} viewBox={VIEW_BOX} />
+        <PortDomes ports={wired.map(spotOf)} viewBox={viewBox} />
       </div>
     </div>
   )

@@ -15,6 +15,7 @@ import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
 import { useMapTheme } from '@/hooks/useMapTheme'
 import { usePowerLayout } from '@/hooks/usePowerLayout'
+import { useShowStarter } from '@/hooks/useShowStarter'
 import { useStartLayout } from '@/hooks/useStartLayout'
 import { useStartPowerSources } from '@/hooks/useStartPowerSources'
 import { useStartTiles } from '@/hooks/useStartTiles'
@@ -120,6 +121,7 @@ const PREFERENCES = {
   startView: useStartView,
   startTiles: useStartTiles,
   powerLayout: usePowerLayout,
+  showStarter: useShowStarter,
   mapTheme: useMapTheme,
   hiddenTemperatures: useHiddenTemperatures,
 }

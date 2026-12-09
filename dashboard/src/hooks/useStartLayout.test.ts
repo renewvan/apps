@@ -18,7 +18,8 @@ describe('useStartLayout', () => {
   it('shows every widget, in the shipped order, on a fresh kiosk', () => {
     const { result } = renderHook(() => useStartLayout())
     expect(result.current[0]).toEqual(DEFAULT_START_LAYOUT)
-    expect(result.current[0]).toEqual(START_WIDGET_IDS)
+    // The starter battery is on offer, not shipped: the Power page already shows it.
+    expect(result.current[0]).toEqual(START_WIDGET_IDS.filter((id) => id !== 'starter'))
   })
 
   it('persists a removed and rearranged layout across remounts', () => {
@@ -56,12 +57,14 @@ describe('useStartLayout', () => {
       'map',
       'power-flow',
       'battery',
+      'starter',
       'heater',
       'solar',
       'fresh-water',
       'grey-water',
     ])
     expect(widgetSlots([])).toEqual(['divider', ...START_WIDGET_IDS])
+    expect(widgetSlots(DEFAULT_START_LAYOUT).slice(-2)).toEqual(['divider', 'starter'])
   })
 
   it('reorders the shown widgets by dropping one on another slot', () => {

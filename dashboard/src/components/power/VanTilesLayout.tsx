@@ -52,8 +52,12 @@ interface Anchor {
 }
 
 const TILE_W = 250
+/** Wider in a phone card, where the label is larger: "Shore power" stays on one line. */
+const COMPACT_TILE_W = 330
 const TILE_H = 120
 const COMPACT_TILE_H = 210
+/** The Alternator tile with the starter battery's line under its reading: room for the extra line. */
+const STARTER_TILE_H = 170
 /** The Solar tile is taller and wider than the rest: its week of harvest is a row under the value. */
 const SOLAR_TILE_W = 320
 const SOLAR_TILE_H = 210
@@ -66,6 +70,35 @@ const ANCHORS: Partial<Record<NodeId, Anchor>> = {
   alternator: { port: at(3.7, 26), end: { x: 30 + TILE_W, y: 150 }, side: 'l' },
   shore: { port: at(1.25, 55.3), end: { x: 30 + TILE_W, y: 470 }, side: 'l' },
   loads: { port: at(108.68, 34), end: { x: W - 30 - TILE_W, y: 150 }, side: 'r' },
+}
+
+/**
+ * The Alternator tile's starter line: the words muted, the voltage in the foreground like the
+ * tile's own reading, its unit in the accent. It stays on one line: in a phone card (`compact`) the
+ * text is large, so a longer line ("Charging starter · 14.21 V") steps down a size to fit the tile.
+ */
+function StarterLine({ sub, compact }: { sub: string; compact: boolean }) {
+  const match = /^(.*?)(\d+(?:\.\d+)?)( V)$/.exec(sub)
+  const size = !compact
+    ? 'text-xl'
+    : sub.length <= 16
+      ? 'text-3xl'
+      : sub.length <= 22
+        ? 'text-2xl'
+        : 'text-xl'
+  return (
+    <div className={`text-muted mt-3 whitespace-nowrap ${size}`}>
+      {match ? (
+        <>
+          {match[1]}
+          <span className="text-foreground">{match[2]}</span>
+          <span className="text-accent font-semibold">{match[3]}</span>
+        </>
+      ) : (
+        sub
+      )}
+    </div>
+  )
 }
 
 export function VanTilesLayout({
@@ -96,9 +129,14 @@ export function VanTilesLayout({
   // label large enough to read there. Wires end at a tile's centre line, so they do not move.
   const tileH = compact ? COMPACT_TILE_H : TILE_H
   const solarH = solarHistory ? SOLAR_TILE_H : tileH
+  const tileW = compact ? COMPACT_TILE_W : TILE_W
   const anchorOf = (id: NodeId): Anchor => {
     const a = ANCHORS[id]!
-    return id === 'solar' ? { ...a, end: { ...a.end, y: 20 + solarH } } : a
+    if (id === 'solar') return { ...a, end: { ...a.end, y: 20 + solarH } }
+    // A wire meets the tile's inner edge, which moves with its width.
+    if (a.side === 'l') return { ...a, end: { ...a.end, x: 30 + tileW } }
+    if (a.side === 'r') return { ...a, end: { ...a.end, x: W - 30 - tileW } }
+    return a
   }
   return (
     <div
@@ -133,8 +171,13 @@ export function VanTilesLayout({
             const watts = id === 'loads' ? out : (n.watts ?? 0)
             const active = watts > IDLE_W
             const isSolar = id === 'solar'
-            const w = isSolar ? SOLAR_TILE_W : TILE_W
-            const h = isSolar ? solarH : tileH
+            const w = isSolar ? SOLAR_TILE_W : tileW
+            // The wire ends at the tile's centre line, so a taller tile grows evenly up and down.
+            const h = isSolar
+              ? solarH
+              : id === 'alternator' && n.sub && !compact
+                ? STARTER_TILE_H
+                : tileH
             const x = a.side === 'r' ? W - 30 - w : a.side === 'l' ? 30 : a.end.x - w / 2
             const y = a.side === 't' ? 20 : a.end.y - h / 2
             return (
@@ -153,7 +196,7 @@ export function VanTilesLayout({
               >
                 <SourceTarget
                   onPress={sourceOpener(flow, id, onOpenInstance)}
-                  className="bg-surface flex size-full flex-col justify-center rounded-3xl border-2 px-5 text-left"
+                  className="bg-surface flex size-full flex-col justify-center rounded-3xl border-2 px-5 py-4 text-left"
                   style={{
                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                     boxShadow: active
@@ -180,9 +223,7 @@ export function VanTilesLayout({
                   )}
                   {/* The starter battery under the alternator (flowModel's `alternatorSub`). */}
                   {id === 'alternator' && n.sub ? (
-                    <div className={`text-muted mt-2 ${compact ? 'text-3xl' : 'text-base'}`}>
-                      {n.sub}
-                    </div>
+                    <StarterLine sub={n.sub} compact={compact} />
                   ) : null}
                   {isSolar && solarHistory ? (
                     <div className="mt-6 h-14 min-h-0">
