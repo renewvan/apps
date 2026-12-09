@@ -10,6 +10,7 @@ import {
   IDLE_W,
   shownSources,
   sourceOpener,
+  starterGauge,
   type NodeId,
   type NotReportingSource,
   type PowerSnapshot,
@@ -265,7 +266,7 @@ function StarterOrb({
   onPress?: () => void
 }) {
   const colour = starter.low ? 'var(--danger)' : 'var(--accent)'
-  const fill = Math.max(0, Math.min(1, (starter.voltage - 11) / 3.4))
+  const fill = starterGauge(starter.voltage)
   const { x, y } = centre
   const c = 2 * Math.PI * STARTER_R
   return (

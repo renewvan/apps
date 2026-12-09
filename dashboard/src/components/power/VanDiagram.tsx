@@ -100,7 +100,7 @@ export function VanHub({
         className="block w-full rounded-3xl text-left"
       >
         <VanArt flow={flow} className="w-full" />
-        <div className="mt-3 flex items-center justify-center gap-4">
+        <div className={`${compact ? 'mt-6' : 'mt-3'} flex items-center justify-center gap-4`}>
           <ChargeBar soc={flow.soc} className="w-full" />
           <span className={`text-foreground tabular-nums ${compact ? 'text-sm' : 'text-xl'}`}>
             {flow.soc === undefined ? '—' : `${Math.round(flow.soc)}%`}

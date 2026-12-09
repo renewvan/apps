@@ -18,6 +18,7 @@ export function PowerFlowCard({ powerLayout, onOpenInstance }: StartWidgetProps)
       title="Power flow"
       icon={<Waypoints className="size-4" />}
       right={source && <BatterySource name={source} />}
+      contentClassName="mt-3"
     >
       <PowerCard flow={flow} layout={powerLayout} onOpenInstance={onOpenInstance} />
     </PhoneCard>

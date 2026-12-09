@@ -2,7 +2,7 @@ import { CarBattery } from 'lucide-react'
 import { PhoneCard } from '@/components/PhoneCard'
 import { NoData } from '@/components/start/NoData'
 import { starterSourceNote, type StarterBattery } from '@renewvan/core/power'
-import { Value } from './PowerValue'
+import { CarBatteryGauge } from './CarBatteryGauge'
 
 /**
  * The van's starter battery: its voltage, and whether its Driver calls it low (the dashboard
@@ -11,7 +11,11 @@ import { Value } from './PowerValue'
  */
 export function StarterBatteryCard({ starter }: { starter: StarterBattery | undefined }) {
   return (
-    <PhoneCard title="Starter battery" icon={<CarBattery className="size-4" />}>
+    <PhoneCard
+      title="Starter battery"
+      icon={<CarBattery className="size-4" />}
+      contentClassName="mt-2.5"
+    >
       {starter ? (
         <div
           role="group"
@@ -19,13 +23,7 @@ export function StarterBatteryCard({ starter }: { starter: StarterBattery | unde
           data-testid="starter-battery-card"
           className="flex flex-col items-center gap-2"
         >
-          <div className={starter.low ? 'text-danger' : 'text-foreground'}>
-            <Value
-              sizeClass={['text-5xl', 'text-xl']}
-              value={starter.voltage.toFixed(1)}
-              unit="V"
-            />
-          </div>
+          <CarBatteryGauge starter={starter} />
           <span
             className={`rounded-2xl px-2.5 py-0.5 text-xs font-semibold ${
               starter.low ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success'

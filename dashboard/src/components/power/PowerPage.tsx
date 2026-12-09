@@ -66,6 +66,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
           title="Power"
           icon={<Zap className="size-4" />}
           right={cardSource && <BatterySource name={cardSource} />}
+          contentClassName="mt-3"
         >
           <PowerCard flow={flow} layout={layout} onOpenInstance={onOpenInstance} />
         </PhoneCard>
