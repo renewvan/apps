@@ -1,12 +1,29 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, lazyPlugins, loadEnv } from 'vite-plus'
 import { VitePWA } from 'vite-plugin-pwa'
+import { latestStable } from './scripts/releaseVersion.ts'
+
+// The release workflow stamps the version only into the throwaway commit its tag points at
+// (hub ADR 0015), never into main, so main's package.json keeps an old version and a dev server
+// would show it. Read the latest stable release tag instead. Undefined without one, or outside a
+// git checkout (the release image, built from the tag commit without .git): then no define is set
+// and src/version.ts falls back to package.json, which the release stamped.
+function latestStableTag(): string | undefined {
+  try {
+    const tags = execFileSync('git', ['tag', '--list', 'v*'], { cwd: __dirname, encoding: 'utf8' })
+    return latestStable(tags.split('\n'))
+  } catch {
+    return undefined
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
+  const version = mode === 'test' ? undefined : latestStableTag()
   // Unprefixed (non-VITE_) variables, for the dev proxy only: Vite does not load .env into process.env.
   const env = loadEnv(mode, __dirname, '')
   const viaCaddy = env.INFLUX_VIA_CADDY_URL?.replace(/\/+$/, '')
@@ -35,6 +52,9 @@ export default defineConfig(({ mode }) => {
   const basemapViaCaddy =
     viaCaddy && !existsSync(path.resolve(__dirname, 'public/maps/basemap.pmtiles'))
   return {
+    // Without a tag (and in tests, whose assertions must not depend on what each checkout has
+    // fetched) there is no define, and src/version.ts reads package.json.
+    ...(version ? { define: { __DASHBOARD_VERSION__: JSON.stringify(version) } } : {}),
     // Lint, format and staged-file checks live in the workspace root's vite.config.ts.
     plugins: lazyPlugins(() => [
       react(),
