@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { withoutStarter } from '@renewvan/core/power'
 import { liveVan } from '@renewvan/core/van'
 import { emptyRenewvanBusState, type Battery, type Charger, type RenewvanBusState } from '@/types'
 import { PowerFlow } from './PowerFlow'
@@ -81,5 +82,31 @@ describe('Energy flow with a Silent BlueSmart', () => {
   it('draws no Shore source on a van with no charger', async () => {
     await draw(flowWith({}), 'van-tiles')
     expect(screen.queryByLabelText(/^Shore power/)).toBeNull()
+  })
+})
+
+describe('the starter battery', () => {
+  const ORION = {
+    driver: 'vedirect',
+    name: 'Orion XS',
+    source: 'alternator',
+    voltage_v: 13,
+    power_w: 0,
+    input_voltage_v: 12.4,
+  } as Charger
+
+  it('is a line in the Alternator tile in Van tiles', async () => {
+    await draw(flowWith({ orion: ORION }), 'van-tiles')
+    expect(screen.getByText('Starter 12.40 V')).toBeTruthy()
+  })
+
+  it('is an orb of its own in Van orbs', async () => {
+    await draw(flowWith({ orion: ORION }), 'van-orbs')
+    expect(screen.getByLabelText('Starter battery: 12.4 V')).toBeTruthy()
+  })
+
+  it('is left out of the flow it is stripped from', async () => {
+    await draw(withoutStarter(flowWith({ orion: ORION })), 'van-tiles')
+    expect(screen.queryByText(/Starter/)).toBeNull()
   })
 })

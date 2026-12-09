@@ -1,6 +1,7 @@
 import { CarBattery, Sun, Zap } from 'lucide-react-native'
 import { Stack } from 'expo-router'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
+import { withoutStarter } from '@renewvan/core/power'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { ChargerCard } from '@/components/power/ChargerCard'
 import { EditableCards, useEditMode } from '@/components/editing/EditableCards'
@@ -8,6 +9,7 @@ import { usePageCards } from '@/components/editing/usePageCards'
 import { ENERGY_CARD_LABELS, energyCards, type EnergyCard } from '@/components/power/sections'
 import { PowerFlow } from '@/components/power/PowerFlow'
 import { SOLAR_HISTORY_DAYS, SolarCard } from '@/components/power/SolarCard'
+import { StarterBatteryCard } from '@/components/power/StarterBatteryCard'
 import { SourceLabel } from '@/components/power/SourceLabel'
 import { batterySourceName } from '@/components/power/sourceName'
 import { Screen } from '@/components/Screen'
@@ -27,9 +29,12 @@ import { useTheme } from '@/theme'
 export default function PowerTab() {
   const { colors } = useTheme()
   const van = useLiveVan()
-  const { powerLayout } = usePreferences()
+  const { powerLayout, showStarter } = usePreferences()
   const { capabilities, flow } = van
-  const available = energyCards(capabilities)
+  // The diagram without the starter battery when this phone hides it (Settings › Energy); the
+  // Starter battery card has its own say, in the card list.
+  const shownFlow = useMemo(() => (showStarter ? flow : withoutStarter(flow)), [showStarter, flow])
+  const available = energyCards(capabilities, flow.starter !== undefined)
   const loading = [capabilities.battery, capabilities.solar, capabilities.charger].some(
     (capability) => capability.state === 'loading',
   )
@@ -62,7 +67,7 @@ export default function PowerTab() {
         right={<SourceLabel name={batterySourceName(van)} />}
       >
         {flow.nodes.battery.present ? (
-          <PowerFlow flow={flow} layout={powerLayout} />
+          <PowerFlow flow={shownFlow} layout={powerLayout} />
         ) : (
           <NoData icon={<Zap size={16} color={colors.muted} />} label="Power" />
         )}
@@ -81,6 +86,7 @@ export default function PowerTab() {
         )}
       </TitledCard>
     ),
+    starter: () => <StarterBatteryCard starter={flow.starter} />,
     solar: () => (
       <TitledCard icon={<Sun size={16} color={colors.muted} />} title="Solar production">
         {solarRecord ? (

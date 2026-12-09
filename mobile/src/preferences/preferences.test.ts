@@ -27,6 +27,7 @@ describe('parsePreferences', () => {
       },
       devicesSort: 'entity',
       powerLayout: 'van-orbs',
+      showStarter: false,
       alertsEnabled: false,
       van: {
         name: 'Olga',
@@ -150,6 +151,17 @@ describe('powerLayout', () => {
   })
 })
 
+describe('showStarter', () => {
+  it('is on unless it was switched off', () => {
+    const shown = (showStarter: unknown) =>
+      parsePreferences(JSON.stringify({ showStarter })).showStarter
+    expect(shown(false)).toBe(false)
+    expect(shown(true)).toBe(true)
+    expect(shown('no')).toBe(true)
+    expect(parsePreferences(null).showStarter).toBe(true)
+  })
+})
+
 describe('alertsEnabled', () => {
   it('is on unless it was switched off', () => {
     const enabled = (alertsEnabled: unknown) =>
@@ -169,7 +181,7 @@ describe('layoutAfterDrop', () => {
   })
 
   it('shows a hidden widget dropped above the divider, at that place', () => {
-    expect(layoutAfterDrop(layout, 7, 1)).toEqual(['solar', 'heater', 'map', 'tilt'])
+    expect(layoutAfterDrop(layout, 8, 1)).toEqual(['solar', 'heater', 'map', 'tilt'])
   })
 
   it('hides a shown widget dropped below the divider', () => {

@@ -170,7 +170,7 @@ const POWER_LAYOUT_OPTIONS = POWER_LAYOUTS.map((key) => ({ key, label: POWER_LAY
  * Home's Power flow widget.
  */
 export function PowerPageView() {
-  const { powerLayout, update } = usePreferences()
+  const { powerLayout, showStarter, update } = usePreferences()
   return (
     <>
       <EnergyCardsGroup />
@@ -187,6 +187,18 @@ export function PowerPageView() {
           />
         </Box>
         <Note>{POWER_LAYOUT_HINTS[powerLayout]}</Note>
+        <Box>
+          <SwitchRow
+            label="Starter battery"
+            description="Show it in the power diagram"
+            value={showStarter}
+            onChange={(next) => update({ showStarter: next })}
+          />
+        </Box>
+        <Note>
+          Van orbs draw it as an orb by the alternator; Van tiles add a line to the Alternator tile.
+          The Starter battery card is chosen with the cards above.
+        </Note>
       </Group>
     </>
   )

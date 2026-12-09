@@ -17,7 +17,16 @@ export interface CarouselSlide {
  * not jump as the user swipes. A control inside a slide that follows the finger (the heater dial)
  * locks the pager along with the page, through the same scroll lock.
  */
-export function Carousel({ slides, label }: { slides: CarouselSlide[]; label: string }) {
+export function Carousel({
+  slides,
+  label,
+  centered = false,
+}: {
+  slides: CarouselSlide[]
+  label: string
+  /** Centre each slide's content vertically in the slide's height (the tallest slide's). */
+  centered?: boolean
+}) {
   const { colors } = useTheme()
   const page = useScrollLock()
   const pager = useRef<ScrollView>(null)
@@ -56,7 +65,7 @@ export function Carousel({ slides, label }: { slides: CarouselSlide[]; label: st
                 accessibilityLabel={`${slide.label}, ${i + 1} of ${slides.length}`}
                 accessibilityElementsHidden={i !== active}
                 importantForAccessibility={i === active ? 'auto' : 'no-hide-descendants'}
-                style={{ width }}
+                style={[{ width }, centered && styles.centered]}
               >
                 {slide.content}
               </View>
@@ -90,6 +99,7 @@ export function Carousel({ slides, label }: { slides: CarouselSlide[]; label: st
 }
 
 const styles = StyleSheet.create({
+  centered: { justifyContent: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center' },
   dotHit: { width: 20, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
