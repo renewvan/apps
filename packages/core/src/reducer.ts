@@ -1,3 +1,4 @@
+import { readVanDetails, type VanDetails } from './vanDetails'
 import {
   AUTO_SLEEP_TIMEOUT_CHOICES,
   emptyRenewvanBusState,
@@ -25,6 +26,7 @@ import {
   TOPIC_STARTER_BATTERY,
   TOPIC_WINTER_MODE,
   TOPIC_RELAY_GROUP_LIST,
+  TOPIC_VAN_DETAILS,
   TOPIC_RELAY_GROUPS,
   TOPIC_RELAY_ORDER,
   TOPIC_TAILSCALE,
@@ -47,6 +49,7 @@ export const emptyBusData: BusData = {
   starterBattery: null,
   relayGroups: {},
   relayGroupList: null,
+  vanDetails: null,
   relayOrder: [],
   winterMode: null,
 }
@@ -210,6 +213,16 @@ function parseHubStatus(payload: string): HubStatus | null {
     status.dashboardVersion = o.dashboard_version
   }
   return status
+}
+
+/**
+ * The hub plugin's shared van details (hub `hub-van-details.schema.json`): an object of the
+ * filled-in details. A detail of the wrong shape reads as empty on its own (`readVanDetails`);
+ * anything but an object (a cleared topic included) is not known.
+ */
+function parseVanDetails(payload: string): VanDetails | null {
+  const o = parseValue(payload)
+  return isRecord(o) && !Array.isArray(o) ? readVanDetails(o) : null
 }
 
 /**
@@ -478,6 +491,9 @@ export function reduceBusMessage(
     case TOPIC_RELAY_GROUP_LIST:
       // Not an array reads as no list (null), not as an empty one.
       return withField(prev, 'relayGroupList', parseStringList(payload))
+    case TOPIC_VAN_DETAILS:
+      // An object reads detail by detail (`readVanDetails`); anything else is not known (null).
+      return withField(prev, 'vanDetails', parseVanDetails(payload))
     case TOPIC_RELAY_ORDER:
       return withField(prev, 'relayOrder', parseStringList(payload) ?? [])
     case TOPIC_WINTER_MODE:

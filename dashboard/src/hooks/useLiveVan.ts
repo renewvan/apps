@@ -33,12 +33,13 @@ export function useLiveVanOf(
     | 'relayGroups'
     | 'relayGroupList'
     | 'relayOrder'
+    | 'vanDetails'
     | 'demoMode'
     | 'winterMode'
   >,
 ): LiveVan {
   const { state, status, primaryBattery, relayGroups, relayGroupList, relayOrder, demoMode } = bus
-  const { winterMode, starterBattery } = bus
+  const { winterMode, starterBattery, vanDetails } = bus
   const inputs = [
     state,
     status,
@@ -47,6 +48,7 @@ export function useLiveVanOf(
     relayGroups,
     relayGroupList,
     relayOrder,
+    vanDetails,
     demoMode,
     winterMode,
   ]
@@ -61,6 +63,7 @@ export function useLiveVanOf(
         relayGroups,
         relayGroupList,
         relayOrder,
+        vanDetails,
         demoMode,
         winterMode,
       },

@@ -14,6 +14,7 @@ const nameOf = (batteries: Record<string, Partial<Battery>>) =>
       relayGroups: {},
       relayGroupList: null,
       relayOrder: [],
+      vanDetails: null,
       winterMode: null,
       demoMode: false,
     }),

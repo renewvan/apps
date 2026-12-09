@@ -65,6 +65,7 @@ function van(relays: RenewvanBusState['relays'], claims: Record<string, string>)
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     demoMode: false,
     winterMode: false,
     entityIcons: {},
