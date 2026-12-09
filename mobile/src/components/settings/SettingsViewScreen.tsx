@@ -20,6 +20,7 @@ import {
 } from './devices'
 import {
   AboutView,
+  AppearanceView,
   AlertsView,
   ConnectionView,
   FirmwareView,
@@ -58,6 +59,7 @@ const TITLES: Record<SettingsView, string> = {
   firmware: 'Firmware',
   about: 'About',
   kiosk: 'Dashboard',
+  appearance: 'Appearance',
   alerts: 'Alerts',
   widgets: 'Home',
   'power-page': 'Energy',
@@ -160,6 +162,8 @@ function content(view: SettingsView, id: string): ReactNode {
       return <AboutView />
     case 'kiosk':
       return <KioskView />
+    case 'appearance':
+      return <AppearanceView />
     case 'alerts':
       return <AlertsView />
     case 'widgets':

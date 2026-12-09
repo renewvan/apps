@@ -23,6 +23,7 @@ export const SETTINGS_VIEWS = [
   'firmware',
   'about',
   'kiosk',
+  'appearance',
   'alerts',
   'widgets',
   'power-page',

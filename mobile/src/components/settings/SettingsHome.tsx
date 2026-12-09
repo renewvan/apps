@@ -10,6 +10,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Smartphone,
+  SunMoon,
   Thermometer,
   Wifi,
   Workflow,
@@ -32,7 +33,7 @@ import { shownWidgets } from '@/preferences/preferences'
 import { useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 import { isCompleteGps } from '@/types'
-import { ThemeRow } from './general'
+import { THEME_OPTIONS } from './general'
 import { Group, NavRow, SettingsScreen } from './kit'
 import { openSettings } from './routes'
 import { useSettingsData } from './useSettingsData'
@@ -48,7 +49,7 @@ export function SettingsHome() {
   const { connection } = useSession()
   const { status, settled } = useRenewvanBus()
   const { openCount } = useAlerts()
-  const { alertsEnabled, homeLayout, van } = usePreferences()
+  const { alertsEnabled, homeLayout, theme, van } = usePreferences()
   const { status: locationStatus } = usePosition()
   const icon = { size: 22, color: colors.muted }
   return (
@@ -140,7 +141,12 @@ export function SettingsHome() {
         />
       </Group>
       <Group title="This phone">
-        <ThemeRow />
+        <NavRow
+          icon={<SunMoon {...icon} />}
+          label="Appearance"
+          description={`Theme: ${THEME_OPTIONS.find((option) => option.key === theme)?.label}`}
+          onPress={() => openSettings('appearance')}
+        />
         <NavRow
           icon={<MapPin {...icon} />}
           label="Location"

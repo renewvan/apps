@@ -134,27 +134,29 @@ export function AlertsView() {
   )
 }
 
-const THEME_OPTIONS: readonly { key: ThemeChoice; label: string }[] = [
+export const THEME_OPTIONS: readonly { key: ThemeChoice; label: string }[] = [
   { key: 'system', label: 'System' },
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
 ]
 
 /**
- * This app's theme, in Settings › This phone. The phone's own choice: the kiosk keeps its own
- * theme in its browser, and no topic carries one between them.
+ * Settings › This phone › Appearance: this app's theme. The phone's own choice: the kiosk keeps its
+ * own theme in its browser, and no topic carries one between them.
  */
-export function ThemeRow() {
+export function AppearanceView() {
   const { theme, update } = usePreferences()
   return (
-    <Box padded>
-      <ChoiceRow
-        label="Theme"
-        options={THEME_OPTIONS}
-        value={theme}
-        onChange={(next) => update({ theme: next })}
-      />
-    </Box>
+    <Group title="Theme" note="This phone's own. The dashboard on the van keeps its own theme.">
+      <Box padded>
+        <ChoiceRow
+          label="Theme"
+          options={THEME_OPTIONS}
+          value={theme}
+          onChange={(next) => update({ theme: next })}
+        />
+      </Box>
+    </Group>
   )
 }
 
