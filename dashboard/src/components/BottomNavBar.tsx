@@ -49,7 +49,10 @@ export interface BottomNavBarProps {
    * auto-hiding overlay.
    */
   isMobile?: boolean
-  /** Kiosk only: slid away. The caller drives it from `useAutoHide` (see `useShellLayout`). */
+  /**
+   * Kiosk: slid away, driven by the caller from `useAutoHide` (see `useShellLayout`). Phone: not
+   * shown at all, under a page pushed over the tabs (Settings, Alerts, Map), as in the mobile app.
+   */
   hidden?: boolean
 }
 
@@ -67,14 +70,17 @@ export interface BottomNavBarProps {
  * bar slides away.
  *
  * Phone: a static bar on the surface background; `order-last` moves it visually below the panels
- * inside a flex-column parent.
+ * inside a flex-column parent. Hidden with CSS, not unmounted, so the `Tabs` root keeps its list.
  */
 export function BottomNavBar({ items, isMobile = false, hidden = false }: BottomNavBarProps) {
   if (isMobile) {
     return (
       <nav
         aria-label="Primary"
-        className="border-border bg-surface order-last flex shrink-0 border-t pb-[env(safe-area-inset-bottom)]"
+        className={cn(
+          'border-border bg-surface order-last flex shrink-0 border-t pb-[env(safe-area-inset-bottom)]',
+          hidden && 'hidden',
+        )}
       >
         <NavBarList items={items} />
       </nav>

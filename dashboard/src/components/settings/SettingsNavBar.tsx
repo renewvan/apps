@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Button } from '@heroui/react'
-import { ChevronLeft } from 'lucide-react'
+import { BackButton } from '@/components/BackButton'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 
@@ -55,14 +54,7 @@ export function SettingsNavBar({ title, parentTitle, onBack, action }: SettingsN
         isMobile && 'bg-surface border-border border-b',
       )}
     >
-      <Button
-        variant="ghost"
-        className="min-h-11 max-w-full gap-0.5 justify-self-start pr-3 pl-1"
-        onPress={onBack}
-      >
-        <ChevronLeft aria-hidden="true" className="size-6 shrink-0" />
-        <span className="truncate text-base">{parentTitle}</span>
-      </Button>
+      <BackButton label={parentTitle} onPress={onBack} />
       <h1 className="truncate px-2 text-lg font-semibold">{title}</h1>
       {action !== undefined && <div className="justify-self-end">{action}</div>}
     </nav>

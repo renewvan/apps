@@ -44,8 +44,8 @@ function layOutRows() {
 }
 
 describe('Settings › Relays page', () => {
-  it('is opened from Display & Appearance › Pages', async () => {
-    const { user } = renderSettings({}, { url: '/?page=settings&view=display' })
+  it('is opened from General › Preferences', async () => {
+    const { user } = renderSettings({}, { url: '/?page=settings&view=general' })
 
     await user.click(screen.getByRole('button', { name: /^Relays page/ }))
 

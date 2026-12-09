@@ -7,9 +7,11 @@ import { renderSettings } from '@/test/renderSettings'
 import { storedPreference } from '@/test/preferences'
 import { useStartLayout } from '@/hooks/useStartLayout'
 
+/** The kiosk's way to Widgets: General › Start page, in the Grid view, which lays the widgets out. */
 async function openWidgets(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Display/ }))
+  await user.click(screen.getByRole('button', { name: /^Start page/ }))
+  await user.click(screen.getByRole('radio', { name: 'Grid' }))
   await user.click(screen.getByRole('button', { name: /^Widgets/ }))
 }
 
@@ -20,13 +22,24 @@ const rowOrder = () =>
 
 const rowOf = (id: string) => document.querySelector<HTMLElement>(`li[data-widget-row="${id}"]`)!
 
-describe('Settings › General › Display & Appearance › Widgets', () => {
-  it('is reached from Display & Appearance and sits under it in the breadcrumb', async () => {
+describe('Settings › General › Preferences › Start page › Widgets', () => {
+  it('is reached from the Start page and sits under it in the breadcrumb', async () => {
     const { user } = renderSettings()
     await openWidgets(user)
 
-    expect(screen.getByRole('button', { name: 'Display & Appearance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start page' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Widgets' })).toBeInTheDocument()
+  })
+
+  it("is a phone's Home row in General, as the mobile app's, titled Home", async () => {
+    const { user } = renderSettings({ startLayout: ['tilt', 'weather'] }, { width: 390 })
+    await user.click(screen.getByRole('button', { name: /^General/ }))
+
+    await user.click(screen.getByRole('button', { name: /^Home2 widgets shown/ }))
+
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
+    expect(rowOrder().slice(0, 3)).toEqual(['tilt', 'weather', 'divider'])
   })
 
   it('lists the shown widgets in order with their position, a divider, then the hidden ones', async () => {
@@ -80,7 +93,7 @@ describe('Settings › General › Display & Appearance › Widgets', () => {
   })
 })
 
-describe('Settings › General › Display & Appearance › Widgets › switches', () => {
+describe('Settings › General › Preferences › Start page › Widgets › switches', () => {
   it('has a switch per widget, on for the shown ones', async () => {
     const { user } = renderSettings({ startLayout: ['weather', 'tilt'] })
     await openWidgets(user)
@@ -127,7 +140,7 @@ describe('Settings › General › Display & Appearance › Widgets › switches
   })
 })
 
-describe('Settings › General › Display & Appearance › Widgets › reordering', () => {
+describe('Settings › General › Preferences › Start page › Widgets › reordering', () => {
   /** jsdom has no layout: give each slot a 64px box on a 72px pitch. */
   function layOutRows() {
     document.querySelectorAll<HTMLElement>('li[data-widget-row]').forEach((li, i) => {

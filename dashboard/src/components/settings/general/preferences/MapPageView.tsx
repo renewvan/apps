@@ -16,7 +16,7 @@ interface MapPageViewProps {
 }
 
 /**
- * Settings › General › Display & Appearance › Map page: which look the Map page draws. It only
+ * Settings › General › Map page: which look the Map page draws. It only
  * changes the map's colours; the van, the readout and the zoom buttons are the same either way.
  */
 export function MapPageView({ theme, onChange }: MapPageViewProps) {

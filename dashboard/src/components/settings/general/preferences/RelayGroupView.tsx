@@ -80,7 +80,7 @@ interface RelayGroupViewProps {
 }
 
 /**
- * Settings › General › Display & Appearance › Relays page › a group: the relays in it, in the order
+ * Settings › General › Relays page › a group: the relays in it, in the order
  * the Relays page shows them (drag the grip to change it), and for a group the owner made its name
  * and a Remove button. Unassigned is every relay with no group, so it has an order but no name to
  * change and cannot be removed. The hub leaves the assignments

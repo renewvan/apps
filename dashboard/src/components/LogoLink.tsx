@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 /**
  * The Renewvan lockup as a link to the Start page. A real link, so long-press and middle-click
  * behave, but a plain tap is a one-entry SPA transition (`onNavigate`), the same as the Start nav
- * tab. 44px tall: the touch-target minimum. Shared by the app header and the phone drawer.
+ * tab. 44px tall: the touch-target minimum. Shared by the kiosk and phone headers.
  */
 export function LogoLink({
   src,

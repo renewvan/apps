@@ -28,7 +28,7 @@ interface PowerPageViewProps {
 }
 
 /**
- * Settings › General › Display & Appearance › Power page: how the Power page draws the van's
+ * Settings › General › Power page: how the Power page draws the van's
  * power. The choice only changes the picture; both layouts show the same numbers.
  */
 export function PowerPageView({

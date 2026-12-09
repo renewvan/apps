@@ -395,7 +395,7 @@ function GridSettings({ layout, tiles, onTilesChange, onOpen }: GridSettingsProp
 }
 
 /**
- * Settings › General › Display & Appearance › Start page: which Start view the kiosk shows, then
+ * Settings › General › Start page: which Start view the kiosk shows, then
  * that view's own settings. Cockpit: where the half-moon readings come from and how many watts fill
  * each band (the left-bottom reading is not chosen: it follows the alternator or the shore
  * charger, whichever the bus reports, so only its band is set). Grid: the widgets' order and

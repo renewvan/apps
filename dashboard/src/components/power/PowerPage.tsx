@@ -21,7 +21,7 @@ import { VanTilesLayout } from './VanTilesLayout'
 const SOLAR_HISTORY_DAYS = 14
 
 interface PowerPageProps {
-  /** Tiles, Orbs, or either around the van: Settings › General › Display & Appearance › Power page. */
+  /** Tiles, Orbs, or either around the van: Settings › General › Power page. */
   layout: PowerLayout
   /** Opens a source's device in Settings, by its `instanceKey`; absent, the sources are readouts. */
   onOpenInstance?: (key: string) => void

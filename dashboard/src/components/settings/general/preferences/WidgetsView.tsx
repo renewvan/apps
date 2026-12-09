@@ -59,7 +59,7 @@ function ShownSwitch({ label, shown, onChange }: ShownSwitchProps) {
 const SLOT = 'h-16 [&>*]:h-full'
 
 /**
- * Settings › General › Display & Appearance › Widgets: the Start page's widgets as one list: the
+ * Settings › General › Start page › Widgets: the Start page's widgets as one list: the
  * shown ones in the order the page draws them, a divider, then the hidden ones. Drag a row's grip
  * (or press the arrow keys on it) to reorder; dropping a widget above the divider shows it, below
  * hides it, and the switch does the same without dragging. Reset puts back the shipped page.

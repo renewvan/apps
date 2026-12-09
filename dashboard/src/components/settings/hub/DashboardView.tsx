@@ -1,18 +1,9 @@
 import { Label, Slider, Switch, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import type { AutoSleepTimeoutMinutes } from '@/hooks/useRenewvanBus'
-import type { ThemeChoice } from '@/hooks/useTheme'
-import { ownGroups } from '@renewvan/core/relays'
-import { Card, ChoiceRow } from '../../shared/ChoiceRow'
-import { Group } from '../../shared/Group'
-import { GroupRow } from '../../shared/GroupRow'
-import { useLiveVan } from '@/hooks/useLiveVan'
+import { Card } from '../shared/ChoiceRow'
+import { Group } from '../shared/Group'
 import { useRawBus } from '@/hooks/useRawBus'
 import { useCommands } from '@/hooks/useCommands'
-import { useTheme } from '@/hooks/useTheme'
-import { MAP_THEME_LABELS, useMapTheme } from '@/hooks/useMapTheme'
-import { START_VIEW_LABELS, useStartView } from '@/hooks/useStartView'
-import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
-import type { SettingsSubView } from '../../views'
 
 const TIMEOUT_CHOICES: AutoSleepTimeoutMinutes[] = [1, 5, 15, 30]
 
@@ -134,23 +125,11 @@ function SleepAfterRow() {
   )
 }
 
-const THEME_CHOICES: { value: ThemeChoice; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
-
-/** System (the device's colour scheme), Light or Dark, applied at once. */
-function ThemeRow() {
-  const [theme, setTheme] = useTheme()
-  return <ChoiceRow label="Theme" choices={THEME_CHOICES} value={theme} onChange={setTheme} />
-}
-
 /** Dev only: the kiosk navbar's pin, which resets on reload, set from here or `?flag.nav-pinned=1`. */
 function PinNavbarRow({
   navPinned,
   onNavPinnedChange,
-}: Pick<DisplayViewProps, 'navPinned' | 'onNavPinnedChange'>) {
+}: Pick<DashboardViewProps, 'navPinned' | 'onNavPinnedChange'>) {
   if (navPinned === undefined || !onNavPinnedChange) return null
 
   return (
@@ -172,84 +151,69 @@ function PinNavbarRow({
   )
 }
 
-interface DisplayViewProps {
-  onOpen: (view: SettingsSubView) => void
+interface DashboardViewProps {
   /** Dev only: whether the kiosk navbar is pinned open. Absent on a phone and in a built kiosk. */
   navPinned?: boolean
   onNavPinnedChange?: (pinned: boolean) => void
 }
 
+/** Whole-row switch: the kiosk's screen awake (on) or asleep (off), as the header's sleep button. */
+function ScreenOnRow() {
+  const { power } = useRawBus().kiosk
+  const { setKioskDisplayPower } = useCommands()
+
+  return (
+    <Switch
+      className="w-full"
+      isSelected={power === 'on'}
+      isDisabled={power === null}
+      onChange={setKioskDisplayPower}
+    >
+      <Switch.Content className="w-full justify-between gap-3 px-3.5 py-3">
+        <Label className="flex flex-col items-start gap-0.5 text-sm font-medium">
+          Screen on
+          <span className="text-muted text-xs font-normal">
+            {power === null ? 'Not reported' : power === 'on' ? 'Awake' : 'Asleep'}
+          </span>
+        </Label>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+      </Switch.Content>
+    </Switch>
+  )
+}
+
 /**
- * Settings › General › Display & Appearance, in two groups. Appearance (what the app shows and how
- * it is laid out): Widgets, then a Pages group (Start, Power, Temperature, Relays and Map page) and,
- * in a dev build on the kiosk, a Navigation group with the navbar's pin. Display (the screen: theme,
- * brightness, auto-sleep and its timeout).
+ * Settings › Hub › Dashboard (`?view=kiosk`): the kiosk's screen, as the mobile app's Dashboard
+ * screen. Screen (awake or asleep, brightness), Auto-sleep (and its timeout) and, in a dev build on
+ * the kiosk, Navigation (the navbar's pin). These are the kiosk host plugin's topics, so the mobile
+ * app shows the same values; one the kiosk has not reported stays disabled.
  */
-export function DisplayView({ onOpen, navPinned, onNavPinnedChange }: DisplayViewProps) {
-  const { kiosk } = useRawBus()
-  const { autoSleepEnabled } = kiosk
-  const [mapTheme] = useMapTheme()
-  const [startView] = useStartView()
-  const [hiddenTemperatures] = useHiddenTemperatures()
-  const { relayGroups, instances } = useLiveVan()
-  const relayGroupCount = ownGroups(relayGroups.list).length
-  // The sensors the Temperature page lists, a heater's external probe included.
-  const temperatureIds = instances.temperature.map(({ id }) => id)
-  const shownTemperatures = temperatureIds.filter((id) => !hiddenTemperatures.includes(id)).length
+export function DashboardView({ navPinned, onNavPinnedChange }: DashboardViewProps) {
+  const { autoSleepEnabled } = useRawBus().kiosk
 
   return (
     <div className="flex flex-col gap-4">
-      <Group title="Appearance">
-        <GroupRow
-          label="Widgets"
-          description="Choose and arrange the Start page widgets"
-          onOpen={() => onOpen('widgets')}
-        />
-        <Group title="Pages" nested>
-          <GroupRow
-            label="Start page"
-            description={`Start view: ${START_VIEW_LABELS[startView]}`}
-            onOpen={() => onOpen('start-page')}
-          />
-          <GroupRow
-            label="Power page"
-            description="Van tiles or van orbs"
-            onOpen={() => onOpen('power-page')}
-          />
-          <GroupRow
-            label="Temperature page"
-            description={`${shownTemperatures} of ${temperatureIds.length} sensors shown`}
-            onOpen={() => onOpen('temperature-page')}
-          />
-          <GroupRow
-            label="Relays page"
-            description={`${relayGroupCount} ${relayGroupCount === 1 ? 'group' : 'groups'}`}
-            onOpen={() => onOpen('relays-page')}
-          />
-          <GroupRow
-            label="Map page"
-            description={`Map theme: ${MAP_THEME_LABELS[mapTheme]}`}
-            onOpen={() => onOpen('map-page')}
-          />
-        </Group>
-        {navPinned !== undefined && onNavPinnedChange && (
-          <Group title="Navigation" nested>
-            <PinNavbarRow navPinned={navPinned} onNavPinnedChange={onNavPinnedChange} />
-          </Group>
-        )}
-      </Group>
-      <Group title="Display">
+      <Group title="Screen">
         <Card>
-          <ThemeRow />
+          <ScreenOnRow />
         </Card>
         <Card>
           <BrightnessRow />
         </Card>
+      </Group>
+      <Group title="Auto-sleep">
         <Card>
           <AutoSleepRow />
           {autoSleepEnabled === true && <SleepAfterRow />}
         </Card>
       </Group>
+      {navPinned !== undefined && onNavPinnedChange && (
+        <Group title="Navigation">
+          <PinNavbarRow navPinned={navPinned} onNavPinnedChange={onNavPinnedChange} />
+        </Group>
+      )}
     </div>
   )
 }

@@ -19,7 +19,7 @@ import { useCommands } from '@/hooks/useCommands'
 const relayCount = (n: number) => (n === 1 ? '1 relay' : `${n} relays`)
 
 /**
- * Settings › General › Display & Appearance › Relays page: the groups the Relays page sorts its
+ * Settings › General › Relays page: the groups the Relays page sorts its
  * channels into, in the order it shows them. Drag a group's grip (or press the arrow keys on it) to
  * move it, Unassigned included: it is the relays with no group, so it sits wherever you put it.
  * A group opens its own page (name, icon, the order of its relays, Remove); which channel is in

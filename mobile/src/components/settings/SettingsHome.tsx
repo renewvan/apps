@@ -1,21 +1,13 @@
 import {
   Bell,
   Car,
-  Gauge,
-  House,
   Map as MapIcon,
-  MapPin,
   Monitor,
   Repeat2,
   Settings2,
-  SlidersHorizontal,
-  Smartphone,
-  Thermometer,
   Wifi,
   Workflow,
-  Zap,
 } from 'lucide-react-native'
-import { Linking } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import {
@@ -25,36 +17,27 @@ import {
   routerName,
 } from '@renewvan/core/drivers'
 import { gpsSummary } from '@renewvan/core/sensors'
-import { locationPermissionLabel } from '@/location/position'
-import { usePosition } from '@/location/usePosition'
 import { usePreferences } from '@/preferences/PreferencesProvider'
-import { shownWidgets } from '@/preferences/preferences'
-import { useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 import { isCompleteGps } from '@/types'
-import { DetailList, DetailRow, Group, NavRow, SettingsScreen } from './kit'
+import { Group, NavRow, SettingsScreen } from './kit'
 import { openSettings } from './routes'
 import { useSettingsData } from './useSettingsData'
 
 /**
- * Settings: the account placeholder, device configuration, the sections' own choices, then the hub,
- * advanced screens and this phone.
+ * Settings: device configuration and General (each tab's preferences, this phone, firmware and
+ * the van-wide Demo mode) at the root, then the hub and advanced screens, then My Van (the van's
+ * details) at the bottom.
  */
 export function SettingsHome() {
   const { colors } = useTheme()
   const { drivers, state } = useSettingsData()
-  const { connection } = useSession()
-  const { status, settled } = useRenewvanBus()
+  const { settled } = useRenewvanBus()
   const { openCount } = useAlerts()
-  const { alertsEnabled, homeLayout, van } = usePreferences()
-  const { status: locationStatus } = usePosition()
+  const { alertsEnabled, van } = usePreferences()
   const icon = { size: 22, color: colors.muted }
   return (
     <SettingsScreen title="Settings">
-      <DetailList heading="My account">
-        <DetailRow label="Van" value={connection?.target.display ?? null} />
-        <DetailRow label="Name" value={van.name || null} />
-      </DetailList>
       <NavRow
         icon={<Workflow {...icon} />}
         label="Devices"
@@ -62,45 +45,13 @@ export function SettingsHome() {
         attention={settled && unsupportedDrivers(state).length > 0}
         onPress={() => openSettings('devices')}
       />
-      <Group title="Sections">
-        <NavRow
-          icon={<House {...icon} />}
-          label="Home"
-          description={`${shownWidgets(homeLayout).length} widgets shown`}
-          onPress={() => openSettings('widgets')}
-        />
-        <NavRow
-          icon={<Zap {...icon} />}
-          label="Energy"
-          description="Cards, power layout"
-          onPress={() => openSettings('power-page')}
-        />
-        <NavRow
-          icon={<SlidersHorizontal {...icon} />}
-          label="Controls"
-          description="Panel order, relay groups"
-          onPress={() => openSettings('relays-page')}
-        />
-        <NavRow
-          icon={<Gauge {...icon} />}
-          label="Levels"
-          description="Tanks and temperature sensors"
-          onPress={() => openSettings('levels-page')}
-        />
-        <NavRow
-          icon={<Thermometer {...icon} />}
-          label="Climate"
-          description="Heaters"
-          onPress={() => openSettings('climate-page')}
-        />
-      </Group>
+      <NavRow
+        icon={<Settings2 {...icon} />}
+        label="General"
+        description="Preferences, this phone, firmware, demo mode"
+        onPress={() => openSettings('general')}
+      />
       <Group title="Hub">
-        <NavRow
-          icon={<Settings2 {...icon} />}
-          label="General"
-          description="Theme, firmware, demo mode"
-          onPress={() => openSettings('general')}
-        />
         <NavRow
           icon={<Monitor {...icon} />}
           label="Dashboard"
@@ -129,12 +80,6 @@ export function SettingsHome() {
       </Group>
       <Group title="Advanced">
         <NavRow
-          icon={<Car {...icon} />}
-          label="Van"
-          description="Vehicle information"
-          onPress={() => openSettings('van')}
-        />
-        <NavRow
           icon={<MapIcon {...icon} />}
           label="Map"
           description={gpsSummary(Object.values(state.gps).find(isCompleteGps))}
@@ -147,19 +92,12 @@ export function SettingsHome() {
           onPress={() => openSettings('automation')}
         />
       </Group>
-      <Group title="This phone">
+      <Group title="My Van">
         <NavRow
-          icon={<MapPin {...icon} />}
-          label="Location"
-          description={locationPermissionLabel(locationStatus)}
-          onPress={() => void Linking.openSettings()}
-        />
-        <NavRow
-          icon={<Smartphone {...icon} />}
-          label="Connection"
-          description={connection?.target.display ?? 'Not connected'}
-          attention={status === 'disconnected'}
-          onPress={() => openSettings('connection')}
+          icon={<Car {...icon} />}
+          label="Van"
+          description={van.name || 'Vehicle information'}
+          onPress={() => openSettings('van')}
         />
       </Group>
     </SettingsScreen>

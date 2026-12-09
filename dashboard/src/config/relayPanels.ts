@@ -5,7 +5,7 @@ import { resolvedRelayGroups, UNASSIGNED_GROUP, sortByRelayOrder } from '@renewv
  * Dashboard-local presentation config for the Relays page, keyed by channel id. Which groups exist
  * and which channel is in which are NOT here: they are shared settings on the bus
  * (`renewvan/hub/relay-group-list` and `renewvan/hub/relay-groups`, hub ADR 0028), edited in
- * Settings › General › Display & Appearance › Relays page and Settings › Devices › Relays. What is
+ * Settings › General › Relays page and Settings › Devices › Relays. What is
  * left here is the part nothing on the bus carries yet. It ships EMPTY on purpose: which load a
  * channel switches, and which loads are critical, are the owner's to say, and an icon is only as
  * honest as the channel's name: a guess would label a pump as a light. To configure the van, fill

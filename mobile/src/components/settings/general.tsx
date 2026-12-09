@@ -1,9 +1,19 @@
 import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { router } from 'expo-router'
-import { Check } from 'lucide-react-native'
+import {
+  Check,
+  Gauge,
+  House,
+  MapPin,
+  SlidersHorizontal,
+  Smartphone,
+  SunMoon,
+  Thermometer,
+  Zap,
+} from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import { ensureNotificationPermission } from '@/alerts/notifications'
 import { AUTO_SLEEP_TIMEOUT_CHOICES, type AutoSleepTimeoutMinutes } from '@renewvan/core'
@@ -40,6 +50,8 @@ import {
   type ThemeChoice,
 } from '@/preferences/preferences'
 import { useSession } from '@/session/SessionProvider'
+import { locationPermissionLabel } from '@/location/position'
+import { usePosition } from '@/location/usePosition'
 import { useTheme } from '@/theme'
 import { leaveScreen } from './devices'
 import { CardList } from './CardList'
@@ -63,14 +75,65 @@ import { useSettingsData } from './useSettingsData'
 // Settings › General and the section, kiosk, van and phone screens that share these building blocks.
 
 export function GeneralView() {
-  const { demoMode, commands } = useSettingsData()
+  const { demoMode, commands, status } = useSettingsData()
+  const { homeLayout, theme } = usePreferences()
+  const { connection } = useSession()
+  const { status: locationStatus } = usePosition()
+  const { colors } = useTheme()
+  const icon = { size: 22, color: colors.muted }
   return (
     <>
       <Group title="Preferences">
         <NavRow
-          label="Display & Appearance"
-          description="Theme"
-          onPress={() => openSettings('display')}
+          icon={<House {...icon} />}
+          label="Home"
+          description={`${shownWidgets(homeLayout).length} widgets shown`}
+          onPress={() => openSettings('widgets')}
+        />
+        <NavRow
+          icon={<Zap {...icon} />}
+          label="Energy"
+          description="Cards, power layout"
+          onPress={() => openSettings('power-page')}
+        />
+        <NavRow
+          icon={<SlidersHorizontal {...icon} />}
+          label="Controls"
+          description="Panel order, relay groups"
+          onPress={() => openSettings('relays-page')}
+        />
+        <NavRow
+          icon={<Gauge {...icon} />}
+          label="Levels"
+          description="Tanks and temperature sensors"
+          onPress={() => openSettings('levels-page')}
+        />
+        <NavRow
+          icon={<Thermometer {...icon} />}
+          label="Climate"
+          description="Heaters"
+          onPress={() => openSettings('climate-page')}
+        />
+      </Group>
+      <Group title="This phone">
+        <NavRow
+          icon={<SunMoon {...icon} />}
+          label="Appearance"
+          description={`Theme: ${THEME_OPTIONS.find((option) => option.key === theme)?.label}`}
+          onPress={() => openSettings('appearance')}
+        />
+        <NavRow
+          icon={<MapPin {...icon} />}
+          label="Location"
+          description={locationPermissionLabel(locationStatus)}
+          onPress={() => void Linking.openSettings()}
+        />
+        <NavRow
+          icon={<Smartphone {...icon} />}
+          label="Connection"
+          description={connection?.target.display ?? 'Not connected'}
+          attention={status === 'disconnected'}
+          onPress={() => openSettings('connection')}
         />
       </Group>
       <Group title="System">
@@ -141,16 +204,20 @@ export function AlertsView() {
   )
 }
 
-const THEME_OPTIONS: readonly { key: ThemeChoice; label: string }[] = [
+export const THEME_OPTIONS: readonly { key: ThemeChoice; label: string }[] = [
   { key: 'system', label: 'System' },
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
 ]
 
-export function DisplayView() {
+/**
+ * Settings › This phone › Appearance: this app's theme. The phone's own choice: the kiosk keeps its
+ * own theme in its browser, and no topic carries one between them.
+ */
+export function AppearanceView() {
   const { theme, update } = usePreferences()
   return (
-    <Group title="Appearance" note="The theme is this phone's own.">
+    <Group title="Theme" note="This phone's own. The dashboard on the van keeps its own theme.">
       <Box padded>
         <ChoiceRow
           label="Theme"
