@@ -8,7 +8,7 @@ import { NoData } from './NoData'
 
 /**
  * The phone Start page's power card body: the Power page's own flow view, in the layout chosen in
- * Settings › Display & Appearance, so the card and the page agree.
+ * Settings › General › Power page, so the card and the page agree.
  *
  * The Tiles layout is the exception: it is a grid with fixed link columns that needs far more than a
  * phone card's width (its tiles clip at 358px), so a card that would draw Tiles draws Van tiles, the

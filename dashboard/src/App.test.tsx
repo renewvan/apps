@@ -190,10 +190,10 @@ function expectInConnectivity() {
   expect(currentView()).toHaveAccessibleName('Connectivity')
 }
 
-/** The top list: Settings' own title and its four rows, with no back button above them. */
+/** The top list: Settings' own title and its six rows, with no back button above them. */
 function expectTopList() {
   const pane = screen.getByTestId('pane-settings')
-  expect(within(pane).getAllByRole('button')).toHaveLength(4)
+  expect(within(pane).getAllByRole('button')).toHaveLength(6)
   expect(within(pane).getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
 }
 
@@ -714,11 +714,12 @@ describe('App shell Tanks page', () => {
 })
 
 describe('App shell theme', () => {
-  async function openDisplay(user: UserEvent) {
+  /** Settings › General › Appearance, where the theme is chosen. */
+  async function openAppearance(user: UserEvent) {
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     const pane = within(screen.getByTestId('pane-settings'))
     await user.click(pane.getByRole('button', { name: /^General/ }))
-    await user.click(pane.getByRole('button', { name: /^Display/ }))
+    await user.click(pane.getByRole('button', { name: /^Appearance/ }))
     return pane
   }
 
@@ -736,7 +737,7 @@ describe('App shell theme', () => {
   it('is chosen in Settings, which flips data-theme on <html> and persists the choice', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    const pane = await openDisplay(user)
+    const pane = await openAppearance(user)
     expect(pane.getByRole('radio', { name: 'Dark' })).toBeChecked()
 
     await user.click(pane.getByRole('radio', { name: 'Light' }))
@@ -751,7 +752,7 @@ describe('App shell theme', () => {
   it('draws System as the device colour scheme and follows it as it changes', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    const pane = await openDisplay(user)
+    const pane = await openAppearance(user)
 
     // The stubbed device prefers light until told otherwise.
     await user.click(pane.getByRole('radio', { name: 'System' }))
@@ -767,7 +768,7 @@ describe('App shell theme', () => {
 describe('App shell header', () => {
   it('takes the logo to the Start page from anywhere, dropping the Settings view, in one history entry', async () => {
     const user = userEvent.setup()
-    await renderAt(KIOSK_WIDTH, '/?page=settings&view=display')
+    await renderAt(KIOSK_WIDTH, '/?page=settings&view=kiosk')
     expect(selectedPage()).toHaveAccessibleName('Settings')
     const entries = window.history.length
 
@@ -846,7 +847,7 @@ describe('App shell header', () => {
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
 
     const pane = screen.getByTestId('pane-settings')
-    expect(within(pane).getAllByRole('button')).toHaveLength(4)
+    expect(within(pane).getAllByRole('button')).toHaveLength(6)
     expect(within(pane).getByRole('button', { name: /^Devices/ })).toHaveTextContent(
       'No drivers connected',
     )
@@ -854,7 +855,7 @@ describe('App shell header', () => {
     await user.click(within(pane).getByRole('button', { name: /^General/ }))
     expect(within(pane).getByRole('heading', { name: 'General' })).toBeVisible()
     await user.click(within(pane).getByRole('button', { name: 'Settings' }))
-    expect(within(pane).getAllByRole('button')).toHaveLength(4)
+    expect(within(pane).getAllByRole('button')).toHaveLength(6)
   })
 
   it('keeps the van details typed in Settings › Van across a reload of the app', async () => {
@@ -881,15 +882,14 @@ describe('App shell header', () => {
     expect(screen.getByRole('textbox', { name: 'Plate' })).toHaveValue('1234 ABC')
   })
 
-  it('publishes a Display change as a JSON payload on the hyphenated /set topic', async () => {
+  it('publishes a Dashboard change as a JSON payload on the hyphenated /set topic', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
     await receive('renewvan/kiosk/display/brightness', '70')
     await receive('renewvan/kiosk/display/auto-sleep-enabled', 'false')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     const pane = screen.getByTestId('pane-settings')
-    await user.click(within(pane).getByRole('button', { name: /^General/ }))
-    await user.click(within(pane).getByRole('button', { name: /^Display/ }))
+    await user.click(within(pane).getByRole('button', { name: /^Dashboard/ }))
     expect(within(pane).getByText('70%')).toBeVisible()
 
     await user.click(within(pane).getByRole('switch', { name: 'Auto-sleep' }))
@@ -1097,13 +1097,12 @@ describe('App shell navbar', () => {
     expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal')
   })
 
-  it('offers no navigation position or style in Display', async () => {
+  it('offers no navigation position or style in Dashboard', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     const pane = within(screen.getByTestId('pane-settings'))
-    await user.click(pane.getByRole('button', { name: /^General/ }))
-    await user.click(pane.getByRole('button', { name: /^Display/ }))
+    await user.click(pane.getByRole('button', { name: /^Dashboard/ }))
 
     expect(pane.queryByRole('radiogroup', { name: 'Navigation position' })).not.toBeInTheDocument()
     expect(pane.queryByRole('radiogroup', { name: 'Navigation style' })).not.toBeInTheDocument()
@@ -1214,7 +1213,6 @@ describe('App Alerts toggle', () => {
     await renderAt(KIOSK_WIDTH)
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     const pane = within(screen.getByTestId('pane-settings'))
-    await user.click(pane.getByRole('button', { name: /^General/ }))
     await user.click(pane.getByRole('button', { name: /^AlertsNotifications/ }))
     return user
   }
@@ -1245,11 +1243,11 @@ describe('App Alerts toggle', () => {
     expect(danger).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the Alerts row in General in step with the switch', async () => {
+  it('keeps the Alerts row of the top list in step with the switch', async () => {
     const user = await openAlerts()
 
     await user.click(screen.getByRole('switch', { name: SWITCH_NAME }))
-    await user.click(screen.getByRole('button', { name: 'General' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
 
     expect(
       within(screen.getByTestId('pane-settings')).getByRole('button', {

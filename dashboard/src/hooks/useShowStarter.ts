@@ -11,7 +11,7 @@ function parseShowStarter(stored: string | null): boolean {
 
 /**
  * Whether the power layouts draw the starter battery (Van orbs: its own orb by the alternator; the
- * tiles: a line in the Alternator's). Settings › General › Display & Appearance › Power page.
+ * tiles: a line in the Alternator's). Settings › General › Power page.
  * Browser-local preference with no bus topic, persisted like `usePowerLayout`.
  */
 export function useShowStarter(): [boolean, (show: boolean) => void] {

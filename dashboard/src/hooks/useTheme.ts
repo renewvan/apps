@@ -8,6 +8,14 @@ export type Theme = 'light' | 'dark'
 /** What is chosen and stored: a fixed look, or `system` to follow the device's colour scheme. */
 export type ThemeChoice = Theme | 'system'
 
+/** The theme choices in Settings' order, and the label each row and summary shows. */
+export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']
+export const THEME_LABELS: Record<ThemeChoice, string> = {
+  system: 'System',
+  light: 'Light',
+  dark: 'Dark',
+}
+
 const STORAGE_KEY = 'renewvan-dashboard-theme'
 
 /** The kiosk's original always-on look (ticket 05), kept as the default for
@@ -30,7 +38,7 @@ export function useResolvedTheme(choice: ThemeChoice): Theme {
 }
 
 /**
- * Kiosk theme preference — defaults to dark and is chosen in Settings › General › Display &
+ * Kiosk theme preference — defaults to dark and is chosen in Settings › General ›
  * Appearance. Applies instantly (no reboot needed); persisted to
  * `localStorage` so the choice survives a reload/power cycle. Returns the stored choice, which
  * may be `system`: read the look it draws with `useResolvedTheme`.

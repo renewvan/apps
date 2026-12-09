@@ -9,7 +9,7 @@ interface TemperaturePageViewProps {
 }
 
 /**
- * Settings › General › Display & Appearance › Temperature page: which sensors the page shows. A
+ * Settings › General › Temperature page: which sensors the page shows. A
  * switch per sensor the page lists (a heater's external probe too, while one is fitted), and per one hidden that is not (yet), so a hidden sensor can always be switched back
  * on.
  */

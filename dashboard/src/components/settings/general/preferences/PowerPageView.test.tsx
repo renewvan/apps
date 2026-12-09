@@ -8,15 +8,13 @@ import { useShowStarter } from '@/hooks/useShowStarter'
 
 async function openPowerPage(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Display/ }))
   await user.click(screen.getByRole('button', { name: /^Power page/ }))
 }
 
-describe('Settings › General › Display & Appearance › Power page', () => {
-  it('is reached from a Display row and sits under it in the breadcrumb', async () => {
+describe('Settings › General › Preferences › Power page', () => {
+  it('is reached from a General row and sits under it in the breadcrumb', async () => {
     const { user } = renderSettings()
     await user.click(screen.getByRole('button', { name: /^General/ }))
-    await user.click(screen.getByRole('button', { name: /^Display/ }))
 
     expect(screen.getByRole('button', { name: /^Power page/ })).toHaveTextContent(
       'Van tiles or van orbs',
@@ -24,7 +22,7 @@ describe('Settings › General › Display & Appearance › Power page', () => {
 
     await user.click(screen.getByRole('button', { name: /^Power page/ }))
 
-    expect(screen.getByRole('button', { name: 'Display & Appearance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Power page' })).toBeInTheDocument()
   })
 

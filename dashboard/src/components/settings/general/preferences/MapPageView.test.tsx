@@ -7,7 +7,6 @@ import { useMapTheme } from '@/hooks/useMapTheme'
 
 async function openDisplay(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Display/ }))
 }
 
 async function openMapPage(user: UserEvent) {
@@ -15,14 +14,14 @@ async function openMapPage(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^Map page/ }))
 }
 
-describe('Settings › General › Display & Appearance › Map page', () => {
-  it('is reached from a Display row and sits under it in the breadcrumb', async () => {
+describe('Settings › General › Preferences › Map page', () => {
+  it('is reached from a General row and sits under it in the breadcrumb', async () => {
     const { user } = renderSettings()
     await openDisplay(user)
 
     await user.click(screen.getByRole('button', { name: /^Map page/ }))
 
-    expect(screen.getByRole('button', { name: 'Display & Appearance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Map page' })).toBeInTheDocument()
   })
 

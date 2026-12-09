@@ -195,7 +195,7 @@ function serializeStartPowerSources(sources: StartPowerSources): string {
 
 /**
  * Where the Start page's half-moon readings come from and how full each band reads. Browser-local
- * preference with no bus topic, persisted like `useNavbarPosition`. Settings › General › Display & Appearance ›
+ * preference with no bus topic, persisted like `useNavbarPosition`. Settings › General ›
  * Start page edits it; the Start page reads the same stored value through `App`.
  */
 export function useStartPowerSources(): [StartPowerSources, (next: StartPowerSources) => void] {

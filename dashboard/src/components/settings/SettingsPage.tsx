@@ -1,6 +1,6 @@
 import { memo, useCallback, type ReactNode } from 'react'
 import { ScrollShadow } from '@heroui/react'
-import { Map as MapIcon, Workflow, SlidersHorizontal, Van, Wifi } from 'lucide-react'
+import { Bell, Map as MapIcon, Monitor, Settings2, Van, Wifi, Workflow } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useUrlParam } from '@/hooks/useUrlParam'
@@ -25,7 +25,10 @@ import { UplinkStatusButton } from '@/components/UplinkStatusButton'
 import { DisplaySleepButton } from '@/components/DisplaySleepButton'
 import { CellularView } from './connectivity/CellularView'
 import { ConnectivityView } from './connectivity/ConnectivityView'
-import { DisplayView } from './general/preferences/DisplayView'
+import { DashboardView } from './hub/DashboardView'
+import { AppearanceView } from './general/AppearanceView'
+import { pageTitle } from './general/pageRows'
+import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { AboutView } from './general/system/AboutView'
 import { FirmwareView } from './general/system/FirmwareView'
 import { GeneralView } from './general/GeneralView'
@@ -97,17 +100,18 @@ const VIEWS: Record<SettingsSubView, { title: string; parent: SettingsView }> = 
   general: { title: 'General', parent: 'list' },
   firmware: { title: 'Firmware', parent: 'general' },
   about: { title: 'About', parent: 'general' },
-  alerts: { title: 'Alerts', parent: 'general' },
-  display: { title: 'Display & Appearance', parent: 'general' },
-  widgets: { title: 'Widgets', parent: 'display' },
-  'start-page': { title: 'Start page', parent: 'display' },
+  alerts: { title: 'Alerts', parent: 'list' },
+  kiosk: { title: 'Dashboard', parent: 'list' },
+  appearance: { title: 'Appearance', parent: 'general' },
+  widgets: { title: 'Widgets', parent: 'start-page' },
+  'start-page': { title: 'Start page', parent: 'general' },
   'start-power-readings': { title: 'Power readings', parent: 'start-page' },
   'start-rings': { title: 'Centre & rings', parent: 'start-page' },
   'start-temperatures': { title: 'Temperatures', parent: 'start-page' },
-  'power-page': { title: 'Power page', parent: 'display' },
-  'map-page': { title: 'Map page', parent: 'display' },
-  'temperature-page': { title: 'Temperature page', parent: 'display' },
-  'relays-page': { title: 'Relays page', parent: 'display' },
+  'power-page': { title: 'Power page', parent: 'general' },
+  'map-page': { title: 'Map page', parent: 'general' },
+  'temperature-page': { title: 'Temperature page', parent: 'general' },
+  'relays-page': { title: 'Relays page', parent: 'general' },
   'relay-group': { title: 'Group', parent: 'relays-page' },
   connectivity: { title: 'Connectivity', parent: 'list' },
   cellular: { title: 'Cellular', parent: 'connectivity' },
@@ -191,6 +195,7 @@ export const SettingsPage = memo(function SettingsPage({
   const [mapTheme, setMapTheme] = useMapTheme()
   const [hiddenTemperatures, setHiddenTemperatures] = useHiddenTemperatures()
   const [van, setVanField] = useVan()
+  const [alertsEnabled] = useAlertsEnabled()
   const isMobile = useIsMobile()
   // The open view lives in `?view=`; no param (or an unknown one) is the top list.
   const [viewParam, setViewParam] = useUrlParam('view', SUB_VIEWS)
@@ -255,6 +260,8 @@ export const SettingsPage = memo(function SettingsPage({
   const parentOf = (id: SettingsSubView): SettingsView => {
     if (id === 'instance' && instance) return INSTANCE_LIST[instance.type]
     if (ENTITY_LISTS.includes(id)) return driverRow === undefined ? 'drivers' : 'driver'
+    // A phone opens Widgets straight from General's Home row; the kiosk from its Start page.
+    if (id === 'widgets' && isMobile) return 'general'
     return VIEWS[id].parent
   }
   const titleOf = (id: SettingsSubView): string => {
@@ -264,7 +271,7 @@ export const SettingsPage = memo(function SettingsPage({
     if (id === 'instance') return instanceTitle() ?? VIEWS.instance.title
     if (id === 'relay-group' && groupParam) return groupParam
     if (id === 'cellular') return routerName(routerDriver(drivers))
-    return VIEWS[id].title
+    return pageTitle(id, isMobile) ?? VIEWS[id].title
   }
   // Back at Devices or the top list closes the Driver that was open, so a later list reached some
   // other way (a power-flow tap) does not step back into it. One history entry for both.
@@ -379,14 +386,10 @@ export const SettingsPage = memo(function SettingsPage({
         return <AboutView />
       case 'alerts':
         return <AlertsView />
-      case 'display':
-        return (
-          <DisplayView
-            onOpen={setView}
-            navPinned={navPinned}
-            onNavPinnedChange={onNavPinnedChange}
-          />
-        )
+      case 'kiosk':
+        return <DashboardView navPinned={navPinned} onNavPinnedChange={onNavPinnedChange} />
+      case 'appearance':
+        return <AppearanceView />
       case 'widgets':
         return <WidgetsView layout={startLayout} onChange={setStartLayout} />
       case 'start-page':
@@ -450,6 +453,8 @@ export const SettingsPage = memo(function SettingsPage({
     }
   }
 
+  // The top list, as the mobile app's: Devices and General at the root, then the Hub's screens,
+  // Advanced and My Van.
   const topList = (
     <>
       {exit === undefined && <h1 className="px-1 text-base font-medium">Settings</h1>}
@@ -460,12 +465,24 @@ export const SettingsPage = memo(function SettingsPage({
           description={driversSummary(drivers)}
           onOpen={() => setView('drivers')}
         />
+        <GroupRow
+          icon={<Settings2 />}
+          label="General"
+          description="Preferences, this device, firmware, demo mode"
+          onOpen={() => setView('general')}
+        />
         <Group title="Hub">
           <GroupRow
-            icon={<SlidersHorizontal />}
-            label="General"
-            description="Firmware, display, alerts"
-            onOpen={() => setView('general')}
+            icon={<Monitor />}
+            label="Dashboard"
+            description="Screen power, brightness, auto-sleep"
+            onOpen={() => setView('kiosk')}
+          />
+          <GroupRow
+            icon={<Bell />}
+            label="Alerts"
+            description={alertsEnabled ? 'Notifications on' : 'Notifications off'}
+            onOpen={() => setView('alerts')}
           />
           <GroupRow
             icon={<Wifi />}
@@ -474,21 +491,24 @@ export const SettingsPage = memo(function SettingsPage({
             onOpen={() => setView('connectivity')}
           />
         </Group>
-        <Group title="Advanced">
-          <GroupRow
-            icon={<Van />}
-            label="Van"
-            description="Vehicle information"
-            onOpen={() => setView('van')}
-          />
-          {onOpenMap && (
+        {/* The Map is a tab on the kiosk; only a phone, where it is none, opens it from here. */}
+        {onOpenMap && (
+          <Group title="Advanced">
             <GroupRow
               icon={<MapIcon />}
               label="Map"
               description={gpsSummary(Object.values(gps).find(isCompleteGps))}
               onOpen={onOpenMap}
             />
-          )}
+          </Group>
+        )}
+        <Group title="My Van">
+          <GroupRow
+            icon={<Van />}
+            label="Van"
+            description={van.name || 'Vehicle information'}
+            onOpen={() => setView('van')}
+          />
         </Group>
       </div>
     </>

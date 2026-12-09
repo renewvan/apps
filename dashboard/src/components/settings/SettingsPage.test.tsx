@@ -27,12 +27,14 @@ function rowNames() {
 }
 
 describe('SettingsPage top list', () => {
-  it('lists exactly Devices, General, Connectivity and Van, in that order, with live descriptions', () => {
+  it("lists Devices, General, Dashboard, Alerts, Connectivity and Van, the mobile app's order, with live descriptions", () => {
     renderSettings({}, { bus: { tanks: { fresh: completeTank }, batteries: { '1': {} as never } } })
 
     expect(rowNames()).toEqual([
       'Devices2 drivers',
-      'GeneralFirmware, display, alerts',
+      'GeneralPreferences, this device, firmware, demo mode',
+      'DashboardScreen power, brightness, auto-sleep',
+      'AlertsNotifications on',
       'ConnectivityRouter, Hub, Tailscale',
       'VanVehicle information',
     ])
@@ -50,10 +52,10 @@ describe('SettingsPage top list', () => {
     renderSettings()
 
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
-    expect(rowNames()).toHaveLength(4)
+    expect(rowNames()).toHaveLength(6)
   })
 
-  it('keeps General and Connectivity under Hub and puts Van under Advanced, after them', () => {
+  it('groups Dashboard, Alerts and Connectivity under Hub, then Van under My Van', () => {
     renderSettings()
 
     const rowsIn = (group: string) =>
@@ -61,12 +63,14 @@ describe('SettingsPage top list', () => {
         .getAllByRole('button')
         .map((row) => row.textContent)
     expect(rowsIn('Hub')).toEqual([
-      'GeneralFirmware, display, alerts',
+      'DashboardScreen power, brightness, auto-sleep',
+      'AlertsNotifications on',
       expect.stringMatching(/^Connectivity/),
     ])
-    expect(rowsIn('Advanced')).toEqual(['VanVehicle information'])
+    expect(rowsIn('My Van')).toEqual(['VanVehicle information'])
+    // Advanced only holds the phone's Map row, so the kiosk has none.
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Hub', 'Advanced'])
+    expect(headings).toEqual(['Hub', 'My Van'])
   })
 })
 
@@ -178,10 +182,14 @@ describe('SettingsPage drill-down', () => {
     await user.click(screen.getByRole('button', { name: /^General/ }))
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument()
     expect(rowNames()).toEqual([
+      'Start pageStart view: Cockpit',
+      'Power pageVan tiles or van orbs',
+      'Relays page5 groups',
+      expect.stringMatching(/^Temperature page/),
+      expect.stringMatching(/^Map page/),
+      'AppearanceTheme: Dark',
       'FirmwareHub and dashboard versions',
       'AboutCredits and licences',
-      'Display & AppearanceTheme, brightness, auto-sleep, layout',
-      'AlertsNotifications on',
     ])
 
     await user.click(screen.getByRole('button', { name: 'Settings' }))
@@ -203,19 +211,20 @@ describe('SettingsPage navigation bar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Settings' }))
 
-    expect(rowNames()).toHaveLength(4)
+    expect(rowNames()).toHaveLength(6)
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   })
 
   it('steps up exactly one level at a time, naming each parent', async () => {
     const { user } = renderSettings()
     await user.click(screen.getByRole('button', { name: /^General/ }))
-    await user.click(screen.getByRole('button', { name: /^Display/ }))
-    await user.click(screen.getByRole('button', { name: /^Power page/ }))
-    expect(screen.getByRole('heading', { name: 'Power page' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Start page/ }))
+    await user.click(screen.getByRole('radio', { name: 'Grid' }))
+    await user.click(screen.getByRole('button', { name: /^Widgets/ }))
+    expect(screen.getByRole('heading', { name: 'Widgets' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Display & Appearance' }))
-    expect(screen.getByRole('heading', { name: 'Display & Appearance' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start page' }))
+    expect(screen.getByRole('heading', { name: 'Start page' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'General' }))
     expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument()
@@ -346,7 +355,7 @@ describe('SettingsPage General groups', () => {
     return rendered
   }
 
-  it('puts Firmware then About under System, and Display & Appearance then Alerts under Preferences', async () => {
+  it("groups the pages under Preferences, Appearance under This device, then Firmware and About under System, as the mobile app's", async () => {
     await openGeneral()
 
     const rowsIn = (name: string) =>
@@ -357,13 +366,10 @@ describe('SettingsPage General groups', () => {
       'FirmwareHub and dashboard versions',
       'AboutCredits and licences',
     ])
-    expect(rowsIn('Preferences')).toEqual([
-      'Display & AppearanceTheme, brightness, auto-sleep, layout',
-      'AlertsNotifications on',
-    ])
-    // System comes first.
+    expect(rowsIn('Preferences')).toHaveLength(5)
+    expect(rowsIn('This device')).toEqual(['AppearanceTheme: Dark'])
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings).toEqual(['System', 'Preferences'])
+    expect(headings).toEqual(['Preferences', 'This device', 'System'])
   })
 
   it('opens Firmware under General with the dashboard version', async () => {
@@ -525,7 +531,6 @@ describe('SettingsPage About', () => {
 
 describe('SettingsPage Alerts', () => {
   async function openAlerts(user: UserEvent) {
-    await user.click(screen.getByRole('button', { name: /^General/ }))
     await user.click(screen.getByRole('button', { name: /^AlertsNotifications/ }))
   }
 
@@ -533,9 +538,7 @@ describe('SettingsPage Alerts', () => {
     [true, 'Notifications on'],
     [false, 'Notifications off'],
   ])('describes the Alerts row from the preference (%s)', async (alertsEnabled, text) => {
-    const { user } = renderSettings({ alertsEnabled })
-
-    await user.click(screen.getByRole('button', { name: /^General/ }))
+    renderSettings({ alertsEnabled })
 
     expect(screen.getByRole('button', { name: /^AlertsNotifications/ })).toHaveTextContent(text)
   })
@@ -546,6 +549,7 @@ describe('SettingsPage Alerts', () => {
     await openAlerts(user)
 
     expect(screen.getByRole('heading', { name: 'Alerts' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Show alert notifications' })).toBeChecked()
   })
 
@@ -603,22 +607,21 @@ describe('SettingsPage Demo mode', () => {
 })
 
 describe('SettingsPage pin navbar', () => {
-  /** Settings › General › Display & Appearance, where the Navigation group holds the pin. */
-  async function openDisplay(overrides: Parameters<typeof renderSettings>[0] = {}) {
+  /** Settings › Hub › Dashboard, where the Navigation group holds the pin. */
+  async function openDashboard(overrides: Parameters<typeof renderSettings>[0] = {}) {
     const rendered = renderSettings(overrides)
-    await rendered.user.click(screen.getByRole('button', { name: /^General/ }))
-    await rendered.user.click(screen.getByRole('button', { name: /^Display & Appearance/ }))
+    await rendered.user.click(screen.getByRole('button', { name: /^Dashboard/ }))
     return rendered
   }
 
   it('is hidden unless the shell offers a pin', async () => {
-    await openDisplay()
+    await openDashboard()
 
     expect(screen.queryByRole('switch', { name: /Pin navbar/ })).not.toBeInTheDocument()
   })
 
-  it('is in the Navigation group of Display & Appearance', async () => {
-    await openDisplay({ navPinned: false, setNavPinned: vi.fn() })
+  it('is in the Navigation group of Dashboard', async () => {
+    await openDashboard({ navPinned: false, setNavPinned: vi.fn() })
 
     const navigation = screen.getByRole('region', { name: 'Navigation' })
     expect(within(navigation).getByRole('switch', { name: /Pin navbar/ })).toBeInTheDocument()
@@ -633,7 +636,7 @@ describe('SettingsPage pin navbar', () => {
 
   it('reports the pin it is switched to', async () => {
     const setNavPinned = vi.fn()
-    const { user } = await openDisplay({ navPinned: false, setNavPinned })
+    const { user } = await openDashboard({ navPinned: false, setNavPinned })
 
     await user.click(screen.getByText('Pin navbar'))
 

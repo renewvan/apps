@@ -24,7 +24,7 @@ const NO_GROUP = ' none'
 /**
  * Which group the Relays page files the channel under. The choice is the shared hub setting, so a
  * tap sends the command and nothing changes until the hub plugin answers with the retained map.
- * The buttons are the shared list of groups (edited in Settings › Display & Appearance › Relays page).
+ * The buttons are the shared list of groups (edited in Settings › General › Relays page).
  */
 function GroupPicker({ id, group }: { id: string; group: string | undefined }) {
   const { list: relayGroupList } = useLiveVan().relayGroups

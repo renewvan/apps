@@ -13,7 +13,6 @@ import { renderSettings } from '@/test/renderSettings'
 
 async function openStartPage(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Display/ }))
   await user.click(screen.getByRole('button', { name: /^Start page/ }))
 }
 
@@ -22,7 +21,7 @@ async function openSub(user: UserEvent, name: RegExp) {
   await user.click(screen.getByRole('button', { name }))
 }
 
-describe('Settings › General › Display & Appearance › Start page', () => {
+describe('Settings › General › Preferences › Start page', () => {
   it('is a Display row that groups the Cockpit settings into three subpages', async () => {
     const { user } = renderSettings()
     await openStartPage(user)
