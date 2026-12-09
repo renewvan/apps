@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Input, Label, TextField } from '@heroui/react'
 import {
   VAN_COLOR_PRESETS,
@@ -69,7 +69,34 @@ function VanField({
  * The van's colour on the map: big swatches (the first is the default blue) and the system picker
  * for any other. An empty value is the default.
  */
-function VanColor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function VanColor({
+  value: stored,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  // The system picker fires `input` on every step of a drag (React's onChange) and the native
+  // `change` once, when it closes. Only that one is sent, so a drag is one Command to the hub, not
+  // dozens; the steps in between only move this draft.
+  const [draft, setDraft] = useState<string | null>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const input = picker.current
+    if (input === null) return
+    const onClose = () => {
+      setDraft(null)
+      onChange(input.value)
+    }
+    input.addEventListener('change', onClose)
+    return () => input.removeEventListener('change', onClose)
+  }, [onChange])
+  const value = draft ?? stored
+  // A swatch drops a draft the picker left without closing (a cancelled dialog fires no `change`).
+  const pick = (color: string) => {
+    setDraft(null)
+    onChange(color)
+  }
   const isPreset = VAN_COLOR_PRESETS.some((color) => color === value)
   return (
     <div className="flex flex-col gap-2">
@@ -83,7 +110,7 @@ function VanColor({ value, onChange }: { value: string; onChange: (value: string
           role="radio"
           aria-checked={value === ''}
           aria-label="Default blue"
-          onClick={() => onChange('')}
+          onClick={() => pick('')}
           className={swatchClass(value === '')}
           style={{ background: 'var(--accent)' }}
         >
@@ -96,7 +123,7 @@ function VanColor({ value, onChange }: { value: string; onChange: (value: string
             role="radio"
             aria-checked={value === color}
             aria-label={color}
-            onClick={() => onChange(color)}
+            onClick={() => pick(color)}
             className={swatchClass(value === color)}
             style={{ background: color }}
           >
@@ -107,14 +134,15 @@ function VanColor({ value, onChange }: { value: string; onChange: (value: string
           className={`${swatchClass(value !== '' && !isPreset)} relative overflow-hidden`}
           style={{ background: value !== '' && !isPreset ? value : undefined }}
         >
-          <span className="sr-only">Custom colour</span>
           <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-lg">
             {value !== '' && !isPreset ? <Check fill={value} /> : '+'}
           </span>
           <input
             type="color"
             value={value || '#2563eb'}
-            onChange={(event) => onChange(event.target.value)}
+            ref={picker}
+            aria-label="Custom colour"
+            onChange={(event) => setDraft(event.target.value)}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
         </label>
@@ -162,7 +190,7 @@ function Check({ fill }: { fill: string }) {
 /**
  * Settings › Advanced › Van (`?view=van`): the van's name, brand, model, kilometres and plate, and
  * the colour the van is drawn in on the map. Shared through the hub (`renewvan/hub/van`, hub ADR
- * 0035), so every client shows the same van: a change is sent, and the field shows it once the hub
+ * 0036), so every client shows the same van: a change is sent, and the field shows it once the hub
  * has republished it.
  */
 export function VanView({ van, onChange }: VanViewProps) {
