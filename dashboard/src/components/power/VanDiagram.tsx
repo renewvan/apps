@@ -80,6 +80,7 @@ export function VanHub({
   top,
   width,
   compact = false,
+  charge = true,
   onPress,
 }: {
   flow: PowerSnapshot
@@ -87,11 +88,11 @@ export function VanHub({
   top: string
   width: string
   compact?: boolean
+  /** Draw the charge under the van; off when the layout draws `VanCharge` elsewhere. */
+  charge?: boolean
   /** Opens the battery in Settings; absent, the van is a readout. */
   onPress?: () => void
 }) {
-  const watts = flow.nodes.battery.watts
-  const power = formatPower(watts === undefined ? undefined : Math.abs(watts))
   return (
     <div className="absolute" style={{ left, top, width }}>
       <SourceTarget
@@ -100,21 +101,42 @@ export function VanHub({
         className="block w-full rounded-3xl text-left"
       >
         <VanArt flow={flow} className="w-full" />
-        <div className={`${compact ? 'mt-6' : 'mt-3'} flex items-center justify-center gap-4`}>
-          <ChargeBar soc={flow.soc} className="w-full" />
-          <span className={`text-foreground tabular-nums ${compact ? 'text-sm' : 'text-xl'}`}>
-            {flow.soc === undefined ? '—' : `${Math.round(flow.soc)}%`}
-          </span>
-        </div>
-        <div className="mt-1 flex items-baseline justify-center gap-3 whitespace-nowrap">
-          <span className={`text-muted tabular-nums ${compact ? 'text-sm' : ''}`}>
-            {watts !== undefined && watts < 0 ? '−' : '+'}
-            {power.value} {power.unit}
-          </span>
-          <BatteryState flow={flow} small={compact} />
-        </div>
-        <BmsAlertBadge flow={flow} className={`mt-1 ${compact ? 'text-sm' : 'text-base'}`} />
+        {charge && (
+          <VanCharge flow={flow} compact={compact} className={compact ? 'mt-6' : 'mt-3'} />
+        )}
       </SourceTarget>
+    </div>
+  )
+}
+
+/** The van's charge: the bar and percentage on one row, then the battery's signed power and state. */
+export function VanCharge({
+  flow,
+  compact = false,
+  className = '',
+}: {
+  flow: PowerSnapshot
+  compact?: boolean
+  className?: string
+}) {
+  const watts = flow.nodes.battery.watts
+  const power = formatPower(watts === undefined ? undefined : Math.abs(watts))
+  return (
+    <div className={className}>
+      <div className="flex items-center justify-center gap-4">
+        <ChargeBar soc={flow.soc} className="w-full" />
+        <span className={`text-foreground tabular-nums ${compact ? 'text-sm' : 'text-xl'}`}>
+          {flow.soc === undefined ? '—' : `${Math.round(flow.soc)}%`}
+        </span>
+      </div>
+      <div className="mt-1 flex items-baseline justify-center gap-3 whitespace-nowrap">
+        <span className={`text-muted tabular-nums ${compact ? 'text-sm' : ''}`}>
+          {watts !== undefined && watts < 0 ? '−' : '+'}
+          {power.value} {power.unit}
+        </span>
+        <BatteryState flow={flow} small={compact} />
+      </div>
+      <BmsAlertBadge flow={flow} className={`mt-1 ${compact ? 'text-sm' : 'text-base'}`} />
     </div>
   )
 }

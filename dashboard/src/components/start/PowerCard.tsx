@@ -19,8 +19,8 @@ import { NoData } from './NoData'
  * (`compact`). They get no solar controller: the Solar tile's week of harvest is too small to read at
  * this size, so the Start page draws it as its own card.
  *
- * The van layouts fill a box of the card's height and keep their own aspect ratio inside it; the
- * orbs diagram sizes its own box to its shape (`fit`), so it leaves no empty margin.
+ * Van tiles fills a box of the card's height and keeps its own aspect ratio inside it; the orbs
+ * diagrams size their own box to their shape (`fit`, `compact`), so they leave no empty margin.
  */
 export function PowerCard({
   flow,
@@ -37,17 +37,15 @@ export function PowerCard({
   }
 
   if (layout === 'orbs') return <OrbsLayout flow={flow} fit onOpenInstance={onOpenInstance} />
+  if (layout === 'van-orbs') {
+    return <VanOrbsLayout flow={flow} compact onOpenInstance={onOpenInstance} />
+  }
 
   return (
-    // The padding leaves room for the Solar orb's label above the canvas and the BMS alert under the
-    // van, which the card would clip; the height grows by the same 4rem to keep
-    // the canvas size.
+    // The padding leaves room for the BMS alert under the van, which the card would clip; the height
+    // grows by the same 4rem to keep the canvas size.
     <div className="flex w-full flex-col py-8" style={{ height: '20rem' }}>
-      {layout === 'van-orbs' ? (
-        <VanOrbsLayout flow={flow} compact onOpenInstance={onOpenInstance} />
-      ) : (
-        <VanTilesLayout flow={flow} compact onOpenInstance={onOpenInstance} />
-      )}
+      <VanTilesLayout flow={flow} compact onOpenInstance={onOpenInstance} />
     </div>
   )
 }

@@ -16,7 +16,7 @@ import {
   type PowerSnapshot,
 } from '@renewvan/core/power'
 import { RollingNumber, Value } from './PowerValue'
-import { PortDomes, VanHub, Wire } from './VanDiagram'
+import { PortDomes, VanCharge, VanHub, Wire } from './VanDiagram'
 import { SourceTarget } from './SourceTarget'
 import { VAN_FRAME, wirePath, type Point, type PortSide } from './vanGeometry'
 
@@ -32,59 +32,35 @@ const ICON: Partial<Record<NodeId, LucideIcon>> = {
 const ICON_SIZE = 'size-10'
 const ICON_SIZE_COMPACT = 'size-16'
 
-/**
- * Orb radius in canvas units. Each side column can hold two orbs, so they are sized to stack in the
- * band beside the van, with room for a wire between them and the van.
- */
-const R = 115
-const CIRC = 2 * Math.PI * R
 const ORB_VALUE = ['text-4xl', 'text-2xl'] as const
 /**
  * The same, raised for a phone card, where the canvas is drawn at about a third of its size. The
- * largest that stay inside the ring (230 units across, about 198 of them usable): "1.85 kW" at this
- * size is 171 units wide, and the widest label, "Alternator" at `text-4xl`, 151.
+ * largest that stay inside the ring (272 units across in the card, about 235 of them usable):
+ * "1.85 kW" at this size is 171 units wide, and the widest label, "Alternator" at `text-4xl`, 151.
  */
 const ORB_VALUE_COMPACT = ['text-6xl', 'text-3xl'] as const
 
-/** Height of the label drawn outside an orb. */
-const LABEL_H = 44
-/** Space between that label and the ring. */
+/** Space between an outside label and the ring. */
 const LABEL_GAP = 24
 
 const W = VAN_FRAME.w
 /** Empty space between the roof and the Solar orb above it. */
 const SOLAR_GAP = 60
-/** Empty space between the screen edge and an outer orb, and between two stacked orbs. */
+/** Empty space between the screen edge and an outer orb. */
 const EDGE_GAP = 40
-const STACK_GAP = 50
 
-// The van is where Van tiles draws it, in the same canvas (VAN_FRAME), so it has the same size and
-// place in both layouts. The orbs are laid out around it and may paint outside the visible band.
+// On the Power page the van is where Van tiles draws it, in the same canvas (VAN_FRAME), so it has
+// the same size and place in both layouts. The orbs are laid out around it and may paint outside
+// the visible band. A phone card draws the van larger, centred on the same spot, to keep the focus.
 //
 //   Solar                    over the van
 //   Alternator               Loads, or AC and DC loads, on the right; each wire runs to its own
 //   Shore       [ VAN ]      port on the van's body
-const VAN_X = VAN_FRAME.van.x
 const VAN_Y = VAN_FRAME.van.y
-const VAN_W_UNITS = VAN_FRAME.van.w
-const k = VAN_W_UNITS / 113.312
-
-// Each side column has up to two slots, stacked about the diagram's vertical centre: halfway between
-// the top of the Solar orb and the bottom of the van's text stack, so a pair reads as centred on the
-// whole figure. A column with one orb puts it on the van's side-port row instead, level with its
-// port. Alternator and Shore fill the left column; Loads, or AC and DC loads, the right.
-const ORB_LEFT_X = EDGE_GAP + R
-const ORB_RIGHT_X = W - EDGE_GAP - R
-const SIDE_Y = VAN_Y + 30 * k
-const SOLAR_Y = VAN_Y - (R + SOLAR_GAP)
-/** The bar, the watts line and the state line under the van. */
+/** The van art's width:height. */
+const VAN_RATIO = 113.312 / 68.002
+/** The bar, the watts line and the state line under the van (on the Power page only). */
 const VAN_STACK_H = 100
-const VAN_H_UNITS = (VAN_W_UNITS * 68.002) / 113.312
-const COLUMN_Y = (SOLAR_Y - R + VAN_Y + VAN_H_UNITS + VAN_STACK_H) / 2
-/** Slot centres above and below the column's centre. */
-const SLOT_UP_Y = COLUMN_Y - (R + STACK_GAP / 2)
-const SLOT_DOWN_Y = COLUMN_Y + (R + STACK_GAP / 2)
-const at = (px: number, py: number): Point => ({ x: VAN_X + px * k, y: VAN_Y + py * k })
 
 interface Spot {
   /** Orb centre. */
@@ -95,29 +71,89 @@ interface Spot {
   side: PortSide
 }
 
-const SPOTS: Partial<Record<NodeId, Spot>> = {
-  solar: { c: { x: W / 2, y: SOLAR_Y }, port: at(113.312 / 2, 1.25), side: 't' },
-  alternator: { c: { x: ORB_LEFT_X, y: SLOT_UP_Y }, port: at(3.7, 26), side: 'l' },
-  shore: { c: { x: ORB_LEFT_X, y: SLOT_DOWN_Y }, port: at(1.25, 55.3), side: 'l' },
-  loads: { c: { x: ORB_RIGHT_X, y: SIDE_Y }, port: at(108.68, 34), side: 'r' },
-  acLoads: { c: { x: ORB_RIGHT_X, y: SLOT_UP_Y }, port: at(108.68, 30), side: 'r' },
-  dcLoads: { c: { x: ORB_RIGHT_X, y: SLOT_DOWN_Y }, port: at(108.68, 46), side: 'r' },
+interface Geometry {
+  /** Orb radius in canvas units. */
+  r: number
+  /** Height of the label drawn outside an orb (phone card only). */
+  labelH: number
+  /** The van's box. */
+  van: { x: number; y: number; w: number; h: number }
+  spots: Partial<Record<NodeId, Spot>>
+  /** The van's side-port row, where a column's lone orb sits. */
+  sideY: number
+  /** The lower slot of a stacked pair: its label hangs below the ring. */
+  slotDownY: number
 }
 
-// The visible band is the tiles layout's, so the canvas scales to the screen the same way and the
-// van comes out the same size. The orbs reach past it.
+/**
+ * Each side column has up to two slots, `gap` apart, stacked about the figure's middle: halfway
+ * between the top of the Solar orb and the bottom of the van and whatever `stackH` hangs under it.
+ * A column with one orb puts it on the van's side-port row instead, level with its port. Alternator
+ * and Shore fill the left column; Loads, or AC and DC loads, the right.
+ */
+function geometry(o: {
+  r: number
+  labelH: number
+  vanW: number
+  gap: number
+  stackH: number
+}): Geometry {
+  const { r, gap } = o
+  const van = { x: (W - o.vanW) / 2, y: VAN_Y, w: o.vanW, h: o.vanW / VAN_RATIO }
+  const k = o.vanW / 113.312
+  const at = (px: number, py: number): Point => ({ x: van.x + px * k, y: van.y + py * k })
+  const solarY = van.y - (r + SOLAR_GAP)
+  const columnY = (solarY - r + van.y + van.h + o.stackH) / 2
+  const leftX = EDGE_GAP + r
+  const rightX = W - EDGE_GAP - r
+  const up = columnY - (r + gap / 2)
+  const down = columnY + (r + gap / 2)
+  const sideY = van.y + 30 * k
+  return {
+    r,
+    labelH: o.labelH,
+    van,
+    sideY,
+    slotDownY: down,
+    spots: {
+      solar: { c: { x: W / 2, y: solarY }, port: at(113.312 / 2, 1.25), side: 't' },
+      alternator: { c: { x: leftX, y: up }, port: at(3.7, 26), side: 'l' },
+      shore: { c: { x: leftX, y: down }, port: at(1.25, 55.3), side: 'l' },
+      loads: { c: { x: rightX, y: sideY }, port: at(108.68, 34), side: 'r' },
+      acLoads: { c: { x: rightX, y: up }, port: at(108.68, 30), side: 'r' },
+      dcLoads: { c: { x: rightX, y: down }, port: at(108.68, 46), side: 'r' },
+    },
+  }
+}
+
+/** The Power page: orbs sized to stack in the band beside the van, its text stack under it. */
+const PAGE = geometry({
+  r: 115,
+  labelH: 44,
+  vanW: VAN_FRAME.van.w,
+  gap: 50,
+  stackH: VAN_STACK_H,
+})
+/**
+ * The phone card: the charge sits under the canvas, not under the van, so the van and the orbs
+ * grow into its room.
+ */
+const CARD = geometry({ r: 136, labelH: 44, vanW: 466, gap: 50, stackH: 0 })
+
+// On the Power page the visible band is the tiles layout's, so the canvas scales to the screen the
+// same way and the van comes out the same size. The orbs reach past it. A phone card fits the band
+// to what it draws instead, so the card has no empty margin.
 const VIEW_TOP = VAN_FRAME.top
 const VIEW_H = VAN_FRAME.h
-const viewBoxFor = (x0: number) => `${x0} ${VIEW_TOP} ${W - 2 * x0} ${VIEW_H}`
 
 /**
  * Where the wire leaves the orb: the point of its ring nearest the van along its side. Solar's wire
  * leaves downward, below its label, so the label never sits on the dashes.
  */
-function edge({ c, side }: Spot): Point {
-  if (side === 'l') return { x: c.x + R, y: c.y }
-  if (side === 'r') return { x: c.x - R, y: c.y }
-  return { x: c.x, y: c.y + R }
+function edge({ c, side }: Spot, r: number): Point {
+  if (side === 'l') return { x: c.x + r, y: c.y }
+  if (side === 'r') return { x: c.x - r, y: c.y }
+  return { x: c.x, y: c.y + r }
 }
 
 function Orb({
@@ -130,6 +166,7 @@ function Orb({
   note,
   notReporting,
   compact,
+  g,
   onPress,
 }: {
   id: NodeId
@@ -146,10 +183,13 @@ function Orb({
   notReporting?: NotReportingSource
   /** Phone card: the text is raised, as the canvas is drawn at about a third of its size. */
   compact: boolean
+  g: Geometry
   /** Opens the device behind the orb; absent, the orb is a readout. */
   onPress: (() => void) | undefined
 }) {
   const { x, y } = spot.c
+  const { r: R, labelH } = g
+  const CIRC = 2 * Math.PI * R
   const p = formatPower(shown)
   const share = Math.min(1, Math.abs(watts) / peakW)
   const active = watts > IDLE_W
@@ -160,7 +200,7 @@ function Orb({
   // the ring is too small for it, so the label sits outside: above the ring, or below the lower
   // orb of a stacked pair.
   const inside = !compact
-  const below = spot.c.y >= SLOT_DOWN_Y
+  const below = spot.c.y >= g.slotDownY
   return (
     <g
       data-testid={isSource ? `power-source-${id}` : undefined}
@@ -223,7 +263,9 @@ function Orb({
             />
           )}
           {note && (
-            <div className={`text-muted mt-2 text-center ${compact ? 'text-3xl' : 'text-lg'}`}>
+            <div
+              className={`text-muted mt-2 text-center ${compact ? 'px-8 text-3xl leading-tight' : 'text-lg'}`}
+            >
               {note}
             </div>
           )}
@@ -234,9 +276,9 @@ function Orb({
       {!inside && (
         <foreignObject
           x={x - R}
-          y={below ? y + R + LABEL_GAP : y - R - LABEL_H - LABEL_GAP}
+          y={below ? y + R + LABEL_GAP : y - R - labelH - LABEL_GAP}
           width={R * 2}
-          height={LABEL_H}
+          height={labelH}
         >
           <div
             className={`text-muted flex size-full justify-center leading-none ${compact ? 'text-4xl' : 'text-2xl'} ${below ? 'items-start' : 'items-end'}`}
@@ -250,15 +292,13 @@ function Orb({
 }
 
 const STARTER_R = 70
-/** The starter battery as a small orb of its own, tied to the alternator. */
+/** The starter battery as a small orb of its own, tied to the alternator (Power page only). */
 function StarterOrb({
   starter,
   centre,
   targets,
   onPress,
-  compact,
 }: {
-  compact: boolean
   centre: Point
   /** The left-column orbs it is tied to (alternator, and shore when it shares the column). */
   targets: Point[]
@@ -280,8 +320,8 @@ function StarterOrb({
             key={i}
             x1={x + ux * STARTER_R}
             y1={y + uy * STARTER_R}
-            x2={t.x - ux * R}
-            y2={t.y - uy * R}
+            x2={t.x - ux * PAGE.r}
+            y2={t.y - uy * PAGE.r}
             stroke="var(--accent)"
             strokeOpacity={0.8}
             strokeWidth={5}
@@ -322,20 +362,15 @@ function StarterOrb({
           label={`Starter battery: ${starter.voltage.toFixed(1)} V`}
           className="text-foreground flex size-full flex-col items-center justify-center rounded-full"
         >
-          <div className={`text-muted leading-none ${compact ? 'text-2xl' : 'text-lg'}`}>
-            Starter
-          </div>
-          <CarBattery
-            className={`my-1 ${compact ? 'size-9' : 'size-7'}`}
-            style={{ color: colour }}
-          />
+          <div className="text-muted text-lg leading-none">Starter</div>
+          <CarBattery className="my-1 size-7" style={{ color: colour }} />
           <Value
-            sizeClass={compact ? ['text-4xl', 'text-2xl'] : ['text-2xl', 'text-base']}
+            sizeClass={['text-2xl', 'text-base']}
             value={starter.voltage.toFixed(1)}
             unit="V"
           />
           {starter.low ? (
-            <div className={compact ? 'text-2xl' : 'text-base'} style={{ color: colour }}>
+            <div className="text-base" style={{ color: colour }}>
               Low
             </div>
           ) : null}
@@ -360,6 +395,8 @@ export function VanOrbsLayout({
   /** Opens a source's device in Settings (its `instanceKey`); absent, the sources are readouts. */
   onOpenInstance?: (key: string) => void
 }) {
+  const g = compact ? CARD : PAGE
+  const { r: R } = g
   // A source that is not reporting keeps its orb, muted, but has no wire and no port.
   const sources = shownSources(flow)
   const loads = LOAD_IDS.filter((id) => flow.nodes[id].present)
@@ -370,12 +407,13 @@ export function VanOrbsLayout({
     isLoad(id) ? (flow.edges.find((e) => e.to === id)?.watts ?? 0) : (flow.nodes[id].watts ?? 0)
   // A column with a single orb puts it on the side-port row; two stack about the column's centre.
   const starter = flow.starter
-  const ownOrb = starter !== undefined && sources.includes('alternator')
+  // A phone card has no room for the starter's own orb: the alternator orb reads it out instead.
+  const ownOrb = !compact && starter !== undefined && sources.includes('alternator')
   const leftCount = sources.filter((id) => id !== 'solar').length
   const spotOf = (id: NodeId): Spot => {
-    const s = SPOTS[id]!
+    const s = g.spots[id]!
     if (leftCount === 1 && (id === 'alternator' || id === 'shore')) {
-      return { ...s, c: { ...s.c, y: SIDE_Y } }
+      return { ...s, c: { ...s.c, y: g.sideY } }
     }
     // shore drops and alternator rises a little, to give the starter orb more room.
     if (ownOrb && id === 'shore') return { ...s, c: { ...s.c, y: s.c.y + 30 } }
@@ -397,7 +435,84 @@ export function VanOrbsLayout({
   const extra = ownOrb ? Math.max(0, STARTER_R - starterC.x + 20) : 0
   const vbX = -extra
   const vbW = W + 2 * extra
-  const viewBox = viewBoxFor(vbX)
+  // The card's band runs from the highest label to the lowest one, with a little air.
+  const label = LABEL_GAP + g.labelH
+  const reach = all.map((id) => {
+    const { y } = spotOf(id).c
+    return y >= g.slotDownY ? [y - R, y + R + label] : [y - R - label, y + R]
+  })
+  const vbTop = compact ? Math.min(...reach.map(([t]) => t)) - 10 : VIEW_TOP
+  const vbH = compact
+    ? Math.max(g.van.y + g.van.h, ...reach.map(([, b]) => b)) + 10 - vbTop
+    : VIEW_H
+  const viewBox = `${vbX} ${vbTop} ${vbW} ${vbH}`
+  const canvas = (
+    <div
+      className={compact ? 'relative w-full' : 'relative h-full max-w-full'}
+      style={{ aspectRatio: `${vbW} / ${vbH}` }}
+    >
+      <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible">
+        <g aria-hidden="true">
+          {wired.map((id) => {
+            const s = spotOf(id)
+            return (
+              <g key={id} data-testid={`power-wire-${id}`}>
+                <Wire
+                  d={wirePath(edge(s, R), s.port, s.side, isLoad(id))}
+                  watts={wattsOf(id)}
+                  peakW={flow.peakW}
+                />
+              </g>
+            )
+          })}
+        </g>
+        {ownOrb && starter ? (
+          <StarterOrb
+            starter={starter}
+            centre={starterC}
+            targets={[altC]}
+            onPress={sourceOpener(flow, 'alternator', onOpenInstance)}
+          />
+        ) : null}
+        {all.map((id) => (
+          <Orb
+            key={id}
+            id={id}
+            spot={spotOf(id)}
+            label={flow.nodes[id].label}
+            watts={wattsOf(id)}
+            shown={flow.nodes[id].watts}
+            peakW={flow.peakW}
+            // With the starter's own orb drawn, the alternator's line would only repeat it.
+            note={id === 'alternator' && !ownOrb ? flow.nodes.alternator.sub : undefined}
+            notReporting={flow.nodes[id].notReporting}
+            compact={compact}
+            g={g}
+            onPress={sourceOpener(flow, id, onOpenInstance)}
+          />
+        ))}
+      </svg>
+      <VanHub
+        flow={flow}
+        onPress={sourceOpener(flow, 'battery', onOpenInstance)}
+        left={`${((g.van.x - vbX) / vbW) * 100}%`}
+        top={`${((g.van.y - vbTop) / vbH) * 100}%`}
+        width={`${(g.van.w / vbW) * 100}%`}
+        compact={compact}
+        charge={!compact}
+      />
+      <PortDomes ports={wired.map(spotOf)} viewBox={viewBox} />
+    </div>
+  )
+  // In a phone card the charge leaves the van for the bottom of the card, so the orbs get its room.
+  if (compact) {
+    return (
+      <div data-testid="power-van-orbs" className="flex w-full flex-col items-center">
+        {canvas}
+        <VanCharge flow={flow} compact className="mt-4 w-1/2" />
+      </div>
+    )
+  }
   return (
     <div
       data-testid="power-van-orbs"
@@ -405,58 +520,7 @@ export function VanOrbsLayout({
         flow.bmsAlert === undefined ? 'pb-16' : 'pb-24'
       }`}
     >
-      <div className="relative h-full max-w-full" style={{ aspectRatio: `${vbW} / ${VIEW_H}` }}>
-        <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible">
-          <g aria-hidden="true">
-            {wired.map((id) => {
-              const s = spotOf(id)
-              return (
-                <g key={id} data-testid={`power-wire-${id}`}>
-                  <Wire
-                    d={wirePath(edge(s), s.port, s.side, isLoad(id))}
-                    watts={wattsOf(id)}
-                    peakW={flow.peakW}
-                  />
-                </g>
-              )
-            })}
-          </g>
-          {ownOrb && starter ? (
-            <StarterOrb
-              starter={starter}
-              compact={compact}
-              centre={starterC}
-              targets={[altC]}
-              onPress={sourceOpener(flow, 'alternator', onOpenInstance)}
-            />
-          ) : null}
-          {all.map((id) => (
-            <Orb
-              key={id}
-              id={id}
-              spot={spotOf(id)}
-              label={flow.nodes[id].label}
-              watts={wattsOf(id)}
-              shown={flow.nodes[id].watts}
-              peakW={flow.peakW}
-              // With the starter's own orb drawn, the alternator's line would only repeat it.
-              note={id === 'alternator' && !ownOrb ? flow.nodes.alternator.sub : undefined}
-              notReporting={flow.nodes[id].notReporting}
-              compact={compact}
-              onPress={sourceOpener(flow, id, onOpenInstance)}
-            />
-          ))}
-        </svg>
-        <VanHub
-          flow={flow}
-          onPress={sourceOpener(flow, 'battery', onOpenInstance)}
-          left={`${((VAN_X - vbX) / vbW) * 100}%`}
-          top={`${((VAN_Y - VIEW_TOP) / VIEW_H) * 100}%`}
-          width={`${(VAN_W_UNITS / vbW) * 100}%`}
-          compact={compact}
-        />
-        <PortDomes ports={wired.map(spotOf)} viewBox={viewBox} />
-      </div>
+      {canvas}
     </div>
   )
 }
