@@ -144,11 +144,13 @@ The dashboard's Settings tree, for a phone:
 
 Two kinds of setting live there, and the screens say which is which:
 
-- **Shared, on the bus.** Names, units, icons, relay groups and order, the Primary and Starter batteries, Demo
-  mode, the heater's switches, the tilt level and the kiosk's display. Changing one here changes it
+- **Shared, on the bus.** Names, units, icons, relay groups and order, the Primary and Starter
+  batteries, the van's details (hub ADR 0036), Demo mode, the heater's switches, the tilt level and
+  the kiosk's display. Changing one here changes it
   for the dashboard and every other phone, with the same command the dashboard sends.
-- **This phone's own.** Alert notifications, theme, Start widgets, the power layout, hidden sensors, how Devices is sorted and the van's
-  details, kept in the phone's app storage. The dashboard keeps its equivalents in the kiosk
+- **This phone's own.** Alert notifications, theme, Start widgets, the power layout, hidden
+  sensors and how Devices is sorted, kept in the phone's app storage. Van details kept here before
+  they were shared go to a hub that has none, once, and are then forgotten. The dashboard keeps its equivalents in the kiosk
   browser's storage, which nothing remote can reach; there is no bus topic for them yet, so the
   kiosk's own layout choices (its theme, Start view, navigation position) cannot be changed from
   here.

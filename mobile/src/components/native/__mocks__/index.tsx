@@ -58,9 +58,21 @@ export function Segmented<T extends string>({ label, options, disabled }: Segmen
   )
 }
 
-export function NativeTextField({ label, defaultValue, onChangeText }: NativeTextFieldProps) {
+export function NativeTextField({
+  label,
+  defaultValue,
+  onChangeText,
+  onSubmit,
+  onBlur,
+}: NativeTextFieldProps) {
   return (
-    <TextInput accessibilityLabel={label} defaultValue={defaultValue} onChangeText={onChangeText} />
+    <TextInput
+      accessibilityLabel={label}
+      defaultValue={defaultValue}
+      onChangeText={onChangeText}
+      onSubmitEditing={onSubmit}
+      onBlur={onBlur}
+    />
   )
 }
 

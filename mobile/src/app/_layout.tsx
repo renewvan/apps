@@ -13,6 +13,7 @@ import { LiveVanProvider } from '@/bus/LiveVanProvider'
 import { PositionProvider } from '@/location/PositionProvider'
 import { WinterMemoryProvider } from '@/winterMode/WinterMemoryProvider'
 import { PreferencesProvider } from '@/preferences/PreferencesProvider'
+import { ShareLocalVanDetails } from '@/preferences/useShareLocalVanDetails'
 import { SessionProvider, useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 
@@ -62,6 +63,7 @@ function Root() {
           <PositionProvider>
             <AlertsProvider>
               <StatusBar style={isDark ? 'light' : 'dark'} />
+              {signedIn ? <ShareLocalVanDetails /> : null}
               <Stack
                 screenOptions={{
                   headerShown: false,

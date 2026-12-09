@@ -42,6 +42,8 @@ export interface NativeTextFieldProps {
   keyboard?: 'text' | 'uri' | 'password'
   autoFocus?: boolean
   onSubmit?: () => void
+  /** Leaving the field: where a field that saves without a button commits what was typed. */
+  onBlur?: () => void
 }
 
 export interface NativeSliderProps {

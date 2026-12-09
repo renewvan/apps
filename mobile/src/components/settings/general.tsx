@@ -38,7 +38,15 @@ import { usePreferences } from '@/preferences/PreferencesProvider'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { batteryChoiceOptions } from '@renewvan/core/van'
 import { BatteryChoiceView } from '@/components/power/BatteryChoiceView'
-import { HEX_COLOR, VAN_COLOR_PRESETS, VAN_FIELDS, VAN_LABELS } from '@renewvan/core/vanDetails'
+import { useCommands } from '@/bus/commands'
+import {
+  HEX_COLOR,
+  VAN_COLOR_PRESETS,
+  VAN_FIELDS,
+  VAN_LABELS,
+  vanDetailValue,
+  type VanDetails,
+} from '@renewvan/core/vanDetails'
 import { widgetAvailability } from '@/lib/widgets'
 import {
   DEFAULT_HOME_LAYOUT,
@@ -802,26 +810,60 @@ const vanColorStyles = StyleSheet.create({
   },
 })
 
-/** The van's details. Kept on this phone, as the dashboard keeps its own on the kiosk. */
+/**
+ * One of the van's details: sent when the owner leaves the field or presses return, not per
+ * keystroke, and only when it changed. An emptied field clears the detail.
+ */
+function VanDetailField({
+  field,
+  value,
+  onCommit,
+}: {
+  field: (typeof VAN_FIELDS)[number]
+  value: string
+  onCommit: (field: keyof VanDetails, value: string | null) => void
+}) {
+  const [draft, setDraft] = useState(value)
+  const commit = () => {
+    const next = vanDetailValue(draft)
+    if ((next ?? '') !== value) onCommit(field, next)
+  }
+  return (
+    <NativeTextField
+      label={VAN_LABELS[field]}
+      defaultValue={value}
+      onChangeText={setDraft}
+      onSubmit={commit}
+      onBlur={commit}
+    />
+  )
+}
+
+/**
+ * The van's details, shared through the hub (`renewvan/hub/van`, hub ADR 0036): the kiosk, every
+ * phone and every laptop show the same van. A change is sent, and shows once the hub republishes it.
+ */
 export function VanView() {
-  const { van, update } = usePreferences()
+  const { vanDetails } = useLiveVan()
+  const { setVanDetail } = useCommands()
   return (
     <>
       <Box padded>
         {VAN_FIELDS.map((field) => (
-          <NativeTextField
-            key={field}
-            label={VAN_LABELS[field]}
-            defaultValue={van[field]}
-            onChangeText={(text) => update({ van: { ...van, [field]: text.trim() } })}
+          <VanDetailField
+            // The field owns its text: when the detail changes on the hub, start again from it.
+            key={`${field}:${vanDetails[field]}`}
+            field={field}
+            value={vanDetails[field]}
+            onCommit={setVanDetail}
           />
         ))}
-        <VanColor value={van.color} onChange={(color) => update({ van: { ...van, color } })} />
+        <VanColor
+          value={vanDetails.color}
+          onChange={(color) => setVanDetail('color', color === '' ? null : color)}
+        />
       </Box>
-      <Note>
-        Kept on this phone. The kiosk keeps its own copy in Settings › Van; the two are not shared
-        yet, because the bus has no topic for them.
-      </Note>
+      <Note>Shared with the dashboard and every phone on this van.</Note>
     </>
   )
 }

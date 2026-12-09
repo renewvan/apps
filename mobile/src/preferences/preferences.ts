@@ -124,6 +124,11 @@ export interface Preferences {
   showStarter: boolean
   /** Whether a new alert is posted as a system notification. The Alerts screen records them either way. */
   alertsEnabled: boolean
+  /**
+   * The van's details this phone kept before the hub shared them (hub ADR 0036): sent to the hub
+   * once by `useShareLocalVanDetails`, then emptied. Nothing reads them otherwise; the Live van's
+   * `vanDetails` are the van's details.
+   */
   van: VanDetails
 }
 
