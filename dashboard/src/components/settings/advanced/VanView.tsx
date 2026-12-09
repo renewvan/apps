@@ -161,8 +161,9 @@ function Check({ fill }: { fill: string }) {
 
 /**
  * Settings › Advanced › Van (`?view=van`): the van's name, brand, model, kilometres and plate, and
- * the colour the van is drawn in on the map.
- * Browser-local: typed here and kept in this browser, with no bus topic behind it yet.
+ * the colour the van is drawn in on the map. Shared through the hub (`renewvan/hub/van`, hub ADR
+ * 0035), so every client shows the same van: a change is sent, and the field shows it once the hub
+ * has republished it.
  */
 export function VanView({ van, onChange }: VanViewProps) {
   return (

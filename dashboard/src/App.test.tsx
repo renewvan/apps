@@ -858,28 +858,45 @@ describe('App shell header', () => {
     expect(within(pane).getAllByRole('button')).toHaveLength(6)
   })
 
-  it('keeps the van details typed in Settings › Van across a reload of the app', async () => {
+  it('sends a van detail to the hub and shows it once the hub shares it, as every client does', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
+    await receive('renewvan/hub/van', '{}')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     await user.click(
       within(screen.getByTestId('pane-settings')).getByRole('button', {
         name: /^Van/,
       }),
     )
+
     await user.type(screen.getByRole('textbox', { name: 'Plate' }), '1234 ABC{Enter}')
-    cleanup()
 
-    // A reload lands on the same app with the stored details and no view in the URL.
+    expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/hub/van/set',
+      '{"field":"plate","value":"1234 ABC"}',
+      { qos: 1, retain: false },
+    )
+    await receive('renewvan/hub/van', '{"plate":"1234 ABC"}')
+    expect(screen.getByRole('textbox', { name: 'Plate' })).toHaveValue('1234 ABC')
+  })
+
+  it("shares this browser's old van details with a hub that has none, once", async () => {
+    window.localStorage.setItem('renewvan-dashboard-van', JSON.stringify({ name: 'Bluey' }))
     await renderAt(KIOSK_WIDTH)
-    await user.click(screen.getByRole('tab', { name: 'Settings' }))
-    await user.click(
-      within(screen.getByTestId('pane-settings')).getByRole('button', {
-        name: /^Van/,
-      }),
+    expect(mqtt.publish).not.toHaveBeenCalledWith(
+      'renewvan/hub/van/set',
+      expect.anything(),
+      expect.anything(),
     )
 
-    expect(screen.getByRole('textbox', { name: 'Plate' })).toHaveValue('1234 ABC')
+    await receive('renewvan/hub/van', '{}')
+
+    expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/hub/van/set',
+      '{"field":"name","value":"Bluey"}',
+      { qos: 1, retain: false },
+    )
+    expect(window.localStorage.getItem('renewvan-dashboard-van')).toBeNull()
   })
 
   it('publishes a Dashboard change as a JSON payload on the hyphenated /set topic', async () => {
