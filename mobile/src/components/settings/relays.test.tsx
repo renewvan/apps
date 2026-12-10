@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native'
 import { instanceKey } from '@renewvan/core/drivers'
 import { emptyRenewvanBusState, type DriverInfo, type RenewvanBusState } from '@/types'
 import { LiveVanProvider } from '@/bus/LiveVanProvider'
-import { InstanceView, RelaysListView } from './devices'
+import { InstancesView, InstanceView, RelaysListView } from './devices'
 import { RelaysPageView } from './general'
 
 jest.mock('@/components/native')
@@ -106,5 +106,48 @@ describe('Settings › Controls: Hub power', () => {
     )
     await draw(<RelaysPageView />)
     expect(screen.getByText(/· 1 relay$/)).toBeTruthy()
+  })
+})
+
+// Kept here for the shared setup above: a Driver's entity list on any Driver page.
+describe('Settings › Devices › a Driver › Batteries', () => {
+  function batteries() {
+    const battery = (driver: string) => ({ driver, voltage_v: 12.6 })
+    van({}, {})
+    mockBus = {
+      ...mockBus,
+      state: {
+        ...(mockBus.state as RenewvanBusState),
+        batteries: {
+          shunt: { ...battery('vedirect'), name: 'SmartShunt' },
+          'shunt-aux': { ...battery('vedirect'), kind: 'starter', name: 'SmartShunt aux' },
+          wattcycle: { ...battery('wattcycle'), name: 'WattCycle' },
+        },
+        drivers: {
+          vedirect: {
+            info: { ...relayInfo, driver: 'vedirect', publishes: ['battery'] },
+            health: 'online',
+          },
+          wattcycle: {
+            info: { ...relayInfo, driver: 'wattcycle', publishes: ['battery'] },
+            health: 'online',
+          },
+        },
+      },
+    }
+  }
+
+  it("lists only that Driver's batteries", async () => {
+    batteries()
+    await draw(<InstancesView type="battery" driver="vedirect" />)
+    expect(screen.getByText('SmartShunt')).toBeTruthy()
+    expect(screen.getByText('SmartShunt aux')).toBeTruthy()
+    expect(screen.queryByText('WattCycle')).toBeNull()
+  })
+
+  it('lists every battery when opened from Devices', async () => {
+    batteries()
+    await draw(<InstancesView type="battery" />)
+    expect(screen.getByText('WattCycle')).toBeTruthy()
   })
 })

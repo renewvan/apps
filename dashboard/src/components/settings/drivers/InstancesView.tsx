@@ -43,8 +43,10 @@ interface InstanceEntry {
 function entriesOf<T extends InstanceRecord>(
   records: Record<string, T>,
   summary: (record: T) => Figure[],
+  only: readonly string[] | undefined,
 ): InstanceEntry[] {
   return Object.keys(records)
+    .filter((id) => only === undefined || only.includes(id))
     .sort(compareInstanceIds)
     .map((id) => ({ id, record: records[id], summary: summary(records[id]) }))
 }
@@ -54,14 +56,17 @@ function entriesOf<T extends InstanceRecord>(
  * read-only, whichever Driver publishes it (so one bank's two sources sit side by side). A card per
  * instance: its label, its owning Driver and its live key readings; a measurement the instance has
  * not published reads `—`. Each card opens the instance's own page (`InstanceView`). The batteries
- * view lists leisure and starter batteries alike; which one every screen reads is chosen on the
- * Power page (`BatteryChoiceButton`).
+ * view lists leisure and starter batteries alike. Opened from a Driver's page, it lists only that
+ * Driver's instances (`ids`), the ones its page counts.
  */
 export function InstancesView({
   type,
+  ids,
   onOpen,
 }: {
   type: ListedType
+  /** Only these instances: a Driver's, when opened from its page. Every one without. */
+  ids?: readonly string[]
   /** Opens one instance's own page, by its `instanceKey`. */
   onOpen: (key: string) => void
 }) {
@@ -70,10 +75,10 @@ export function InstancesView({
   const { batteries, solar, chargers } = state
   const entries =
     type === 'battery'
-      ? entriesOf(batteries, batterySummary)
+      ? entriesOf(batteries, batterySummary, ids)
       : type === 'solar'
-        ? entriesOf(solar, solarSummary)
-        : entriesOf(chargers, chargerSummary)
+        ? entriesOf(solar, solarSummary, ids)
+        : entriesOf(chargers, chargerSummary, ids)
 
   if (entries.length === 0) {
     return (

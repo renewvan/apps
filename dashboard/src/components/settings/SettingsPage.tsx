@@ -12,6 +12,7 @@ import {
   instanceKey,
   instanceLabel,
   parseInstanceKey,
+  type EntityType,
   type InstanceType,
 } from '@renewvan/core/drivers'
 import { gpsSummary, sensorLabel } from '@renewvan/core/sensors'
@@ -256,6 +257,12 @@ export const SettingsPage = memo(function SettingsPage({
   // Back goes to the page you came from. An entity list (Batteries, GPS, Tanks…) is opened from a
   // Driver's page, so it steps back there while a Driver is open (`?driver=`), else to Devices; an
   // instance page steps back to the list of its type; every other view has one fixed parent.
+  // An instances list opened from a Driver's page lists that Driver's instances, the ones its page
+  // counts; opened from Devices, every one.
+  const driverIds = (type: EntityType) =>
+    driverRow === undefined
+      ? undefined
+      : (driverRow.entities.find((entity) => entity.type === type)?.ids ?? [])
   const parentOf = (id: SettingsSubView): SettingsView => {
     if (id === 'instance' && instance) return INSTANCE_LIST[instance.type]
     if (ENTITY_LISTS.includes(id)) return driverRow === undefined ? 'drivers' : 'driver'
@@ -353,11 +360,11 @@ export const SettingsPage = memo(function SettingsPage({
       case 'heater':
         return <HeaterView />
       case 'batteries':
-        return <InstancesView type="battery" onOpen={openInstance} />
+        return <InstancesView type="battery" ids={driverIds('battery')} onOpen={openInstance} />
       case 'solar':
-        return <InstancesView type="solar" onOpen={openInstance} />
+        return <InstancesView type="solar" ids={driverIds('solar')} onOpen={openInstance} />
       case 'chargers':
-        return <InstancesView type="charger" onOpen={openInstance} />
+        return <InstancesView type="charger" ids={driverIds('charger')} onOpen={openInstance} />
       case 'instance':
         return instance === undefined ? null : (
           <InstanceView

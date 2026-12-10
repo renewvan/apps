@@ -295,7 +295,8 @@ export function DriverView({ id }: { id: string }) {
                 key={type}
                 label={label}
                 description={describe(type, ids)}
-                onPress={() => openSettings(view)}
+                // An instances list gets the Driver, to list only the ones counted here.
+                onPress={() => openSettings(view, isListedType(type) ? row.key : undefined)}
               />
             ) : (
               <NavRow
@@ -597,6 +598,8 @@ export function HeaterView() {
 // Batteries, solar chargers, chargers
 
 type ListedType = 'battery' | 'solar' | 'charger'
+const isListedType = (type: EntityType): type is ListedType =>
+  type === 'battery' || type === 'solar' || type === 'charger'
 
 /**
  * A battery, solar charger or charger record read through one shape: the three share most of their
@@ -628,11 +631,22 @@ function summaryOf(type: ListedType, record: PowerRecord): string[] {
   return figures.map(figureText)
 }
 
-export function InstancesView({ type }: { type: ListedType }) {
+/**
+ * Every instance of one type on the bus; opened from a Driver's page (`driver`, its key), only
+ * that Driver's, the ones its page counts.
+ */
+export function InstancesView({ type, driver }: { type: ListedType; driver?: string }) {
   const { state, drivers } = useSettingsData()
   const records: Record<string, PowerRecord> =
     type === 'battery' ? state.batteries : type === 'solar' ? state.solar : state.chargers
-  const ids = Object.keys(records).sort(compareInstanceIds)
+  const only =
+    driver === undefined
+      ? undefined
+      : (drivers.find((row) => row.key === driver)?.entities.find((entity) => entity.type === type)
+          ?.ids ?? [])
+  const ids = Object.keys(records)
+    .filter((id) => only === undefined || only.includes(id))
+    .sort(compareInstanceIds)
   if (ids.length === 0) return <Empty>{EMPTY_TEXT[type]}</Empty>
 
   return (

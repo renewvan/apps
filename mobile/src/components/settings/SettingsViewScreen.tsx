@@ -146,15 +146,15 @@ function content(view: SettingsView, id: string): ReactNode {
     case 'heater':
       return <HeaterView />
     case 'batteries':
-      return <InstancesView type="battery" />
+      return <InstancesView type="battery" driver={id} />
     case 'primary-battery':
       return <BatteryChoiceView choice="primary" />
     case 'starter-battery':
       return <BatteryChoiceView choice="starter" />
     case 'solar':
-      return <InstancesView type="solar" />
+      return <InstancesView type="solar" driver={id} />
     case 'chargers':
-      return <InstancesView type="charger" />
+      return <InstancesView type="charger" driver={id} />
     case 'instance':
       return <InstanceView id={id} />
     case 'general':
