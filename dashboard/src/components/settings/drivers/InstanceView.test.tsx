@@ -133,6 +133,28 @@ describe('Settings device page', () => {
     })
   })
 
+  it('shows a starter battery as its voltage and alarm only', () => {
+    open('/?page=settings&view=instance&instance=battery:hq-input', {
+      batteries: {
+        'hq-input': {
+          name: 'Orion XS input',
+          kind: 'starter',
+          voltage_v: 12.2,
+          voltage_alarm: 'low',
+        } as Battery,
+      },
+    })
+
+    const readings = screen.getByLabelText('Orion XS input readings')
+    expect(
+      Object.fromEntries(
+        within(readings)
+          .getAllByRole('term')
+          .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+      ),
+    ).toEqual({ Voltage: '12.20V', Alarm: 'Low' })
+  })
+
   it('has no History row for a charger, and a history link to one lands on its page', () => {
     open('/?page=settings&view=instance-history&instance=charger:ip22')
 

@@ -1519,7 +1519,7 @@ describe('App shell Relays page', () => {
       await receiveBank('wattcycle', 61)
       await receiveBank('512', 83)
 
-      await user.click(screen.getByRole('button', { name: 'Choose the primary battery' }))
+      await user.click(screen.getByRole('button', { name: /choose the primary battery/ }))
       const selector = screen.getByRole('radiogroup', {
         name: 'Primary battery',
       })

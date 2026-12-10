@@ -1,9 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button, Label, Popover, Radio, RadioGroup } from '@heroui/react'
-import { instanceLabel } from '@renewvan/core/drivers'
-import { AUTO_PRIMARY_BATTERY, starterSourceNote } from '@renewvan/core/power'
-import { batteryChoiceInstances, type BatteryChoice } from '@renewvan/core/van'
+import { batteryChoiceOptions, type BatteryChoice } from '@renewvan/core/van'
 import { useCommands } from '@/hooks/useCommands'
 import { useLiveVan } from '@/hooks/useLiveVan'
 
@@ -14,25 +12,15 @@ const TITLE: Record<BatteryChoice, string> = {
 
 /**
  * A shared battery choice (hub ADR 0019, 0037) as radios: Auto, then each instance of that kind
- * labelled like its card. The choice is the hub's, so every client follows it; the note says what
- * is actually read now, which differs from the choice while the chosen instance is absent.
- * Picking a radio applies at once.
+ * labelled like its card (`batteryChoiceOptions`, the phone app's too). The choice is the hub's, so
+ * every client follows it; the note says what is actually read now, which differs from the choice
+ * while the chosen instance is absent. Picking a radio applies at once.
  */
 export function BatteryChoiceList({ choice }: { choice: BatteryChoice }) {
   const van = useLiveVan()
   const commands = useCommands()
   const starter = choice === 'starter'
-  const choices = [
-    { value: AUTO_PRIMARY_BATTERY, label: 'Auto' },
-    ...batteryChoiceInstances(van, choice).map(({ id, record }) => ({
-      value: id,
-      label: instanceLabel(id, record, van.drivers),
-    })),
-  ]
-  const labelOf = (id: string) => choices.find((c) => c.value === id)?.label ?? id
-  const selection = van.batteryChoice[choice]
-  // The battery every page reads: the choice, or Auto's pick while the chosen one is not there.
-  const current = starter ? van.starterBattery : van.primaryBattery
+  const { options: choices, selection, note } = batteryChoiceOptions(van, choice)
 
   return (
     <div className="flex flex-col gap-3">
@@ -58,27 +46,15 @@ export function BatteryChoiceList({ choice }: { choice: BatteryChoice }) {
           </Radio>
         ))}
       </RadioGroup>
-      {current?.id !== undefined ? (
-        <p className="text-muted px-1 text-sm">
-          {current.mode === 'fallback'
-            ? `${selection} is not available, using ${labelOf(current.id)}`
-            : `Reading from ${labelOf(current.id)}`}
-        </p>
-      ) : (
-        // An older Driver reports the starter battery on another device, not as an instance.
-        starter &&
-        van.starterBattery !== undefined && (
-          <p className="text-muted px-1 text-sm">{starterSourceNote(van.starterBattery)}</p>
-        )
-      )}
+      {note !== undefined && <p className="text-muted px-1 text-sm">{note}</p>}
     </div>
   )
 }
 
 /**
  * Where a shared battery choice is made on the Power page: `children` (the battery it reads now)
- * as a button that opens the choice, once there are two instances to choose between; otherwise
- * `children` as they are.
+ * as a button that opens the choice, while there are two instances to choose between (reporting or
+ * not, so a choice of a silent one can still be undone); otherwise `children` as they are.
  */
 export function BatteryChoiceButton({
   choice,
@@ -89,16 +65,17 @@ export function BatteryChoiceButton({
 }) {
   const van = useLiveVan()
   const [open, setOpen] = useState(false)
-  if (batteryChoiceInstances(van, choice).length < 2) return children
+  if (!batteryChoiceOptions(van, choice).choosable) return children
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
+      {/* Named by its text first (WCAG 2.5.3), at least 24 px tall for a finger (2.5.8). */}
       <Button
         variant="ghost"
         size="sm"
-        aria-label={`Choose the ${TITLE[choice].toLowerCase()}`}
-        className="text-muted h-auto min-w-0 gap-0.5 px-1 py-0.5"
+        className="text-muted h-auto min-h-8 min-w-0 gap-0.5 px-2 py-1"
       >
         {children}
+        <span className="sr-only">, choose the {TITLE[choice].toLowerCase()}</span>
         <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
       </Button>
       <Popover.Content className="w-72">

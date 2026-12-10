@@ -218,6 +218,37 @@ describe('PowerPage', () => {
 
       expect(screen.queryByTestId('power-battery-source')).not.toBeInTheDocument()
     })
+
+    it('keeps the choice open while the chosen battery is silent, so it can be undone', () => {
+      render(page({ '512': house, wattcycle: { soc_pct: 61 } }, 'wattcycle'))
+
+      expect(screen.getByTestId('power-battery-source')).toHaveTextContent('Battery: House')
+      expect(screen.getByRole('button', { name: /choose the primary battery/ })).toBeInTheDocument()
+    })
+
+    describe('the starter battery line', () => {
+      const starters = {
+        '512': house,
+        'hq-input': { kind: 'starter', name: 'Orion XS input', voltage_v: 12.6 },
+        'if02-aux': { kind: 'starter', name: 'SmartShunt aux', voltage_v: 12.5 },
+      } as Record<string, Partial<Battery>>
+      afterEach(() => window.localStorage.removeItem('renewvan-dashboard-show-starter'))
+
+      it('names the starter battery read, with two to choose between', () => {
+        render(page(starters, 'auto'))
+
+        expect(screen.getByTestId('power-starter-source')).toHaveTextContent(
+          'Starter battery: Orion XS input',
+        )
+      })
+
+      it('is gone while this browser hides the starter battery', () => {
+        window.localStorage.setItem('renewvan-dashboard-show-starter', 'false')
+        render(page(starters, 'auto'))
+
+        expect(screen.queryByTestId('power-starter-source')).not.toBeInTheDocument()
+      })
+    })
   })
 
   describe('the battery tile in the Tiles layout', () => {

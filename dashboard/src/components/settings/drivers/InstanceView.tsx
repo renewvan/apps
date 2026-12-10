@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { instanceLabel, ownerName, type InstanceType } from '@renewvan/core/drivers'
-import type { Battery, Charger, Solar } from '@/types'
+import { isStarterBattery, type Battery, type Charger, type Solar } from '@/types'
 import { formatYieldAmount } from '@renewvan/core/history'
 import { DetailList, DetailRow, LinkRow } from '../shared/DetailList'
 import { useLiveVan } from '@/hooks/useLiveVan'
@@ -12,7 +12,7 @@ import { RelayDetails } from './RelaysView'
 import { TemperatureDetails } from './TemperatureView'
 import { TiltDetails } from './TiltView'
 import { BmsDetails } from './BmsDetails'
-import { amps, chargeStateLabel, measured, volts } from '@renewvan/core/power'
+import { amps, chargeStateLabel, measured, STARTER_ALARM_LABELS, volts } from '@renewvan/core/power'
 
 /** One headline reading: its label, the number (`null` while not published) and its unit. */
 type Stat = [label: string, value: string | null, unit: string]
@@ -69,6 +69,20 @@ function statsOf(
     }
   }
   const battery = record as Partial<Battery>
+  // A starter battery reports its voltage and the Driver's alarm, nothing else (hub ADR 0037).
+  if (isStarterBattery(battery)) {
+    return {
+      stats: [
+        ['Voltage', measured(battery.voltage_v, fixed(2)), 'V'],
+        [
+          'Alarm',
+          battery.voltage_alarm === undefined ? null : STARTER_ALARM_LABELS[battery.voltage_alarm],
+          '',
+        ],
+      ],
+      rows: [],
+    }
+  }
   return {
     stats: [
       ['Charge', measured(battery.soc_pct, whole), '%'],

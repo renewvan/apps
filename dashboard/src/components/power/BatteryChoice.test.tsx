@@ -114,7 +114,9 @@ describe('BatteryChoiceButton', () => {
       both,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Choose the starter battery' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Orion XS input, choose the starter battery' }),
+    )
 
     expect(screen.getByRole('radiogroup', { name: 'Starter battery' })).toBeInTheDocument()
   })
