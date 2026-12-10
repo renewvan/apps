@@ -1513,7 +1513,6 @@ describe('App shell Relays page', () => {
 
       await receive('renewvan/hub/primary-battery', '"wattcycle"')
       expect(within(power).getByText('61%')).toBeInTheDocument()
-      expect(within(power).getByTestId('power-battery-source')).toHaveTextContent('wattcycle')
 
       // A cleared topic reads as Auto again.
       await receive('renewvan/hub/primary-battery', '')
@@ -1522,13 +1521,12 @@ describe('App shell Relays page', () => {
       consoleWarn.mockClear()
     })
 
-    it('publishes the choice made from the Power page to the hub set topic', async () => {
+    it('publishes the choice made in Settings › General › Energy to the hub set topic', async () => {
       const user = userEvent.setup()
-      await renderAt(KIOSK_WIDTH, '/?page=power')
+      await renderAt(KIOSK_WIDTH, '/?page=settings&view=power-page')
       await receiveBank('wattcycle', 61)
       await receiveBank('512', 83)
 
-      await user.click(screen.getByRole('button', { name: /choose the primary battery/ }))
       const selector = screen.getByRole('radiogroup', {
         name: 'Primary battery',
       })

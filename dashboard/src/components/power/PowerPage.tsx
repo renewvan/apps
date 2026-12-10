@@ -47,34 +47,14 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   const hasBattery = primary !== undefined
   const primaryChoice = batteryChoiceOptions(van, 'primary')
   const starterChoice = batteryChoiceOptions(van, 'starter')
-  // Named, and chosen, while the van has an instance of the kind: counting silent ones, so a
-  // choice of a bank whose Driver went offline can still be undone.
-  const namesSource = primaryChoice.choosable && primary !== undefined
   const isMobile = useIsMobile()
   // The longest chart on this page (the phone card's 14 days); the shorter tiles take what they need.
   const firstSolarRecord = useFirstSolarWithHistory(van.firstSolar, SOLAR_HISTORY_DAYS)
   const cardSource =
     batterySourceLabel(van) ?? (primaryChoice.choosable ? primaryChoice.current : undefined)
+  // The phone's cards open the shared choices; the kiosk's are in Settings › General › Energy.
   // The flow's starter battery: absent while this browser hides it (`useShownFlow`).
   const starterShown = flow.starter !== undefined && starterChoice.choosable
-  const sourceNote = (
-    <div className="flex shrink-0 items-center justify-center gap-4">
-      {namesSource && (
-        <BatteryChoiceButton choice="primary">
-          <span data-testid="power-battery-source" className="text-muted text-xs">
-            Battery: {primaryChoice.current}
-          </span>
-        </BatteryChoiceButton>
-      )}
-      {starterShown && (
-        <BatteryChoiceButton choice="starter">
-          <span data-testid="power-starter-source" className="text-muted text-xs">
-            Starter battery: {starterChoice.current}
-          </span>
-        </BatteryChoiceButton>
-      )}
-    </div>
-  )
 
   if (isMobile) {
     return (
@@ -145,7 +125,6 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
           No data yet
         </div>
       )}
-      {sourceNote}
     </section>
   )
 }

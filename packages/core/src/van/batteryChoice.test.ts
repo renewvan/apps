@@ -70,6 +70,9 @@ describe('batteryChoiceOptions', () => {
       'primary',
     )
     expect(options.choosable).toBe(true)
+    expect(options.options.find((option) => option.value === 'bank')?.description).toBe(
+      'Not reporting',
+    )
     expect(options.note).toBe('bank is not available, using 512')
   })
 

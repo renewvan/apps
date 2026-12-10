@@ -196,59 +196,32 @@ describe('PowerPage', () => {
       expect(screen.getByText('83')).toBeInTheDocument()
     })
 
-    it('follows the selected instance and names it under the layout', () => {
+    it('follows the selected instance', () => {
       render(page({ '512': house, wattcycle: bank }, 'wattcycle'))
 
       expect(screen.getByText('61')).toBeInTheDocument()
       expect(screen.queryByText('83')).not.toBeInTheDocument()
-      expect(screen.getByTestId('power-battery-source')).toHaveTextContent(
-        'Battery: Wattcycle · wattcycle',
-      )
     })
 
     it('falls back to Auto while the selected instance is not on the bus', () => {
       render(page({ '512': house, wattcycle: bank }, 'gone'))
 
       expect(screen.getByText('83')).toBeInTheDocument()
-      expect(screen.getByTestId('power-battery-source')).toHaveTextContent('Battery: House')
     })
 
-    it('names a single battery too, so its choice is always findable', () => {
-      render(page({ '512': house }, 'auto'))
+    it('offers no battery choice on the kiosk: that is in Settings › General › Energy', () => {
+      render(
+        page(
+          {
+            '512': house,
+            wattcycle: bank,
+            'hq-input': { kind: 'starter', name: 'Orion XS input', voltage_v: 12.6 },
+          } as Record<string, Partial<Battery>>,
+          'auto',
+        ),
+      )
 
-      expect(screen.getByTestId('power-battery-source')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /choose the primary battery/ })).toBeInTheDocument()
-    })
-
-    it('keeps the choice open while the chosen battery is silent, so it can be undone', () => {
-      render(page({ '512': house, wattcycle: { soc_pct: 61 } }, 'wattcycle'))
-
-      expect(screen.getByTestId('power-battery-source')).toHaveTextContent('Battery: House')
-      expect(screen.getByRole('button', { name: /choose the primary battery/ })).toBeInTheDocument()
-    })
-
-    describe('the starter battery line', () => {
-      const starters = {
-        '512': house,
-        'hq-input': { kind: 'starter', name: 'Orion XS input', voltage_v: 12.6 },
-        'if02-aux': { kind: 'starter', name: 'SmartShunt aux', voltage_v: 12.5 },
-      } as Record<string, Partial<Battery>>
-      afterEach(() => window.localStorage.removeItem('renewvan-dashboard-show-starter'))
-
-      it('names the starter battery read, with two to choose between', () => {
-        render(page(starters, 'auto'))
-
-        expect(screen.getByTestId('power-starter-source')).toHaveTextContent(
-          'Starter battery: Orion XS input',
-        )
-      })
-
-      it('is gone while this browser hides the starter battery', () => {
-        window.localStorage.setItem('renewvan-dashboard-show-starter', 'false')
-        render(page(starters, 'auto'))
-
-        expect(screen.queryByTestId('power-starter-source')).not.toBeInTheDocument()
-      })
+      expect(screen.queryByRole('button', { name: /choose the/ })).not.toBeInTheDocument()
     })
   })
 

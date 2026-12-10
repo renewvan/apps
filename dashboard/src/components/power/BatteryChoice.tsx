@@ -40,6 +40,7 @@ export function BatteryChoiceList({ choice }: { choice: BatteryChoice }) {
           >
             <Radio.Content className="static! flex-1 after:absolute after:inset-0">
               <Label className="text-sm font-medium">{c.label}</Label>
+              {c.description && <p className="text-muted text-xs">{c.description}</p>}
             </Radio.Content>
             <Radio.Control className="border-muted! size-5! shrink-0 rounded-full! border-2!">
               <Radio.Indicator className="rounded-full! before:rounded-full! after:rounded-full!" />
