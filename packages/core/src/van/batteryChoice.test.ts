@@ -19,6 +19,7 @@ function van(state: Partial<RenewvanBusState>, rest: Partial<LiveVanInput> = {})
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     winterMode: null,
     demoMode: false,
     status: 'connected',

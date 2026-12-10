@@ -33,7 +33,7 @@ async function openVan(vanDetails: VanDetails | null) {
   )
 }
 
-describe('Settings › My Van › Van', () => {
+describe('Settings › Profile › Van', () => {
   it('shows the details the hub shares', async () => {
     await openVan({ ...EMPTY_VAN_DETAILS, name: 'Bluey', plate: '1234 ABC' })
     expect(screen.getByLabelText('Name').props.defaultValue).toBe('Bluey')
