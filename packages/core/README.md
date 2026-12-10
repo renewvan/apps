@@ -20,7 +20,7 @@ the package, imports are relative; an area may use another area's entry and the 
 | `@renewvan/core/history`    | `src/history/`    | The Flux queries, the InfluxDB CSV parser and the solar yield views (each app keeps its own fetch)                                                        |
 | `@renewvan/core/sensors`    | `src/sensors/`    | Temperatures and their bands, GPS, tilt, heater rules, the van marker, the forecast, byte and uptime                                                      |
 | `@renewvan/core/relays`     | `src/relays/`     | Relay groups and the relays' order, both shared hub settings                                                                                              |
-| `@renewvan/core/map`        | `src/map/`        | The basemap's MapLibre style (Protomaps flavors), typed with MapLibre's style-spec                                                                        |
+| `@renewvan/core/map`        | `src/map/`        | The basemap style, empty style, opening view and zoom, data credits, place-name lookup                                                                    |
 | `@renewvan/core/icons`      | `src/icons/`      | The icon names each Settings picker offers and `iconKey`; each app maps the names to its lucide components                                                |
 | `@renewvan/core/van`        | `src/van/`        | The Live van (`liveVan`): the van as a client shows it, drawn from the bus state with the trust rules                                                     |
 | `@renewvan/core/alerts`     | `src/alerts/`     | The alert rules off the Live van: which are open (`desiredAlerts`), `reconcile`, the Demo mode rule                                                       |

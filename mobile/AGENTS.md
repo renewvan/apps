@@ -88,7 +88,8 @@ Docs: https://docs.expo.dev/eas/index.md
   dashboard's `config/runtimeEnv.ts`: different inputs and defaults, so not shared), the `useNow`
   and `useSolarYieldHistory` hooks, the widget catalogue (`src/lib/widgets.ts`, the dashboard's
   `START_WIDGET_IDS`) and the Live van's provider (`src/bus/LiveVanProvider.tsx`, the dashboard's
-  `hooks/useLiveVan.ts`). A change to one is checked against the other.
+  `hooks/useLiveVan.ts`), and the place-name and weather hooks (`useLocationName`, `useWeather`; the
+  URLs and parsers are core's). A change to one is checked against the other.
 - The Start-page dials (`@renewvan/core/dial`), the Settings row summaries
   (`@renewvan/core/drivers`' `entitySummary`), the van's details (`@renewvan/core/vanDetails`) and
   the temperature bands (`@renewvan/core/sensors`' `temperatureBand`) are core's. Core carries a

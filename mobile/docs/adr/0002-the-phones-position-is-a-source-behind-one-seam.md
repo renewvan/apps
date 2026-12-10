@@ -1,5 +1,7 @@
 # The phone's position is a source behind one seam, not a map feature
 
+Status: the position-source part is superseded by [0010](0010-the-van-is-the-maps-subject-the-phone-a-dot-beside-it.md): the phone is no longer a stand-in for the van. The one seam (`usePosition()`) and the permission flow stand.
+
 When the van has no usable GPS, the app can stand in the phone's own position. It is read through one seam, `usePosition()` in `src/location/`, which returns the position, its source (`van`, `phone` or `none`) and the permission status; the permission flow lives there too. The map, the Home map widget and any future CarPlay or Android Auto screen read the same seam, and the code under it knows nothing about MapLibre or any screen. Foreground-only for now; background location, if a car screen needs it, changes that module and the config plugin, not its callers.
 
 ## Considered options

@@ -1,6 +1,7 @@
 # 0002. Third-party licences are a generated, checked-in file with a drift test
 
-Status: accepted
+Status: superseded. About no longer lists software licences, only the map's data credits;
+the generator, its lists and its drift test were removed.
 
 ## Context
 

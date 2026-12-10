@@ -8,6 +8,9 @@ hand; everything else is generated from them and committed:
 - `svg/`: the logo masters (`symbol` blue, ink, white; `lockup` light, dark, ink, white; `avatar`
   blue, dark, light). They come from the design tool; replace a file rather than editing it.
 
+`src/van.ts` is hand-edited too but generates nothing: the van art's SVG path data (side and rear
+outlines, the silhouette, the map marker's filled van) that both apps wrap in their own SVG.
+
 After changing either:
 
 ```bash
