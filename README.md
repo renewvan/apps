@@ -20,6 +20,10 @@ hub, the Drivers, the logger, the website): [hub ADR 0032](https://github.com/re
 └── vite.config.ts     lint, format and staged-file rules for the workspace
 ```
 
+Home widgets show a feature's state but never turn it on or off (the Primary battery, the heater's
+commands): that is done on the feature's own page or in Settings
+([mobile ADR 0009](mobile/docs/adr/0009-home-widgets-toggle-nothing.md)).
+
 ## Quickstart
 
 One pnpm workspace (pnpm 11, pinned in `package.json`; [Vite+](https://viteplus.dev) `vp` provides

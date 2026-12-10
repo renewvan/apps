@@ -345,6 +345,12 @@ describe('StartPage heater widget', () => {
     expect(within(slides[1]).queryByRole('heading')).not.toBeInTheDocument()
   })
 
+  it('has no commands switch: that is turned on or off on the Heater page or in Settings', () => {
+    renderAt(JUST_BELOW_KIOSK_WIDTH, { layout: ['heater'], heater: HEATER, heaters: HEATERS })
+    const card = screen.getByLabelText('Cabin heater widget')
+    expect(within(card).queryByRole('switch')).not.toBeInTheDocument()
+  })
+
   describe('carousel', () => {
     const heaterCard = () => screen.getByLabelText('Cabin heater widget')
     // The slides are found by their role description: the off-screen one is `aria-hidden`, which

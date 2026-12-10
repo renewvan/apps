@@ -72,7 +72,8 @@ function HeaterTitle({
   commands,
 }: {
   label: string
-  commands: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }
+  /** The commands switch; absent on the Start widget, which toggles nothing (mobile ADR 0009). */
+  commands?: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }
 }) {
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-2">
@@ -81,27 +82,29 @@ function HeaterTitle({
         <span className="truncate">{label}</span>
       </h2>
       {/* The label hangs below the switch (absolute), so the header keeps the switch's height. */}
-      <div className="relative flex items-center">
-        <Switch
-          isSelected={commands.on}
-          isDisabled={commands.disabled}
-          onChange={commands.onChange}
-        >
-          <Switch.Content>
-            <Label className="sr-only">{`${label} controls`}</Label>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
-        {/* The switch's own state in words; the dial and the info line say what the heater does. */}
-        <span
-          aria-hidden="true"
-          className="text-muted absolute top-full left-1/2 mt-1.5 -translate-x-1/2 text-[10px] leading-none whitespace-nowrap"
-        >
-          {commands.on ? 'Enabled' : 'Disabled'}
-        </span>
-      </div>
+      {commands && (
+        <div className="relative flex items-center">
+          <Switch
+            isSelected={commands.on}
+            isDisabled={commands.disabled}
+            onChange={commands.onChange}
+          >
+            <Switch.Content>
+              <Label className="sr-only">{`${label} controls`}</Label>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
+          {/* The switch's own state in words; the dial and the info line say what the heater does. */}
+          <span
+            aria-hidden="true"
+            className="text-muted absolute top-full left-1/2 mt-1.5 -translate-x-1/2 text-[10px] leading-none whitespace-nowrap"
+          >
+            {commands.on ? 'Enabled' : 'Disabled'}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -381,14 +384,8 @@ export function HeaterCard({
           style={{ '--tone': tone, '--tone-fg': toneFg } as CSSProperties}
         >
           <Card.Header className={HEADER_CLASS}>
-            <HeaterTitle
-              label={label}
-              commands={{
-                on: commandsOn,
-                disabled: frozen || !reporting,
-                onChange: (on) => commands.setHeaterCommandsEnabled(id, on),
-              }}
-            />
+            {/* No commands switch: it is turned on or off on the Heater page or in Settings. */}
+            <HeaterTitle label={label} />
           </Card.Header>
           <Card.Content className="px-0 pb-5">
             <Carousel

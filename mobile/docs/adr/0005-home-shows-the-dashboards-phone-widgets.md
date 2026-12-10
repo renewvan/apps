@@ -14,3 +14,4 @@ Home is the dashboard's phone Start page, widget for widget: Weather, Map, Energ
 - A widget the van has no device for still stays out of sight (0001); the dashboard shows it with an empty state instead.
 - A phone that saved a layout keeps its order for the widgets that remain; the others are dropped, and the new ones appear at their default place.
 - A new Home widget starts in the dashboard.
+- A Home widget toggles nothing: settings are changed on the widget's page or in Settings ([0009](0009-home-widgets-toggle-nothing.md)).
