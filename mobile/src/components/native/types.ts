@@ -57,3 +57,13 @@ export interface NativeSliderProps {
   /** Called once, when the thumb is let go: the moment to send a command. */
   onCommit: (value: number) => void
 }
+
+export interface NativeColorPickerProps {
+  title: string
+  isOpen: boolean
+  /** `#rrggbb` the picker opens on. */
+  value: string
+  /** Called once with the chosen `#rrggbb`; the caller closes the picker. */
+  onDone: (color: string) => void
+  onCancel: () => void
+}

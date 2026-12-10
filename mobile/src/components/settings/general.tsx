@@ -18,7 +18,13 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import { ensureNotificationPermission } from '@/alerts/notifications'
 import { AUTO_SLEEP_TIMEOUT_CHOICES, type AutoSleepTimeoutMinutes } from '@renewvan/core'
-import { confirm, NativeButton, NativeSlider, NativeTextField } from '@/components/native'
+import {
+  confirm,
+  NativeButton,
+  NativeColorPicker,
+  NativeSlider,
+  NativeTextField,
+} from '@/components/native'
 import { tabular } from '@/components/ui'
 import { panelsFor } from '@/config/relayPanels'
 import { classifyHost, hubRouteText } from '@renewvan/core/connection'
@@ -40,7 +46,6 @@ import { batteryChoiceOptions } from '@renewvan/core/van'
 import { BatteryChoiceView } from '@/components/power/BatteryChoiceView'
 import { useCommands } from '@/bus/commands'
 import {
-  HEX_COLOR,
   VAN_COLOR_PRESETS,
   VAN_FIELDS,
   VAN_LABELS,
@@ -749,14 +754,20 @@ function checkColor(fill: string): string {
 }
 
 /**
- * The van's colour on the map: swatches (the first is the default accent) and a typed `#rrggbb`
- * for any other. An empty value is the default. shortcut: no colour wheel (needs a native
- * module), upgrade if typing a hex proves a chore.
+ * The van's colour on the map: swatches (the first is the default accent) and a colour wheel for
+ * any other, as the dashboard's system picker. An empty value is the default.
  */
 function VanColor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { colors } = useTheme()
-  const [hex, setHex] = useState(value && !VAN_COLOR_PRESETS.includes(value) ? value : '')
-  const swatch = (fill: string, selected: boolean, label: string, onPress: () => void) => (
+  const [picking, setPicking] = useState(false)
+  const custom = value !== '' && !VAN_COLOR_PRESETS.includes(value)
+  const swatch = (
+    fill: string,
+    selected: boolean,
+    label: string,
+    onPress: () => void,
+    empty?: string,
+  ) => (
     <Pressable
       key={label}
       accessibilityRole="radio"
@@ -768,7 +779,11 @@ function VanColor({ value, onChange }: { value: string; onChange: (value: string
         { backgroundColor: fill, borderColor: selected ? colors.foreground : colors.border },
       ]}
     >
-      {selected && <Check size={22} color={checkColor(fill)} strokeWidth={3} />}
+      {selected ? (
+        <Check size={22} color={checkColor(fill)} strokeWidth={3} />
+      ) : (
+        empty && <Text style={{ color: colors.foreground, fontSize: 20 }}>{empty}</Text>
+      )}
     </Pressable>
   )
   return (
@@ -782,15 +797,22 @@ function VanColor({ value, onChange }: { value: string; onChange: (value: string
         {VAN_COLOR_PRESETS.map((color) =>
           swatch(color, value === color, color, () => onChange(color)),
         )}
+        {swatch(
+          custom ? value : 'transparent',
+          custom,
+          'Custom colour',
+          () => setPicking(true),
+          '+',
+        )}
       </View>
-      <NativeTextField
-        label="Custom colour (#rrggbb)"
-        defaultValue={hex}
-        error={hex !== '' && !HEX_COLOR.test(hex) ? 'Use the form #rrggbb.' : undefined}
-        onChangeText={(text) => {
-          const next = text.trim()
-          setHex(next)
-          if (HEX_COLOR.test(next)) onChange(next)
+      <NativeColorPicker
+        title="Colour on the map"
+        isOpen={picking}
+        value={value || colors.accent}
+        onCancel={() => setPicking(false)}
+        onDone={(color) => {
+          setPicking(false)
+          if (color !== value) onChange(color)
         }}
       />
     </View>
