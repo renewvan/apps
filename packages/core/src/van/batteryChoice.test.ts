@@ -73,7 +73,13 @@ describe('batteryChoiceOptions', () => {
     expect(options.note).toBe('bank is not available, using 512')
   })
 
-  it('has nothing to choose with one instance, and names an older Driver reading', () => {
+  it('is choosable with a single instance, so the choice is always findable', () => {
+    const options = batteryChoiceOptions(van({ batteries: { '512': leisure() } }), 'primary')
+    expect(options.choosable).toBe(true)
+    expect(options.options.map((option) => option.value)).toEqual(['auto', '512'])
+  })
+
+  it('has nothing to choose with only an older Driver reading, and names it', () => {
     const orion = { voltage_v: 13, input_voltage_v: 12.4, source: 'alternator', name: 'Orion XS' }
     const options = batteryChoiceOptions(
       van({ batteries: { '512': leisure() }, chargers: { orion: orion as Charger } }),
