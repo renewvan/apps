@@ -1,6 +1,7 @@
 import { Pressable, Switch, Text, TextInput, View } from 'react-native'
 import type {
   NativeButtonProps,
+  NativeColorPickerProps,
   NativeSwitchProps,
   NativeTextFieldProps,
   SegmentedProps,
@@ -15,6 +16,21 @@ export const confirm = jest.fn()
 
 export function ConfirmHost() {
   return null
+}
+
+// The colour picker as its two buttons: Done picks `#123abc`, as a drag to that colour would.
+export function NativeColorPicker({ isOpen, onDone, onCancel }: NativeColorPickerProps) {
+  if (!isOpen) return null
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Done"
+        onPress={() => onDone('#123abc')}
+      />
+    </View>
+  )
 }
 
 export function NativeButton({

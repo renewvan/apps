@@ -59,6 +59,31 @@ describe('Settings › Profile › Van', () => {
     expect(mockSetVanDetail.mock.calls).toEqual([['name', null]])
   })
 
+  it('sends a custom colour once, when the picker closes with Done', async () => {
+    await openVan(EMPTY_VAN_DETAILS)
+    await fireEvent.press(screen.getByLabelText('Custom colour'))
+    expect(mockSetVanDetail).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByLabelText('Done'))
+
+    expect(mockSetVanDetail.mock.calls).toEqual([['color', '#123abc']])
+    expect(screen.queryByLabelText('Done')).toBeNull()
+  })
+
+  it('sends nothing when the colour picker is cancelled', async () => {
+    await openVan(EMPTY_VAN_DETAILS)
+    await fireEvent.press(screen.getByLabelText('Custom colour'))
+    await fireEvent.press(screen.getByLabelText('Cancel'))
+    expect(mockSetVanDetail).not.toHaveBeenCalled()
+  })
+
+  it('marks a colour that is not a preset as the custom one', async () => {
+    await openVan({ ...EMPTY_VAN_DETAILS, color: '#123abc' })
+    expect(screen.getByLabelText('Custom colour').props.accessibilityState).toEqual({
+      checked: true,
+    })
+  })
+
   it('sends nothing for a field left unchanged', async () => {
     await openVan({ ...EMPTY_VAN_DETAILS, name: 'Bluey' })
     await fireEvent(screen.getByLabelText('Name'), 'blur')
