@@ -128,10 +128,12 @@ bake credentials into a custom image. A plain `vp run build` outside a container
 Start a release from **Actions → Release → Run workflow**, or
 `gh workflow run release.yml -f bump=patch` (`minor`, `major`, or `-f version=0.2.0`
 to set it explicitly). One run works out the next version from the latest `v*` tag,
-commits the `package.json` bump (`chore: release vX.Y.Z`) to `main`, tags that commit,
-creates the GitHub release and builds and publishes
-`ghcr.io/<owner>/dashboard:<tag>` (and `:latest`) from it, so `main` always holds the
-version of its latest release, which the Firmware page shows. `hub`'s deployment
+stamps it into `package.json` in a release commit (`chore: release vX.Y.Z`) that only the
+tag points at, creates the GitHub release and builds and publishes
+`ghcr.io/<owner>/dashboard:<tag>` (and `:latest`) from it. Nothing is pushed to `main`
+(it can stay branch-protected), so `main`'s `package.json` keeps an old version: the
+latest tag is the version, and a dev build reads that tag instead
+(`vite.config.ts`). `hub`'s deployment
 compose file pins the image by tag (never builds from source — see
 `hub/docs/adr/0001-compose-services-via-pinned-images-not-git-submodules.md`).
 
