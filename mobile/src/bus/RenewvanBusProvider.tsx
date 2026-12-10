@@ -5,8 +5,8 @@ import type { BrokerConfig } from '@/session/hubClient'
 import {
   emptyBusData,
   reduceBusMessage,
-  REAL_ROOT,
   sendCommand,
+  TOPIC_ALL,
   visibleState,
   type BusData,
   type ConnectionStatus,
@@ -103,7 +103,7 @@ export function RenewvanBusProvider({
       if (disposed) return
       setStatus('connected')
       // One wildcard: `renewvan/#` already covers `renewvan/demo/#`.
-      client.subscribe(`${REAL_ROOT}/#`)
+      client.subscribe(TOPIC_ALL)
     })
     client.on('reconnect', onStatus('connecting'))
     client.on('close', onStatus('disconnected'))

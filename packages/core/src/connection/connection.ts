@@ -4,7 +4,7 @@ import { plmnOperatorName } from './plmn'
 
 /**
  * The cellular uplink's state model, derived from the router entity
- * (`renewvan/router/<id>/*`) + the router Driver's health
+ * (`renewvan/entity/router/<id>/*`) + the router Driver's health
  * (`state.drivers.router`). Pure decision function (tailscaleStatusText
  * precedent): the component renders, this decides.
  *

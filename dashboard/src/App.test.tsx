@@ -135,7 +135,7 @@ async function receiveAlarmingTank() {
     alarm_state: 'alarm',
   }
   for (const [property, value] of Object.entries(properties)) {
-    await receive(`renewvan/tank/fresh/${property}`, JSON.stringify(value))
+    await receive(`renewvan/entity/tank/fresh/${property}`, JSON.stringify(value))
   }
 }
 
@@ -546,9 +546,9 @@ describe('App shell URL state', () => {
 
 /** A tilt record the driver has published, as the retained topics arrive: live angles, `ok`. */
 async function receiveLiveTilt() {
-  await receive('renewvan/tilt/tilt/roll_deg', '-2.2')
-  await receive('renewvan/tilt/tilt/pitch_deg', '4')
-  await receive('renewvan/tilt/tilt/status', JSON.stringify('ok'))
+  await receive('renewvan/entity/tilt/tilt/roll_deg', '-2.2')
+  await receive('renewvan/entity/tilt/tilt/pitch_deg', '4')
+  await receive('renewvan/entity/tilt/tilt/status', JSON.stringify('ok'))
 }
 
 /** The tilt driver's retained Driver info and health, as it publishes them on connect. */
@@ -560,8 +560,8 @@ async function receiveTiltDriver(health: 'online' | 'offline') {
     publishes: ['tilt'],
     version: 'v0.3.0',
   }
-  await receive('renewvan/tilt/info', JSON.stringify(info))
-  await receive('renewvan/tilt/health', health)
+  await receive('renewvan/driver/tilt/info', JSON.stringify(info))
+  await receive('renewvan/driver/tilt/health', health)
 }
 
 // Which tilt is trusted is the Live van's rule (`@renewvan/core/van`, tested there); this checks a
@@ -581,7 +581,7 @@ describe('App shell Start page tilt', () => {
     expect(screen.getByTestId('tilt-pitch')).toHaveTextContent('+4.0°')
 
     // The driver dies: the broker's last will flips health, but `status ok` and the angles stay.
-    await receive('renewvan/tilt/health', 'offline')
+    await receive('renewvan/driver/tilt/health', 'offline')
 
     expect(screen.queryByTestId('tilt-pitch')).not.toBeInTheDocument()
   })
@@ -590,7 +590,7 @@ describe('App shell Start page tilt', () => {
 /** Publishes one tank property-by-property over the mocked bus, as the hub does. */
 async function receiveTank(id: string, properties: Record<string, unknown>) {
   for (const [property, value] of Object.entries(properties)) {
-    await receive(`renewvan/tank/${id}/${property}`, JSON.stringify(value))
+    await receive(`renewvan/entity/tank/${id}/${property}`, JSON.stringify(value))
   }
 }
 
@@ -911,8 +911,8 @@ describe('App shell header', () => {
   it('publishes a Dashboard change as a JSON payload on the hyphenated /set topic', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    await receive('renewvan/kiosk/display/brightness', '70')
-    await receive('renewvan/kiosk/display/auto-sleep-enabled', 'false')
+    await receive('renewvan/hub/kiosk/display/brightness', '70')
+    await receive('renewvan/hub/kiosk/display/auto-sleep-enabled', 'false')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     const pane = screen.getByTestId('pane-settings')
     await user.click(within(pane).getByRole('button', { name: /^Dashboard/ }))
@@ -920,7 +920,7 @@ describe('App shell header', () => {
 
     await user.click(within(pane).getByRole('switch', { name: 'Auto-sleep' }))
     expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/kiosk/display/auto-sleep-enabled/set',
+      'renewvan/hub/kiosk/display/auto-sleep-enabled/set',
       'true',
       { qos: 1, retain: false },
     )
@@ -929,7 +929,7 @@ describe('App shell header', () => {
     act(() => within(pane).getByRole('slider', { name: 'Brightness' }).focus())
     await user.keyboard('{ArrowRight}')
     expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/kiosk/display/brightness/set',
+      'renewvan/hub/kiosk/display/brightness/set',
       '71',
       { qos: 1, retain: false },
     )
@@ -1294,10 +1294,10 @@ describe('App shell Relays page', () => {
 
   /** What the relay Driver leaves on the bus: its info and health, then a named relay and its state. */
   async function receiveRelayDriver(health: 'online' | 'offline') {
-    await receive('renewvan/esp32-16x-relay/info', JSON.stringify(RELAY_INFO))
-    await receive('renewvan/esp32-16x-relay/health', health)
-    await receive('renewvan/relay/relay_01/name', '"Ceiling lights"')
-    await receive('renewvan/relay/relay_01/state', 'false')
+    await receive('renewvan/driver/esp32-16x-relay/info', JSON.stringify(RELAY_INFO))
+    await receive('renewvan/driver/esp32-16x-relay/health', health)
+    await receive('renewvan/entity/relay/relay_01/name', '"Ceiling lights"')
+    await receive('renewvan/entity/relay/relay_01/state', 'false')
   }
 
   const lights = (word: 'Off' | 'On') =>
@@ -1322,10 +1322,14 @@ describe('App shell Relays page', () => {
 
     await user.click(lights('On'))
 
-    expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith('renewvan/relay/relay_01/set', 'true', {
-      qos: 1,
-      retain: false,
-    })
+    expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/entity/relay/relay_01/set',
+      'true',
+      {
+        qos: 1,
+        retain: false,
+      },
+    )
   })
 
   it('files the relay under the group the hub plugin publishes, and Unassigned until then', async () => {
@@ -1352,8 +1356,8 @@ describe('App shell Relays page', () => {
   it('lists the groups in the order of the hub list, and falls back to the stock groups until it arrives', async () => {
     await renderAt(KIOSK_WIDTH, '/?page=switches')
     await receiveRelayDriver('online')
-    await receive('renewvan/relay/relay_02/name', '"Fridge"')
-    await receive('renewvan/relay/relay_02/state', 'false')
+    await receive('renewvan/entity/relay/relay_02/name', '"Fridge"')
+    await receive('renewvan/entity/relay/relay_02/state', 'false')
     await receive(
       'renewvan/hub/relay-groups',
       JSON.stringify({ relay_01: 'Lights', relay_02: 'Awning' }),
@@ -1387,8 +1391,8 @@ describe('App shell Relays page', () => {
   it('lists the relays of a card in the hub order, with no grips on the control page', async () => {
     await renderAt(KIOSK_WIDTH, '/?page=switches')
     await receiveRelayDriver('online')
-    await receive('renewvan/relay/relay_02/name', '"Reading lamp"')
-    await receive('renewvan/relay/relay_02/state', 'false')
+    await receive('renewvan/entity/relay/relay_02/name', '"Reading lamp"')
+    await receive('renewvan/entity/relay/relay_02/state', 'false')
     await receive(
       'renewvan/hub/relay-groups',
       JSON.stringify({ relay_01: 'Lights', relay_02: 'Lights' }),
@@ -1409,8 +1413,8 @@ describe('App shell Relays page', () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH, '/?page=settings&view=relay-group&group=Lights')
     await receiveRelayDriver('online')
-    await receive('renewvan/relay/relay_02/name', '"Reading lamp"')
-    await receive('renewvan/relay/relay_02/state', 'false')
+    await receive('renewvan/entity/relay/relay_02/name', '"Reading lamp"')
+    await receive('renewvan/entity/relay/relay_02/state', 'false')
     await receive(
       'renewvan/hub/relay-groups',
       JSON.stringify({ relay_01: 'Lights', relay_02: 'Lights' }),
@@ -1435,7 +1439,7 @@ describe('App shell Relays page', () => {
     await receiveRelayDriver('online')
     await user.click(lights('On'))
 
-    await receive('renewvan/relay/relay_01/state', 'true')
+    await receive('renewvan/entity/relay/relay_01/state', 'true')
 
     expect(lights('On')).toBeChecked()
     expect(lights('On')).toBeEnabled()
@@ -1457,10 +1461,10 @@ describe('App shell Relays page', () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH, '/?page=switches')
     await receive('renewvan/demo/enabled', 'true')
-    await receive('renewvan/demo/esp32-16x-relay/info', JSON.stringify(RELAY_INFO))
-    await receive('renewvan/demo/esp32-16x-relay/health', 'online')
-    await receive('renewvan/demo/relay/relay_01/name', '"Ceiling lights"')
-    await receive('renewvan/demo/relay/relay_01/state', 'true')
+    await receive('renewvan/demo/driver/esp32-16x-relay/info', JSON.stringify(RELAY_INFO))
+    await receive('renewvan/demo/driver/esp32-16x-relay/health', 'online')
+    await receive('renewvan/demo/entity/relay/relay_01/name', '"Ceiling lights"')
+    await receive('renewvan/demo/entity/relay/relay_01/state', 'true')
 
     expect(lights('On')).toBeDisabled()
     expect(lights('Off')).toBeDisabled()
@@ -1505,7 +1509,7 @@ describe('App shell Relays page', () => {
     await user.type(field, 'Galley light{Enter}')
 
     expect(mqtt.publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/relay/relay_01/name/set',
+      'renewvan/entity/relay/relay_01/name/set',
       '"Galley light"',
       { qos: 1, retain: false },
     )
@@ -1519,10 +1523,10 @@ describe('App shell Relays page', () => {
 
   describe('the shared Primary battery', () => {
     async function receiveBank(id: string, soc: number) {
-      await receive(`renewvan/battery/${id}/soc_pct`, String(soc))
-      await receive(`renewvan/battery/${id}/voltage_v`, '13.2')
-      await receive(`renewvan/battery/${id}/current_a`, '1')
-      await receive(`renewvan/battery/${id}/power_w`, '13')
+      await receive(`renewvan/entity/battery/${id}/soc_pct`, String(soc))
+      await receive(`renewvan/entity/battery/${id}/voltage_v`, '13.2')
+      await receive(`renewvan/entity/battery/${id}/current_a`, '1')
+      await receive(`renewvan/entity/battery/${id}/power_w`, '13')
     }
 
     it('reads the Power page from the retained choice, Auto (first by id) without one', async () => {
@@ -1577,7 +1581,7 @@ describe('App shell entity icons', () => {
       status: 'ok',
       temperature_c: 12,
     })) {
-      await receive(`renewvan/temperature/outdoor/${property}`, JSON.stringify(value))
+      await receive(`renewvan/entity/temperature/outdoor/${property}`, JSON.stringify(value))
     }
 
     await user.click(screen.getByRole('radio', { name: 'Fuel' }))

@@ -10,7 +10,7 @@ export { emptyBusData, reduceBusMessage, routerHealthOf, visibleState } from './
 // any `export { Commands }` specifier (the name is reserved for `codegenNativeCommands`), so mobile
 // could not compile a named re-export. Never re-export `Commands` by name in mobile either.
 export * from './commands'
-export { commandAllowed, DEMO_ROOT, REAL_ROOT } from './topics'
+export { commandAllowed, TOPIC_ALL } from './topics'
 export { sendCommand, type CommandClient } from './commandClient'
 export { iconKey, type IconEntity } from './icons/iconKey'
 

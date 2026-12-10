@@ -82,7 +82,7 @@ describe('useRenewvanBus connection', () => {
 
   it('feeds every message through the core reducer into the visible state', async () => {
     const { result } = await renderConnected()
-    receive('renewvan/tank/fresh/level_pct', '42')
+    receive('renewvan/entity/tank/fresh/level_pct', '42')
     expect(result.current.state.tanks.fresh).toEqual({ level_pct: 42 })
   })
 
@@ -103,8 +103,8 @@ describe('useRenewvanBus connection', () => {
 describe('useRenewvanBus Demo mode', () => {
   it('switches the visible van with the retained flag, on the same connection', async () => {
     const { result } = await renderConnected()
-    receive('renewvan/tank/fresh/level_pct', '42')
-    receive('renewvan/demo/tank/fresh/level_pct', '7')
+    receive('renewvan/entity/tank/fresh/level_pct', '42')
+    receive('renewvan/demo/entity/tank/fresh/level_pct', '7')
 
     receive('renewvan/demo/enabled', 'true')
     expect(result.current.state.tanks.fresh).toEqual({ level_pct: 7 })
@@ -116,7 +116,7 @@ describe('useRenewvanBus Demo mode', () => {
 
   it('asks for Demo mode without switching the view: the view follows the retained flag', async () => {
     const { result } = await renderConnected()
-    receive('renewvan/tank/fresh/level_pct', '42')
+    receive('renewvan/entity/tank/fresh/level_pct', '42')
 
     act(() => result.current.commands.setDemoMode(true))
 
@@ -134,7 +134,7 @@ describe('useRenewvanBus publish', () => {
     const { result } = await renderConnected()
     result.current.commands.setRelay('relay_01', true)
     expect(latest().publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/relay/relay_01/set',
+      'renewvan/entity/relay/relay_01/set',
       'true',
       {
         qos: 1,
@@ -156,7 +156,7 @@ describe('useRenewvanBus publish', () => {
     result.current.commands.setRelay('relay_01', true)
     result.current.commands.setKioskDisplayPower(false)
     expect(latest().publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/kiosk/display/power/set',
+      'renewvan/hub/kiosk/display/power/set',
       'off',
       { qos: 1, retain: false },
     )

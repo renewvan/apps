@@ -84,9 +84,9 @@ describe('RenewvanBusProvider', () => {
 
     const before = renders
     await act(() => {
-      mockClient.message('renewvan/relay/pump/driver', '"relays"')
-      mockClient.message('renewvan/relay/pump/state', 'true')
-      mockClient.message('renewvan/relay/pump/name', '"Water pump"')
+      mockClient.message('renewvan/entity/relay/pump/driver', '"relays"')
+      mockClient.message('renewvan/entity/relay/pump/state', 'true')
+      mockClient.message('renewvan/entity/relay/pump/name', '"Water pump"')
     })
     expect(renders).toBe(before)
 
@@ -115,7 +115,7 @@ describe('RenewvanBusProvider', () => {
       result.current.commands.setKioskDisplayPower(false)
     })
     expect(mockClient.publish).toHaveBeenCalledTimes(1)
-    expect(mockClient.publish).toHaveBeenCalledWith('renewvan/kiosk/display/power/set', 'off', {
+    expect(mockClient.publish).toHaveBeenCalledWith('renewvan/hub/kiosk/display/power/set', 'off', {
       qos: 1,
       retain: false,
     })
