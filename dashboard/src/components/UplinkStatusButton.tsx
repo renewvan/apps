@@ -72,7 +72,7 @@ function StatusDotRow({ label, tone, text }: { label: string; tone: string; text
 
 /**
  * Header button for the van's uplink (`CONTEXT.md`) — the cellular
- * connection through the router entity (`renewvan/router/<id>/*`). One
+ * connection through the router entity (`renewvan/entity/router/<id>/*`). One
  * morphing icon across five tiers (0–4 bars) whose tier comes from
  * `connectionTier` (`@renewvan/core/connection` owns the bands and the
  * offline/staleness rules). Bar glyphs are the custom four-bar tower

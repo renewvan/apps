@@ -22,7 +22,7 @@ export type TankAlarmState = 'ok' | 'alarm'
 export type TankAlarmDirection = 'low' | 'high'
 
 export interface Tank {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -113,7 +113,7 @@ export type BatteryKind = 'leisure' | 'starter'
  * only `voltage_v` and `voltage_alarm`: read it through {@link isStarterBattery}.
  */
 export interface Battery {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -230,7 +230,7 @@ export type StarterAlarm = 'ok' | 'low'
  * so a consumer must tolerate their absence. There is no array nameplate on the wire.
  */
 export interface Solar {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -267,7 +267,7 @@ export type ChargerSource = 'ac' | 'alternator' | 'dc' | 'unknown'
  * source. driver-venus publishes no `power_w`, so a consumer derives watts from voltage × current.
  */
 export interface Charger {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -321,7 +321,7 @@ export interface GpsSatellite {
 }
 
 export interface Gps {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -382,7 +382,7 @@ export type TemperatureStatus = 'ok' | 'no_reading' | 'disconnected'
  * Same partial-accumulation caveat as {@link isCompleteTank}.
  */
 export interface TemperatureSensor {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   name: string
   unit: TemperatureUnit
@@ -405,7 +405,7 @@ export type TiltStatus = 'ok' | 'sensor_error'
  * as {@link isCompleteTank}.
  */
 export interface Tilt {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -420,7 +420,7 @@ export interface Tilt {
  * `name` before its first `state`; a consumer treats a missing `state` as unknown.
  */
 export interface Relay {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   state?: boolean
   name?: string
@@ -443,7 +443,7 @@ export type HeaterMode = 'heater_temperature' | 'external_temperature' | 'power'
  * command is ignored.
  */
 export interface Heater {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   name?: string
   phase?: HeaterPhase
@@ -478,7 +478,7 @@ export type NetworkType = '2g' | '3g' | 'lte' | 'nr' | 'unknown'
  * missing fields rather than crashing or hiding).
  */
 export interface Router {
-  /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
+  /** Key of the owning Driver (`renewvan/driver/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
@@ -497,7 +497,7 @@ export interface Router {
 export type DriverHealth = 'online' | 'offline'
 
 /**
- * The retained `renewvan/<driver>/info` payload (hub `driver-info.schema.json`): the Driver's manifest
+ * The retained `renewvan/driver/<driver>/info` payload (hub `driver-info.schema.json`): the Driver's manifest
  * plus its build-stamped `version` and optional `board_serial` and `ip`. `publishes` is optional here
  * only because the dashboard's structural check requires it to be a list of strings *if present*.
  */
@@ -600,7 +600,7 @@ export type AutoSleepTimeoutMinutes = 1 | 5 | 15 | 30
 export const AUTO_SLEEP_TIMEOUT_CHOICES: readonly AutoSleepTimeoutMinutes[] = [1, 5, 15, 30]
 
 /**
- * The kiosk's display as its host plugin reports it (`renewvan/kiosk/display/*`). Each is null
+ * The kiosk's display as its host plugin reports it (`renewvan/hub/kiosk/display/*`). Each is null
  * until its retained topic arrives: a van with no kiosk plugin never publishes them, and a control
  * for a value nobody reported stays disabled.
  */

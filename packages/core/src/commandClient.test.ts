@@ -7,26 +7,26 @@ function client(connected = true) {
 
 describe('sendCommand', () => {
   it('sends nothing without a client', () => {
-    expect(sendCommand(null, false, 'renewvan/relay/relay_01/set', 'true')).toBe(false)
-    expect(sendCommand(undefined, false, 'renewvan/relay/relay_01/set', 'true')).toBe(false)
+    expect(sendCommand(null, false, 'renewvan/entity/relay/relay_01/set', 'true')).toBe(false)
+    expect(sendCommand(undefined, false, 'renewvan/entity/relay/relay_01/set', 'true')).toBe(false)
   })
 
   it('sends nothing while disconnected: now or never, no offline queue', () => {
     const c = client(false)
 
-    expect(sendCommand(c, false, 'renewvan/relay/relay_01/set', 'true')).toBe(false)
+    expect(sendCommand(c, false, 'renewvan/entity/relay/relay_01/set', 'true')).toBe(false)
     expect(c.publish).not.toHaveBeenCalled()
   })
 
   it('sends nothing to the real van in Demo mode', () => {
     const c = client()
 
-    expect(sendCommand(c, true, 'renewvan/relay/relay_01/set', 'true')).toBe(false)
+    expect(sendCommand(c, true, 'renewvan/entity/relay/relay_01/set', 'true')).toBe(false)
     expect(c.publish).not.toHaveBeenCalled()
   })
 
   it.each([
-    'renewvan/kiosk/display/brightness/set',
+    'renewvan/hub/kiosk/display/brightness/set',
     'renewvan/hub/primary-battery/set',
     'renewvan/demo/enabled/set',
   ])('sends %s in Demo mode', (topic) => {
@@ -39,10 +39,14 @@ describe('sendCommand', () => {
   it('sends at QoS 1, never retained', () => {
     const c = client()
 
-    expect(sendCommand(c, false, 'renewvan/relay/relay_01/set', 'true')).toBe(true)
-    expect(c.publish).toHaveBeenCalledExactlyOnceWith('renewvan/relay/relay_01/set', 'true', {
-      qos: 1,
-      retain: false,
-    })
+    expect(sendCommand(c, false, 'renewvan/entity/relay/relay_01/set', 'true')).toBe(true)
+    expect(c.publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/entity/relay/relay_01/set',
+      'true',
+      {
+        qos: 1,
+        retain: false,
+      },
+    )
   })
 })

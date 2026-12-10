@@ -11,10 +11,9 @@ import {
   type TailscaleStatus,
 } from './types'
 import {
-  DEMO_ROOT,
-  ENTITY_DOMAINS,
+  DRIVER_PATTERN,
+  ENTITY_PATTERN,
   KIOSK_PREFIX,
-  REAL_ROOT,
   TOPIC_AUTO_SLEEP_ENABLED,
   TOPIC_AUTO_SLEEP_TIMEOUT,
   TOPIC_BRIGHTNESS,
@@ -52,28 +51,6 @@ export const emptyBusData: BusData = {
   vanDetails: null,
   relayOrder: [],
   winterMode: null,
-}
-
-// `<id>/<property>` is exactly two segments, so `<id>/name/set` and `<id>/unit/set` Command topics
-// (three) never match.
-function entityPattern(root: string): RegExp {
-  return new RegExp(`^${root}/(${ENTITY_DOMAINS.join('|')})/([^/]+)/([^/]+)$`)
-}
-const ENTITY_PATTERN = { real: entityPattern(REAL_ROOT), demo: entityPattern(DEMO_ROOT) }
-
-/**
- * `<root>/<driver>/info` and `<root>/<driver>/health`: three segments, so never an entity topic
- * (four). `demo` sits where a Driver key would on the real root and is reserved: it is the
- * simulated van's namespace, never a Driver, so its own `renewvan/demo/health` (retained on real
- * brokers) cannot become one.
- */
-function driverPattern(root: string, reserved: string | null): RegExp {
-  const key = reserved === null ? '[^/]+' : `(?!${reserved}/)[^/]+`
-  return new RegExp(`^${root}/(${key})/(info|health)$`)
-}
-const DRIVER_PATTERN = {
-  real: driverPattern(REAL_ROOT, 'demo'),
-  demo: driverPattern(DEMO_ROOT, null),
 }
 
 /**

@@ -1,7 +1,7 @@
 # Heater page
 
 The Heater page controls the cabin heater (an Autoterm AIR 2D, read and written over UART by
-`renewvan/driver-autoterm`). The dashboard only talks to the hub's `renewvan/heater/<id>/*` topics; the
+`renewvan/driver-autoterm`). The dashboard only talks to the hub's `renewvan/entity/heater/<id>/*` topics; the
 contract and the command safety rules are hub ADR 0021 and `hub/schema/heater.schema.json`.
 
 It is laid out for the 800×480 kiosk with the bottom bar pinned or hidden, and reflows on a phone:

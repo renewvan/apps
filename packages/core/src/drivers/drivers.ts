@@ -2,7 +2,7 @@ import type { DriverInfo, RenewvanBusState } from '../types'
 
 /**
  * Settings → Drivers, derived from the bus: one row per **Driver** (anything that publishes onto the
- * bus, identified by its `renewvan/<driver>/info|health` topics), plus a **fallback row** per entity
+ * bus, identified by its `renewvan/driver/<driver>/info|health` topics), plus a **fallback row** per entity
  * type that no Driver claims, so a partial rollout never leaves Settings blank. This is the one
  * place that maps entity types to their bus state field and old label.
  */
@@ -93,7 +93,7 @@ function driverName(key: string): string {
 const compareNames = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 
-/** One entity instance and the Driver key it names, if any (`renewvan/<entity>/<id>/driver`). */
+/** One entity instance and the Driver key it names, if any (`renewvan/entity/<entity>/<id>/driver`). */
 interface Instance {
   id: string
   driver: string | undefined

@@ -20,7 +20,10 @@ describe('buildCommands', () => {
 
     commands.setKioskBrightness(42)
 
-    expect(publish).toHaveBeenCalledExactlyOnceWith('renewvan/kiosk/display/brightness/set', '42')
+    expect(publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/hub/kiosk/display/brightness/set',
+      '42',
+    )
   })
 
   it('publishes auto-sleep as a JSON boolean', () => {
@@ -31,12 +34,12 @@ describe('buildCommands', () => {
 
     expect(publish).toHaveBeenNthCalledWith(
       1,
-      'renewvan/kiosk/display/auto-sleep-enabled/set',
+      'renewvan/hub/kiosk/display/auto-sleep-enabled/set',
       'true',
     )
     expect(publish).toHaveBeenNthCalledWith(
       2,
-      'renewvan/kiosk/display/auto-sleep-enabled/set',
+      'renewvan/hub/kiosk/display/auto-sleep-enabled/set',
       'false',
     )
     expect(publish).toHaveBeenCalledTimes(2)
@@ -48,7 +51,7 @@ describe('buildCommands', () => {
     commands.setKioskAutoSleepTimeoutMinutes(15)
 
     expect(publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/kiosk/display/auto-sleep-timeout-minutes/set',
+      'renewvan/hub/kiosk/display/auto-sleep-timeout-minutes/set',
       '15',
     )
   })
@@ -59,8 +62,8 @@ describe('buildCommands', () => {
     commands.setKioskDisplayPower(true)
     commands.setKioskDisplayPower(false)
 
-    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/kiosk/display/power/set', 'on')
-    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/kiosk/display/power/set', 'off')
+    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/hub/kiosk/display/power/set', 'on')
+    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/hub/kiosk/display/power/set', 'off')
     expect(publish).toHaveBeenCalledTimes(2)
   })
 
@@ -81,7 +84,7 @@ describe('buildCommands', () => {
     commands.setTemperatureName('outdoor', 'Galley roof')
 
     expect(publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/temperature/outdoor/name/set',
+      'renewvan/entity/temperature/outdoor/name/set',
       '"Galley roof"',
     )
   })
@@ -92,7 +95,7 @@ describe('buildCommands', () => {
     commands.setTemperatureUnit('28-000000259026', 'F')
 
     expect(publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/temperature/28-000000259026/unit/set',
+      'renewvan/entity/temperature/28-000000259026/unit/set',
       '"F"',
     )
   })
@@ -103,8 +106,8 @@ describe('buildCommands', () => {
     commands.setRelay('relay_03', true)
     commands.setRelay('relay_03', false)
 
-    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/relay/relay_03/set', 'true')
-    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/relay/relay_03/set', 'false')
+    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/entity/relay/relay_03/set', 'true')
+    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/entity/relay/relay_03/set', 'false')
     expect(publish).toHaveBeenCalledTimes(2)
   })
 
@@ -114,7 +117,7 @@ describe('buildCommands', () => {
     commands.setRelayName('relay_03', 'Water "pump"')
 
     expect(publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/relay/relay_03/name/set',
+      'renewvan/entity/relay/relay_03/name/set',
       '"Water \\"pump\\""',
     )
   })
@@ -125,8 +128,8 @@ describe('buildCommands', () => {
     commands.setHeaterRunning('air2d', true)
     commands.setHeaterRunning('air2d', false)
 
-    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/heater/air2d/set', 'true')
-    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/heater/air2d/set', 'false')
+    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/entity/heater/air2d/set', 'true')
+    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/entity/heater/air2d/set', 'false')
     expect(publish).toHaveBeenCalledTimes(2)
   })
 
@@ -135,7 +138,10 @@ describe('buildCommands', () => {
 
     commands.setHeaterMode('air2d', 'power')
 
-    expect(publish).toHaveBeenCalledExactlyOnceWith('renewvan/heater/air2d/mode/set', '"power"')
+    expect(publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/entity/heater/air2d/mode/set',
+      '"power"',
+    )
   })
 
   it('publishes a heater setpoint and power level as JSON numbers', () => {
@@ -144,8 +150,8 @@ describe('buildCommands', () => {
     commands.setHeaterSetpoint('air2d', 21)
     commands.setHeaterPowerLevel('air2d', 4)
 
-    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/heater/air2d/setpoint_c/set', '21')
-    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/heater/air2d/power_level/set', '4')
+    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/entity/heater/air2d/setpoint_c/set', '21')
+    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/entity/heater/air2d/power_level/set', '4')
     expect(publish).toHaveBeenCalledTimes(2)
   })
 
@@ -155,7 +161,7 @@ describe('buildCommands', () => {
     commands.setHeaterCommandsEnabled('air2d', true)
 
     expect(publish).toHaveBeenCalledExactlyOnceWith(
-      'renewvan/heater/air2d/commands_enabled/set',
+      'renewvan/entity/heater/air2d/commands_enabled/set',
       'true',
     )
   })
@@ -165,7 +171,10 @@ describe('buildCommands', () => {
 
     commands.setHeaterVentilating('air2d', true)
 
-    expect(publish).toHaveBeenCalledExactlyOnceWith('renewvan/heater/air2d/ventilating/set', 'true')
+    expect(publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/entity/heater/air2d/ventilating/set',
+      'true',
+    )
   })
 
   it('publishes heater thermostat as a bare JSON boolean on thermostat/set', () => {
@@ -173,7 +182,10 @@ describe('buildCommands', () => {
 
     commands.setHeaterThermostat('air2d', false)
 
-    expect(publish).toHaveBeenCalledExactlyOnceWith('renewvan/heater/air2d/thermostat/set', 'false')
+    expect(publish).toHaveBeenCalledExactlyOnceWith(
+      'renewvan/entity/heater/air2d/thermostat/set',
+      'false',
+    )
   })
 
   it("publishes the tilt level capture and reset on that sensor's level_zero/set topic", () => {
@@ -182,8 +194,16 @@ describe('buildCommands', () => {
     commands.setTiltLevel('tilt')
     commands.resetTiltLevel('tilt')
 
-    expect(publish).toHaveBeenNthCalledWith(1, 'renewvan/tilt/tilt/level_zero/set', '"capture"')
-    expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/tilt/tilt/level_zero/set', '"reset"')
+    expect(publish).toHaveBeenNthCalledWith(
+      1,
+      'renewvan/entity/tilt/tilt/level_zero/set',
+      '"capture"',
+    )
+    expect(publish).toHaveBeenNthCalledWith(
+      2,
+      'renewvan/entity/tilt/tilt/level_zero/set',
+      '"reset"',
+    )
     expect(publish).toHaveBeenCalledTimes(2)
   })
 
@@ -290,9 +310,9 @@ describe('buildCommands', () => {
 describe('commandAllowed', () => {
   it('sends every Command outside Demo mode', () => {
     for (const topic of [
-      'renewvan/relay/relay_01/set',
-      'renewvan/heater/cabin/set',
-      'renewvan/temperature/indoor/name/set',
+      'renewvan/entity/relay/relay_01/set',
+      'renewvan/entity/heater/cabin/set',
+      'renewvan/entity/temperature/indoor/name/set',
       'renewvan/hub/relay-groups/set',
     ]) {
       expect(commandAllowed(false, topic)).toBe(true)
@@ -301,12 +321,12 @@ describe('commandAllowed', () => {
 
   it('holds back every entity and shared-setting Command in Demo mode: the demo ids overlap the real ids', () => {
     for (const topic of [
-      'renewvan/relay/relay_03/set',
-      'renewvan/relay/relay_03/name/set',
-      'renewvan/heater/cabin/set',
-      'renewvan/heater/cabin/mode/set',
-      'renewvan/temperature/indoor/name/set',
-      'renewvan/tilt/tilt/level_zero/set',
+      'renewvan/entity/relay/relay_03/set',
+      'renewvan/entity/relay/relay_03/name/set',
+      'renewvan/entity/heater/cabin/set',
+      'renewvan/entity/heater/cabin/mode/set',
+      'renewvan/entity/temperature/indoor/name/set',
+      'renewvan/entity/tilt/tilt/level_zero/set',
       'renewvan/hub/icons/set',
       'renewvan/hub/relay-groups/set',
       'renewvan/hub/relay-group-list/set',
@@ -323,10 +343,10 @@ describe('commandAllowed', () => {
 
   it('lets kiosk Commands, the battery choices and the Demo switch through in Demo mode', () => {
     for (const topic of [
-      'renewvan/kiosk/display/brightness/set',
-      'renewvan/kiosk/display/power/set',
-      'renewvan/kiosk/display/auto-sleep-enabled/set',
-      'renewvan/kiosk/display/auto-sleep-timeout-minutes/set',
+      'renewvan/hub/kiosk/display/brightness/set',
+      'renewvan/hub/kiosk/display/power/set',
+      'renewvan/hub/kiosk/display/auto-sleep-enabled/set',
+      'renewvan/hub/kiosk/display/auto-sleep-timeout-minutes/set',
       // A shared hub setting (which battery every client headlines), not a Command to a Driver.
       'renewvan/hub/primary-battery/set',
       'renewvan/hub/starter-battery/set',
@@ -349,8 +369,8 @@ describe('commandAllowed', () => {
     commands.setRelay('relay_01', true)
     commands.setHeaterRunning('cabin', true)
     expect(sent).toEqual([
-      'renewvan/kiosk/display/brightness/set',
-      'renewvan/kiosk/display/power/set',
+      'renewvan/hub/kiosk/display/brightness/set',
+      'renewvan/hub/kiosk/display/power/set',
       'renewvan/hub/primary-battery/set',
       'renewvan/demo/enabled/set',
     ])

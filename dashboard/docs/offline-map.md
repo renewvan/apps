@@ -273,7 +273,7 @@ a fresh checkout shows the real map. A local file always wins. If the session ha
 push to the Pi all use the same file: no copy, no second extract. `public/maps/basemap.pmtiles` is
 git-ignored (`*.pmtiles`), so it never reaches a commit.
 
-Then run `vp dev` with a GPS fix inside the file's area (`renewvan/gps/<id>/latitude` and
+Then run `vp dev` with a GPS fix inside the file's area (`renewvan/entity/gps/<id>/latitude` and
 `longitude`, plus `fix_quality` and `satellites_in_use`), or use Demo mode. Demo mode drives in
 downtown Freiburg (hub `schema/demo/gps.van.demo.json`, starting at the Münster, 47.9955 N
 7.8529 E), so a Basemap that covers Freiburg draws it. A fix outside the file's area shows the empty

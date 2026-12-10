@@ -4,8 +4,8 @@ import {
   buildCommands,
   emptyBusData,
   reduceBusMessage,
-  REAL_ROOT,
   sendCommand,
+  TOPIC_ALL,
   visibleState,
   type BusData,
   type Commands,
@@ -109,7 +109,7 @@ export function useRenewvanBus(): RenewvanBus {
     client.on('connect', () => {
       if (disposed) return
       setStatus('connected')
-      client.subscribe(`${REAL_ROOT}/#`)
+      client.subscribe(TOPIC_ALL)
     })
     client.on('reconnect', onStatus('connecting'))
     client.on('close', onStatus('disconnected'))

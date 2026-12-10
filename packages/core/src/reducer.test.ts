@@ -35,9 +35,9 @@ describe('router entity', () => {
 
   it('accumulates router properties per id, JSON-scalars like other entities', () => {
     const state = real([
-      ['renewvan/router/main/signal_rsrp_dbm', '-85'],
-      ['renewvan/router/main/operator', '"26203"'],
-      ['renewvan/router/backup/network_type', '"lte"'],
+      ['renewvan/entity/router/main/signal_rsrp_dbm', '-85'],
+      ['renewvan/entity/router/main/operator', '"26203"'],
+      ['renewvan/entity/router/backup/network_type', '"lte"'],
     ])
     expect(state.routers).toEqual({
       main: { signal_rsrp_dbm: -85, operator: '26203' },
@@ -46,31 +46,41 @@ describe('router entity', () => {
   })
 
   it('stamps the receipt time of the latest router property per id', () => {
-    let data = reduceBusMessage(emptyBusData, 'renewvan/router/main/signal_rsrp_dbm', '-85', NOW)
-    data = reduceBusMessage(data, 'renewvan/router/main/operator', '"26203"', NOW + 30_000)
+    let data = reduceBusMessage(
+      emptyBusData,
+      'renewvan/entity/router/main/signal_rsrp_dbm',
+      '-85',
+      NOW,
+    )
+    data = reduceBusMessage(data, 'renewvan/entity/router/main/operator', '"26203"', NOW + 30_000)
     expect(data.real.routerUpdatedAt).toEqual({ main: NOW + 30_000 })
   })
 
   it('stamps the receipt time even when the router repeats a value: it is still alive', () => {
-    const first = feed([['renewvan/router/main/signal_rsrp_dbm', '-85']])
-    const again = reduceBusMessage(first, 'renewvan/router/main/signal_rsrp_dbm', '-85', NOW + 5)
+    const first = feed([['renewvan/entity/router/main/signal_rsrp_dbm', '-85']])
+    const again = reduceBusMessage(
+      first,
+      'renewvan/entity/router/main/signal_rsrp_dbm',
+      '-85',
+      NOW + 5,
+    )
     expect(again.real.routerUpdatedAt).toEqual({ main: NOW + 5 })
   })
 
-  it("tracks the driver's health from renewvan/router/health, ignoring unknown payloads", () => {
-    const online = feed([['renewvan/router/health', 'online']])
+  it("tracks the driver's health from renewvan/driver/router/health, ignoring unknown payloads", () => {
+    const online = feed([['renewvan/driver/router/health', 'online']])
     expect(routerHealthOf(online.real)).toBe('online')
-    const offline = feed([['renewvan/router/health', 'offline']], online)
+    const offline = feed([['renewvan/driver/router/health', 'offline']], online)
     expect(routerHealthOf(offline.real)).toBe('offline')
     // An unknown payload is not a health: the Driver reads as Unknown again.
-    const rebooting = feed([['renewvan/router/health', 'rebooting']], offline)
+    const rebooting = feed([['renewvan/driver/router/health', 'rebooting']], offline)
     expect(routerHealthOf(rebooting.real)).toBeNull()
   })
 
   it('reads an empty router/health payload as no health, not offline', () => {
     const data = feed([
-      ['renewvan/router/health', 'online'],
-      ['renewvan/router/health', ''],
+      ['renewvan/driver/router/health', 'online'],
+      ['renewvan/driver/router/health', ''],
     ])
     expect(routerHealthOf(data.real)).toBeNull()
   })
@@ -95,31 +105,31 @@ describe('display settings', () => {
   })
 
   it('reads the display power as a bare on or off, and ignores anything else', () => {
-    expect(display([['renewvan/kiosk/display/power', 'on']]).power).toBe('on')
+    expect(display([['renewvan/hub/kiosk/display/power', 'on']]).power).toBe('on')
     expect(
       display([
-        ['renewvan/kiosk/display/power', 'off'],
-        ['renewvan/kiosk/display/power', 'dim'],
+        ['renewvan/hub/kiosk/display/power', 'off'],
+        ['renewvan/hub/kiosk/display/power', 'dim'],
       ]).power,
     ).toBe('off')
   })
 
   it('parses auto-sleep-enabled as a boolean, and ignores anything else', () => {
-    expect(display([['renewvan/kiosk/display/auto-sleep-enabled', 'true']]).autoSleepEnabled).toBe(
-      true,
-    )
+    expect(
+      display([['renewvan/hub/kiosk/display/auto-sleep-enabled', 'true']]).autoSleepEnabled,
+    ).toBe(true)
     expect(
       display([
-        ['renewvan/kiosk/display/auto-sleep-enabled', 'false'],
-        ['renewvan/kiosk/display/auto-sleep-enabled', 'yes'],
+        ['renewvan/hub/kiosk/display/auto-sleep-enabled', 'false'],
+        ['renewvan/hub/kiosk/display/auto-sleep-enabled', 'yes'],
       ]).autoSleepEnabled,
     ).toBe(false)
   })
 
   it('parses brightness as an integer within 0-100', () => {
-    expect(display([['renewvan/kiosk/display/brightness', '70']]).brightness).toBe(70)
-    expect(display([['renewvan/kiosk/display/brightness', '0']]).brightness).toBe(0)
-    expect(display([['renewvan/kiosk/display/brightness', '100']]).brightness).toBe(100)
+    expect(display([['renewvan/hub/kiosk/display/brightness', '70']]).brightness).toBe(70)
+    expect(display([['renewvan/hub/kiosk/display/brightness', '0']]).brightness).toBe(0)
+    expect(display([['renewvan/hub/kiosk/display/brightness', '100']]).brightness).toBe(100)
   })
 
   it.each([
@@ -128,23 +138,23 @@ describe('display settings', () => {
     ['fractional', '42.5'],
     ['not a number', 'bright'],
   ])('ignores a brightness that is %s', (_, payload) => {
-    expect(display([['renewvan/kiosk/display/brightness', payload]]).brightness).toBeNull()
+    expect(display([['renewvan/hub/kiosk/display/brightness', payload]]).brightness).toBeNull()
   })
 
   // Changed from the dashboard, which read the empty payload (a cleared retained topic) as 0, a
   // black screen: it is not a brightness, so it is ignored.
   it('ignores an empty brightness payload instead of reading it as 0', () => {
     const data = display([
-      ['renewvan/kiosk/display/brightness', '42'],
-      ['renewvan/kiosk/display/brightness', ''],
+      ['renewvan/hub/kiosk/display/brightness', '42'],
+      ['renewvan/hub/kiosk/display/brightness', ''],
     ])
     expect(data.brightness).toBe(42)
   })
 
   it('parses auto-sleep-timeout-minutes only when it is one of the preset choices', () => {
-    const data = feed([['renewvan/kiosk/display/auto-sleep-timeout-minutes', '15']])
+    const data = feed([['renewvan/hub/kiosk/display/auto-sleep-timeout-minutes', '15']])
     expect(data.kiosk.autoSleepTimeoutMinutes).toBe(15)
-    const seven = feed([['renewvan/kiosk/display/auto-sleep-timeout-minutes', '7']], data)
+    const seven = feed([['renewvan/hub/kiosk/display/auto-sleep-timeout-minutes', '7']], data)
     expect(seven.kiosk.autoSleepTimeoutMinutes).toBe(15) // unchanged: 7 isn't a preset
   })
 
@@ -153,23 +163,23 @@ describe('display settings', () => {
   it.each(['5.0', ' 5', '5 ', '0x5', '05', '"5"'])(
     'ignores a timeout of %j that only numerically equals a preset',
     (payload) => {
-      const data = feed([['renewvan/kiosk/display/auto-sleep-timeout-minutes', payload]])
+      const data = feed([['renewvan/hub/kiosk/display/auto-sleep-timeout-minutes', payload]])
       expect(data.kiosk.autoSleepTimeoutMinutes).toBeNull()
     },
   )
 
-  // Changed from the dashboard, where any other `renewvan/kiosk/*` topic fell through to the Driver
-  // pattern, so `renewvan/kiosk/health` became a Driver called kiosk: the kiosk is a host plugin.
+  // Changed from the dashboard, where any other `renewvan/hub/kiosk/*` topic fell through to the Driver
+  // pattern, so `renewvan/hub/kiosk/health` became a Driver called kiosk: the kiosk is a host plugin.
   it('swallows every other kiosk topic: the kiosk plugin is never a Driver', () => {
     const data = feed([
-      ['renewvan/kiosk/health', 'online'],
+      ['renewvan/hub/kiosk/health', 'online'],
       [
-        'renewvan/kiosk/info',
+        'renewvan/hub/kiosk/info',
         JSON.stringify({ driver: 'kiosk', product: 'x', source: 'y', version: 'v1' }),
       ],
-      ['renewvan/kiosk/display/brightness/set', '50'],
-      ['renewvan/kiosk/display/power/set', 'off'],
-      ['renewvan/kiosk/display/unknown', '1'],
+      ['renewvan/hub/kiosk/display/brightness/set', '50'],
+      ['renewvan/hub/kiosk/display/power/set', 'off'],
+      ['renewvan/hub/kiosk/display/unknown', '1'],
     ])
     expect(data).toBe(emptyBusData)
   })
@@ -178,11 +188,11 @@ describe('display settings', () => {
 describe('temperature entity', () => {
   it('accumulates identity and live fields per sensor id', () => {
     const state = real([
-      ['renewvan/temperature/outdoor/name', '"Outdoor"'],
-      ['renewvan/temperature/outdoor/unit', '"F"'],
-      ['renewvan/temperature/outdoor/temperature_c', '31.5'],
-      ['renewvan/temperature/outdoor/status', '"ok"'],
-      ['renewvan/temperature/cpu/source', '"cpu"'],
+      ['renewvan/entity/temperature/outdoor/name', '"Outdoor"'],
+      ['renewvan/entity/temperature/outdoor/unit', '"F"'],
+      ['renewvan/entity/temperature/outdoor/temperature_c', '31.5'],
+      ['renewvan/entity/temperature/outdoor/status', '"ok"'],
+      ['renewvan/entity/temperature/cpu/source', '"cpu"'],
     ])
     expect(state.temperatures).toEqual({
       outdoor: { name: 'Outdoor', unit: 'F', temperature_c: 31.5, status: 'ok' },
@@ -192,10 +202,10 @@ describe('temperature entity', () => {
 
   it('ignores the <field>/set command topics, and reads the health topic as a Driver only', () => {
     const state = real([
-      ['renewvan/temperature/health', 'online'],
-      ['renewvan/temperature/outdoor/unit/set', '"F"'],
-      ['renewvan/temperature/outdoor/name/set', '"x"'],
-      ['renewvan/temperature/outdoor/status', '"ok"'],
+      ['renewvan/driver/temperature/health', 'online'],
+      ['renewvan/entity/temperature/outdoor/unit/set', '"F"'],
+      ['renewvan/entity/temperature/outdoor/name/set', '"x"'],
+      ['renewvan/entity/temperature/outdoor/status', '"ok"'],
     ])
     expect(state.temperatures).toEqual({ outdoor: { status: 'ok' } })
     expect(state.drivers).toEqual({ temperature: { health: 'online' } })
@@ -205,18 +215,18 @@ describe('temperature entity', () => {
 describe('tilt entity', () => {
   it('accumulates tilt properties per id as JSON scalars', () => {
     const state = real([
-      ['renewvan/tilt/tilt/roll_deg', '0.73'],
-      ['renewvan/tilt/tilt/pitch_deg', '-2.22'],
-      ['renewvan/tilt/tilt/status', '"ok"'],
+      ['renewvan/entity/tilt/tilt/roll_deg', '0.73'],
+      ['renewvan/entity/tilt/tilt/pitch_deg', '-2.22'],
+      ['renewvan/entity/tilt/tilt/status', '"ok"'],
     ])
     expect(state.tilt).toEqual({ tilt: { roll_deg: 0.73, pitch_deg: -2.22, status: 'ok' } })
   })
 
   it('ignores the level_zero command topic', () => {
     const state = real([
-      ['renewvan/tilt/health', 'online'],
-      ['renewvan/tilt/tilt/level_zero/set', 'now'],
-      ['renewvan/tilt/tilt/status', '"ok"'],
+      ['renewvan/driver/tilt/health', 'online'],
+      ['renewvan/entity/tilt/tilt/level_zero/set', 'now'],
+      ['renewvan/entity/tilt/tilt/status', '"ok"'],
     ])
     expect(state.tilt).toEqual({ tilt: { status: 'ok' } })
   })
@@ -225,10 +235,10 @@ describe('tilt entity', () => {
 describe('solar entity', () => {
   it('accumulates solar properties per controller id, strings unquoted', () => {
     const state = real([
-      ['renewvan/solar/291/power_w', '412'],
-      ['renewvan/solar/291/battery_voltage_v', '13.44'],
-      ['renewvan/solar/291/yield_today_wh', '2140'],
-      ['renewvan/solar/291/charge_state', '"bulk"'],
+      ['renewvan/entity/solar/291/power_w', '412'],
+      ['renewvan/entity/solar/291/battery_voltage_v', '13.44'],
+      ['renewvan/entity/solar/291/yield_today_wh', '2140'],
+      ['renewvan/entity/solar/291/charge_state', '"bulk"'],
     ])
     expect(state.solar).toEqual({
       '291': { power_w: 412, battery_voltage_v: 13.44, yield_today_wh: 2140, charge_state: 'bulk' },
@@ -236,7 +246,7 @@ describe('solar entity', () => {
   })
 
   it('keeps yield_history_wh as an array, newest first, with null slots left as null', () => {
-    const state = real([['renewvan/solar/291/yield_history_wh', '[210,1840,null,0]']])
+    const state = real([['renewvan/entity/solar/291/yield_history_wh', '[210,1840,null,0]']])
     expect(state.solar['291']?.yield_history_wh).toEqual([210, 1840, null, 0])
   })
 })
@@ -244,9 +254,9 @@ describe('solar entity', () => {
 describe('charger entity', () => {
   it('accumulates charger properties per id, with the source as a plain string', () => {
     const state = real([
-      ['renewvan/charger/1/voltage_v', '13.39'],
-      ['renewvan/charger/1/current_a', '18.2'],
-      ['renewvan/charger/1/source', '"alternator"'],
+      ['renewvan/entity/charger/1/voltage_v', '13.39'],
+      ['renewvan/entity/charger/1/current_a', '18.2'],
+      ['renewvan/entity/charger/1/source', '"alternator"'],
     ])
     expect(state.chargers).toEqual({
       '1': { voltage_v: 13.39, current_a: 18.2, source: 'alternator' },
@@ -257,21 +267,21 @@ describe('charger entity', () => {
 describe('tank and battery entities', () => {
   it('accumulates an entity one retained property at a time', () => {
     const state = real([
-      ['renewvan/tank/fresh/level_pct', '62'],
-      ['renewvan/tank/fresh/status', '"ok"'],
-      ['renewvan/tank/fresh/fluid_type', '"fresh_water"'],
+      ['renewvan/entity/tank/fresh/level_pct', '62'],
+      ['renewvan/entity/tank/fresh/status', '"ok"'],
+      ['renewvan/entity/tank/fresh/fluid_type', '"fresh_water"'],
     ])
     expect(state.tanks.fresh).toEqual({ level_pct: 62, status: 'ok', fluid_type: 'fresh_water' })
   })
 
   it('parses string properties as JSON, so status is ok and not "ok" with quotes', () => {
     expect(
-      real([['renewvan/battery/house/charge_state', '"bulk"']]).batteries.house.charge_state,
+      real([['renewvan/entity/battery/house/charge_state', '"bulk"']]).batteries.house.charge_state,
     ).toBe('bulk')
   })
 
   it('keeps an object property such as a GPS position whole', () => {
-    const state = real([['renewvan/gps/main/position', '{"lat":47.98,"lon":7.83}']])
+    const state = real([['renewvan/entity/gps/main/position', '{"lat":47.98,"lon":7.83}']])
     expect(state.gps.main).toEqual({ position: { lat: 47.98, lon: 7.83 } })
   })
 })
@@ -287,31 +297,31 @@ const validInfo = {
 describe('drivers', () => {
   it('populates a Driver from its retained info and health topics', () => {
     const state = real([
-      ['renewvan/tank/info', JSON.stringify(validInfo)],
-      ['renewvan/tank/health', 'online'],
+      ['renewvan/driver/tank/info', JSON.stringify(validInfo)],
+      ['renewvan/driver/tank/health', 'online'],
     ])
     expect(state.drivers).toEqual({ tank: { info: validInfo, health: 'online' } })
   })
 
   it('clears info and health independently when their retained topic is emptied', () => {
     let data = feed([
-      ['renewvan/tank/info', JSON.stringify(validInfo)],
-      ['renewvan/tank/health', 'online'],
+      ['renewvan/driver/tank/info', JSON.stringify(validInfo)],
+      ['renewvan/driver/tank/health', 'online'],
     ])
-    data = feed([['renewvan/tank/health', '']], data)
+    data = feed([['renewvan/driver/tank/health', '']], data)
     expect(data.real.drivers).toEqual({ tank: { info: validInfo } })
 
     data = feed(
       [
-        ['renewvan/tank/health', 'offline'],
-        ['renewvan/tank/info', ''],
+        ['renewvan/driver/tank/health', 'offline'],
+        ['renewvan/driver/tank/info', ''],
       ],
       data,
     )
     expect(data.real.drivers).toEqual({ tank: { health: 'offline' } })
 
     // Nothing left to say about the Driver: it is gone, not an empty record.
-    data = feed([['renewvan/tank/health', '']], data)
+    data = feed([['renewvan/driver/tank/health', '']], data)
     expect(data.real.drivers).toEqual({})
   })
 
@@ -329,17 +339,17 @@ describe('drivers', () => {
     ['publishes with a non-string', JSON.stringify({ ...validInfo, publishes: ['tank', 1] })],
   ])('reads info that is %s as no info', (_name, payload) => {
     const state = real([
-      ['renewvan/tank/health', 'online'],
-      ['renewvan/tank/info', payload],
+      ['renewvan/driver/tank/health', 'online'],
+      ['renewvan/driver/tank/info', payload],
     ])
     expect(state.drivers).toEqual({ tank: { health: 'online' } })
   })
 
   it('lets a malformed info replace a good one: the Driver then reads as no info', () => {
     const state = real([
-      ['renewvan/tank/info', JSON.stringify(validInfo)],
-      ['renewvan/tank/info', '{"driver":"tank"}'],
-      ['renewvan/tank/health', 'online'],
+      ['renewvan/driver/tank/info', JSON.stringify(validInfo)],
+      ['renewvan/driver/tank/info', '{"driver":"tank"}'],
+      ['renewvan/driver/tank/health', 'online'],
     ])
     expect(state.drivers).toEqual({ tank: { health: 'online' } })
   })
@@ -354,16 +364,15 @@ describe('drivers', () => {
       homepage: 'https://example.com/relay',
       board_serial: 'AA:BB:CC:DD:EE:FF',
     }
-    expect(real([['renewvan/relay/info', JSON.stringify(info)]]).drivers).toEqual({
+    expect(real([['renewvan/driver/relay/info', JSON.stringify(info)]]).drivers).toEqual({
       relay: { info },
     })
   })
 
   it("keeps a board's hub_power only when it is a relay id", () => {
     const info = (hub_power: unknown) =>
-      real([['renewvan/esp32-front/info', JSON.stringify({ ...validInfo, hub_power })]]).drivers[
-        'esp32-front'
-      ].info?.hub_power
+      real([['renewvan/driver/esp32-front/info', JSON.stringify({ ...validInfo, hub_power })]])
+        .drivers['esp32-front'].info?.hub_power
     expect(info('front-01')).toBe('front-01')
     expect(info('Front_01')).toBeUndefined()
     expect(info('')).toBeUndefined()
@@ -377,17 +386,21 @@ describe('drivers', () => {
       homepage: { a: 1 },
       board_serial: ['x'],
     })
-    expect(real([['renewvan/tank/info', payload]]).drivers).toEqual({ tank: { info: validInfo } })
+    expect(real([['renewvan/driver/tank/info', payload]]).drivers).toEqual({
+      tank: { info: validInfo },
+    })
   })
 
   it('carries no key the info schema does not define', () => {
     const payload = JSON.stringify({ ...validInfo, extra: 'x' })
-    expect(real([['renewvan/tank/info', payload]]).drivers).toEqual({ tank: { info: validInfo } })
+    expect(real([['renewvan/driver/tank/info', payload]]).drivers).toEqual({
+      tank: { info: validInfo },
+    })
   })
 
   it('keeps a valid ip', () => {
     const payload = JSON.stringify({ ...validInfo, driver: 'relay', ip: '192.168.10.57' })
-    expect(real([['renewvan/relay/info', payload]]).drivers.relay.info).toEqual({
+    expect(real([['renewvan/driver/relay/info', payload]]).drivers.relay.info).toEqual({
       ...validInfo,
       driver: 'relay',
       ip: '192.168.10.57',
@@ -399,49 +412,60 @@ describe('drivers', () => {
     (ip) => {
       const good = feed([
         [
-          'renewvan/relay/info',
+          'renewvan/driver/relay/info',
           JSON.stringify({ ...validInfo, driver: 'relay', ip: '192.168.10.57' }),
         ],
       ])
       const payload = JSON.stringify({ ...validInfo, driver: 'relay', ip })
-      expect(feed([['renewvan/relay/info', payload]], good).real.drivers.relay.info).toEqual({
-        ...validInfo,
-        driver: 'relay',
-      })
+      expect(feed([['renewvan/driver/relay/info', payload]], good).real.drivers.relay.info).toEqual(
+        {
+          ...validInfo,
+          driver: 'relay',
+        },
+      )
     },
   )
 
   it('reads a Driver with info and no health as having no health (Unknown), not offline', () => {
-    const state = real([['renewvan/tank/info', JSON.stringify(validInfo)]])
+    const state = real([['renewvan/driver/tank/info', JSON.stringify(validInfo)]])
     expect(state.drivers.tank).toBeDefined()
     expect(state.drivers.tank.health).toBeUndefined()
   })
 
   it('ignores a health payload that is not online or offline', () => {
     const state = real([
-      ['renewvan/tank/health', 'online'],
-      ['renewvan/tank/health', 'degraded'],
-      ['renewvan/tank/info', JSON.stringify(validInfo)],
+      ['renewvan/driver/tank/health', 'online'],
+      ['renewvan/driver/tank/health', 'degraded'],
+      ['renewvan/driver/tank/info', JSON.stringify(validInfo)],
     ])
     expect(state.drivers.tank.info).toEqual(validInfo)
     expect(state.drivers.tank.health).toBeUndefined()
   })
 
-  it('never reads demo as a Driver: renewvan/demo/health is the demo root, not a Driver', () => {
+  it('never reads demo as a Driver: renewvan/demo/health is the simulator, not a Driver', () => {
     const state = real([
       ['renewvan/demo/health', 'online'],
       ['renewvan/demo/info', JSON.stringify(validInfo)],
-      ['renewvan/tank/health', 'online'],
+      ['renewvan/driver/tank/health', 'online'],
     ])
     expect(state.drivers).toEqual({ tank: { health: 'online' } })
   })
 
+  it("ignores a Driver's other topics: Winter mode is the hub's to read", () => {
+    const data = feed([
+      ['renewvan/driver/esp32-front/winter-mode', 'true'],
+      ['renewvan/driver/esp32-front/winter-mode/set', 'true'],
+      ['renewvan/driver/router/raw/main', '{}'],
+    ])
+    expect(data).toBe(emptyBusData)
+  })
+
   it('does not mistake other three-segment host topics for Drivers', () => {
     const state = real([
-      ['renewvan/tailscale/status', '{"enabled":true}'],
+      ['renewvan/hub/tailscale/status', '{"enabled":true}'],
       ['renewvan/hub/status', '{"ip":null,"hostname":null}'],
-      ['renewvan/kiosk/display/power', 'on'],
-      ['renewvan/tank/fresh/level_pct', '62'],
+      ['renewvan/hub/kiosk/display/power', 'on'],
+      ['renewvan/entity/tank/fresh/level_pct', '62'],
     ])
     expect(state.tanks).toEqual({ fresh: { level_pct: 62 } })
     expect(state.drivers).toEqual({})
@@ -449,8 +473,8 @@ describe('drivers', () => {
 
   it('keeps a Driver entity-neutral: info and health never create an entity', () => {
     const state = real([
-      ['renewvan/tank/info', JSON.stringify(validInfo)],
-      ['renewvan/tank/health', 'online'],
+      ['renewvan/driver/tank/info', JSON.stringify(validInfo)],
+      ['renewvan/driver/tank/health', 'online'],
     ])
     expect(state.drivers.tank.health).toBe('online')
     expect(state.tanks).toEqual({})
@@ -471,17 +495,17 @@ describe('entity driver and name', () => {
     ['heater', 'heaters'],
   ] as const)('keeps the owning driver and name of a %s instance', (domain, field) => {
     const state = real([
-      [`renewvan/${domain}/a/driver`, '"venus"'],
-      [`renewvan/${domain}/a/name`, '"Main bank"'],
+      [`renewvan/entity/${domain}/a/driver`, '"venus"'],
+      [`renewvan/entity/${domain}/a/name`, '"Main bank"'],
     ])
     expect(state[field]).toEqual({ a: { driver: 'venus', name: 'Main bank' } })
   })
 
   it('clears a driver when its retained topic is emptied', () => {
     const state = real([
-      ['renewvan/battery/512/driver', '"venus"'],
-      ['renewvan/battery/512/soc_pct', '80'],
-      ['renewvan/battery/512/driver', ''],
+      ['renewvan/entity/battery/512/driver', '"venus"'],
+      ['renewvan/entity/battery/512/soc_pct', '80'],
+      ['renewvan/entity/battery/512/driver', ''],
     ])
     expect(state.batteries['512']?.driver).toBeUndefined()
     expect(state.batteries['512']?.soc_pct).toBe(80)
@@ -489,9 +513,9 @@ describe('entity driver and name', () => {
 
   it('ignores a driver or name that is not a string', () => {
     const state = real([
-      ['renewvan/battery/512/driver', '42'],
-      ['renewvan/battery/512/name', 'true'],
-      ['renewvan/battery/512/soc_pct', '80'],
+      ['renewvan/entity/battery/512/driver', '42'],
+      ['renewvan/entity/battery/512/name', 'true'],
+      ['renewvan/entity/battery/512/soc_pct', '80'],
     ])
     expect(state.batteries['512']).toEqual({ soc_pct: 80 })
   })
@@ -500,19 +524,19 @@ describe('entity driver and name', () => {
 describe('heater entity', () => {
   it('accumulates heater fields and ignores the echo of its own Commands', () => {
     const state = real([
-      ['renewvan/heater/cabin/phase', '"running"'],
-      ['renewvan/heater/cabin/setpoint_c', '21'],
-      ['renewvan/heater/cabin/set', 'true'],
-      ['renewvan/heater/cabin/phase', ''],
+      ['renewvan/entity/heater/cabin/phase', '"running"'],
+      ['renewvan/entity/heater/cabin/setpoint_c', '21'],
+      ['renewvan/entity/heater/cabin/set', 'true'],
+      ['renewvan/entity/heater/cabin/phase', ''],
     ])
     expect(state.heaters).toEqual({ cabin: { phase: undefined, setpoint_c: 21 } })
   })
 
   it('lets only the fields the heater schema publishes land', () => {
     const state = real([
-      ['renewvan/heater/cabin/phase', '"off"'],
-      ['renewvan/heater/cabin/commands_enabled', 'true'],
-      ['renewvan/heater/cabin/surprise', '1'],
+      ['renewvan/entity/heater/cabin/phase', '"off"'],
+      ['renewvan/entity/heater/cabin/commands_enabled', 'true'],
+      ['renewvan/entity/heater/cabin/surprise', '1'],
     ])
     expect(state.heaters.cabin).toEqual({ phase: 'off', commands_enabled: true })
   })
@@ -521,9 +545,9 @@ describe('heater entity', () => {
 describe('relay entity', () => {
   it('accumulates a relay name and state per id', () => {
     const state = real([
-      ['renewvan/relay/relay_03/state', 'false'],
-      ['renewvan/relay/relay_03/name', '"Water pump"'],
-      ['renewvan/relay/relay_04/state', 'true'],
+      ['renewvan/entity/relay/relay_03/state', 'false'],
+      ['renewvan/entity/relay/relay_03/name', '"Water pump"'],
+      ['renewvan/entity/relay/relay_04/state', 'true'],
     ])
     expect(state.relays).toEqual({
       relay_03: { state: false, name: 'Water pump' },
@@ -533,32 +557,32 @@ describe('relay entity', () => {
 
   it('never reads a name as a state: a retained name must not switch a pump on', () => {
     const state = real([
-      ['renewvan/relay/relay_03/state', 'false'],
-      ['renewvan/relay/relay_03/name', '"Water pump"'],
+      ['renewvan/entity/relay/relay_03/state', 'false'],
+      ['renewvan/entity/relay/relay_03/name', '"Water pump"'],
     ])
     expect(state.relays.relay_03).toEqual({ state: false, name: 'Water pump' })
   })
 
   it('shows a relay that has a name but no state yet as having no known state', () => {
-    const state = real([['renewvan/relay/relay_03/name', '"Water pump"']])
+    const state = real([['renewvan/entity/relay/relay_03/name', '"Water pump"']])
     expect(state.relays.relay_03).toEqual({ name: 'Water pump' })
   })
 
   it('drops the whole relay when its retained state is cleared (the relay is gone, not off)', () => {
     const state = real([
-      ['renewvan/relay/relay_03/state', 'true'],
-      ['renewvan/relay/relay_03/name', '"Pump"'],
-      ['renewvan/relay/relay_04/state', 'true'],
-      ['renewvan/relay/relay_03/state', ''],
+      ['renewvan/entity/relay/relay_03/state', 'true'],
+      ['renewvan/entity/relay/relay_03/name', '"Pump"'],
+      ['renewvan/entity/relay/relay_04/state', 'true'],
+      ['renewvan/entity/relay/relay_03/state', ''],
     ])
     expect(Object.keys(state.relays)).toEqual(['relay_04'])
   })
 
   it('drops only the name when a retained name is cleared', () => {
     const state = real([
-      ['renewvan/relay/relay_03/state', 'true'],
-      ['renewvan/relay/relay_03/name', '"Water pump"'],
-      ['renewvan/relay/relay_03/name', ''],
+      ['renewvan/entity/relay/relay_03/state', 'true'],
+      ['renewvan/entity/relay/relay_03/name', '"Water pump"'],
+      ['renewvan/entity/relay/relay_03/name', ''],
     ])
     expect(state.relays.relay_03).toEqual({ state: true })
   })
@@ -568,9 +592,9 @@ describe('relay entity', () => {
   it.each(['name', 'driver'])(
     'creates no relay when the %s of a relay that does not exist is cleared',
     (property) => {
-      const start = feed([['renewvan/relay/relay_04/state', 'true']])
+      const start = feed([['renewvan/entity/relay/relay_04/state', 'true']])
 
-      const next = reduceBusMessage(start, `renewvan/relay/relay_03/${property}`, '', NOW)
+      const next = reduceBusMessage(start, `renewvan/entity/relay/relay_03/${property}`, '', NOW)
 
       expect(next).toBe(start)
     },
@@ -578,9 +602,9 @@ describe('relay entity', () => {
 
   it('ignores a name that is not a non-empty string', () => {
     const state = real([
-      ['renewvan/relay/relay_03/state', 'true'],
-      ['renewvan/relay/relay_03/name', '42'],
-      ['renewvan/relay/relay_03/name', '""'],
+      ['renewvan/entity/relay/relay_03/state', 'true'],
+      ['renewvan/entity/relay/relay_03/name', '42'],
+      ['renewvan/entity/relay/relay_03/name', '""'],
     ])
     expect(state.relays.relay_03).toEqual({ state: true })
   })
@@ -589,28 +613,28 @@ describe('relay entity', () => {
     const state = real([
       // `set` has four segments, so it reaches the entity reducer: only `state`, `name` and
       // `driver` may land.
-      ['renewvan/relay/relay_03/set', 'true'],
+      ['renewvan/entity/relay/relay_03/set', 'true'],
       // `name/set` has five segments and never matches the entity pattern at all.
-      ['renewvan/relay/relay_03/name/set', '"Water pump"'],
-      ['renewvan/relay/relay_04/state', 'true'],
+      ['renewvan/entity/relay/relay_03/name/set', '"Water pump"'],
+      ['renewvan/entity/relay/relay_04/state', 'true'],
     ])
     expect(state.relays).toEqual({ relay_04: { state: true } })
   })
 
   it('ignores a state that is not a JSON boolean: a string "off" must not read as switched on', () => {
     const state = real([
-      ['renewvan/relay/relay_03/state', 'false'],
-      ['renewvan/relay/relay_03/state', '"off"'],
-      ['renewvan/relay/relay_03/state', '"false"'],
-      ['renewvan/relay/relay_03/state', '1'],
-      ['renewvan/relay/relay_05/state', '"on"'],
+      ['renewvan/entity/relay/relay_03/state', 'false'],
+      ['renewvan/entity/relay/relay_03/state', '"off"'],
+      ['renewvan/entity/relay/relay_03/state', '"false"'],
+      ['renewvan/entity/relay/relay_03/state', '1'],
+      ['renewvan/entity/relay/relay_05/state', '"on"'],
     ])
     expect(state.relays.relay_03).toEqual({ state: false })
     expect(state.relays.relay_05).toBeUndefined()
   })
 
   it('lets a relay be called health or info: segment count, not the id, tells it from a Driver', () => {
-    const state = real([['renewvan/relay/health/state', 'true']])
+    const state = real([['renewvan/entity/relay/health/state', 'true']])
     expect(state.relays).toEqual({ health: { state: true } })
     expect(state.drivers).toEqual({})
   })
@@ -619,7 +643,7 @@ describe('relay entity', () => {
 describe('tailscale status', () => {
   const status = { enabled: true, connected: true, ip: '100.64.0.1', hostname: 'van', peers: 2 }
   const tailscale = (...payloads: string[]) =>
-    feed(payloads.map((p): Message => ['renewvan/tailscale/status', p])).tailscale
+    feed(payloads.map((p): Message => ['renewvan/hub/tailscale/status', p])).tailscale
 
   it('reads a status that matches the schema', () => {
     expect(tailscale(JSON.stringify(status))).toEqual(status)
@@ -918,8 +942,8 @@ describe('relay groups, list and order', () => {
 
 describe('demo mode flag and roots', () => {
   const both: Message[] = [
-    ['renewvan/battery/y/soc_pct', '12'],
-    ['renewvan/demo/battery/x/soc_pct', '78'],
+    ['renewvan/entity/battery/y/soc_pct', '12'],
+    ['renewvan/demo/entity/battery/x/soc_pct', '78'],
   ]
 
   it('shows the real van until the bus says Demo mode is on', () => {
@@ -939,8 +963,8 @@ describe('demo mode flag and roots', () => {
 
   it('keeps each root separate, so real values never leak into demo or back', () => {
     const data = feed([
-      ['renewvan/battery/same/soc_pct', '12'],
-      ['renewvan/demo/battery/same/soc_pct', '78'],
+      ['renewvan/entity/battery/same/soc_pct', '12'],
+      ['renewvan/demo/entity/battery/same/soc_pct', '78'],
     ])
     expect(data.real.batteries.same.soc_pct).toBe(12)
     expect(data.demo.batteries.same.soc_pct).toBe(78)
@@ -948,9 +972,9 @@ describe('demo mode flag and roots', () => {
 
   it('drops a demo value when driver-demo clears its retained topic', () => {
     const data = feed([
-      ['renewvan/demo/battery/x/soc_pct', '78'],
+      ['renewvan/demo/entity/battery/x/soc_pct', '78'],
       // driver-demo removes a retained topic with an empty payload (ADR 0008).
-      ['renewvan/demo/battery/x/soc_pct', ''],
+      ['renewvan/demo/entity/battery/x/soc_pct', ''],
     ])
     expect(data.demo.batteries.x?.soc_pct).toBeUndefined()
   })
@@ -965,8 +989,8 @@ describe('demo mode flag and roots', () => {
 
   it('takes router health from the active root only', () => {
     const data = feed([
-      ['renewvan/router/health', 'online'],
-      ['renewvan/demo/router/health', 'offline'],
+      ['renewvan/driver/router/health', 'online'],
+      ['renewvan/demo/driver/router/health', 'offline'],
     ])
     expect(routerHealthOf(visibleState(data))).toBe('online')
     const on = feed([['renewvan/demo/enabled', 'true']], data)
@@ -975,18 +999,18 @@ describe('demo mode flag and roots', () => {
 
   it('reads an empty demo router health as no health: the real one must not show through', () => {
     const data = feed([
-      ['renewvan/router/health', 'online'],
+      ['renewvan/driver/router/health', 'online'],
       ['renewvan/demo/enabled', 'true'],
-      ['renewvan/demo/router/health', 'offline'],
+      ['renewvan/demo/driver/router/health', 'offline'],
       // driver-demo clears its retained topic (ADR 0008).
-      ['renewvan/demo/router/health', ''],
+      ['renewvan/demo/driver/router/health', ''],
     ])
     expect(visibleState(data).drivers.router).toBeUndefined()
     expect(routerHealthOf(visibleState(data))).toBeNull()
   })
 
   it('applies a demo message to the demo root only, and stamps its router time there', () => {
-    const data = feed([['renewvan/demo/router/main/uptime_s', '10']])
+    const data = feed([['renewvan/demo/entity/router/main/uptime_s', '10']])
     expect(Object.keys(data.demo.routers)).toEqual(['main'])
     expect(data.demo.routerUpdatedAt).toEqual({ main: NOW })
     expect(data.real).toBe(emptyBusData.real)
@@ -994,8 +1018,8 @@ describe('demo mode flag and roots', () => {
 
   it('never reads a demo entity as a real one: demo/ is not a domain', () => {
     const data = feed([
-      ['renewvan/demo/battery/house/soc_pct', '78'],
-      ['renewvan/demo/router/health', 'online'],
+      ['renewvan/demo/entity/battery/house/soc_pct', '78'],
+      ['renewvan/demo/driver/router/health', 'online'],
       ['renewvan/demo/enabled/set', 'true'],
     ])
     expect(data.demoMode).toBe(false)
@@ -1006,9 +1030,9 @@ describe('demo mode flag and roots', () => {
   it('keeps the kiosk, tailscale and hub topics on the real root in Demo mode', () => {
     const data = feed([
       ['renewvan/demo/enabled', 'true'],
-      ['renewvan/kiosk/display/brightness', '40'],
+      ['renewvan/hub/kiosk/display/brightness', '40'],
       [
-        'renewvan/tailscale/status',
+        'renewvan/hub/tailscale/status',
         JSON.stringify({ enabled: true, connected: true, ip: null, hostname: null, peers: 2 }),
       ],
       ['renewvan/hub/primary-battery', '"512"'],
@@ -1033,10 +1057,10 @@ describe('demo mode flag and roots', () => {
     const info = (version: string) =>
       JSON.stringify({ driver: 'tank', product: 'Tank driver', source: 'ADS1115', version })
     const data = feed([
-      ['renewvan/tank/info', info('v0.8.0')],
-      ['renewvan/tank/health', 'online'],
-      ['renewvan/demo/tank/info', info('v9.9.9-demo')],
-      ['renewvan/demo/venus/health', 'offline'],
+      ['renewvan/driver/tank/info', info('v0.8.0')],
+      ['renewvan/driver/tank/health', 'online'],
+      ['renewvan/demo/driver/tank/info', info('v9.9.9-demo')],
+      ['renewvan/demo/driver/venus/health', 'offline'],
     ])
     expect(Object.keys(data.real.drivers)).toEqual(['tank'])
     expect(data.real.drivers.tank.info?.version).toBe('v0.8.0')
@@ -1048,8 +1072,8 @@ describe('demo mode flag and roots', () => {
 
   it('drops every demo Driver when driver-demo clears its retained topics', () => {
     const data = feed([
-      ['renewvan/demo/venus/health', 'online'],
-      ['renewvan/demo/venus/health', ''],
+      ['renewvan/demo/driver/venus/health', 'online'],
+      ['renewvan/demo/driver/venus/health', ''],
     ])
     expect(data.demo.drivers).toEqual({})
   })
@@ -1058,21 +1082,21 @@ describe('demo mode flag and roots', () => {
 describe('structural sharing', () => {
   it('keeps the same state when an entity topic repeats the value it already had', () => {
     const data = feed([
-      ['renewvan/tank/fresh/level_pct', '62'],
-      ['renewvan/gps/main/position', '{"lat":47.98,"lon":7.83}'],
+      ['renewvan/entity/tank/fresh/level_pct', '62'],
+      ['renewvan/entity/gps/main/position', '{"lat":47.98,"lon":7.83}'],
     ])
-    expect(reduceBusMessage(data, 'renewvan/tank/fresh/level_pct', '62', NOW)).toBe(data)
+    expect(reduceBusMessage(data, 'renewvan/entity/tank/fresh/level_pct', '62', NOW)).toBe(data)
     expect(
-      reduceBusMessage(data, 'renewvan/gps/main/position', '{"lat":47.98,"lon":7.83}', NOW),
+      reduceBusMessage(data, 'renewvan/entity/gps/main/position', '{"lat":47.98,"lon":7.83}', NOW),
     ).toBe(data)
   })
 
   it('replaces only the slice that changed, so untouched widgets can skip re-rendering', () => {
     const data = feed([
-      ['renewvan/tank/fresh/level_pct', '62'],
-      ['renewvan/gps/main/position', '{"lat":47.98,"lon":7.83}'],
+      ['renewvan/entity/tank/fresh/level_pct', '62'],
+      ['renewvan/entity/gps/main/position', '{"lat":47.98,"lon":7.83}'],
     ])
-    const changed = reduceBusMessage(data, 'renewvan/tank/fresh/level_pct', '61', NOW)
+    const changed = reduceBusMessage(data, 'renewvan/entity/tank/fresh/level_pct', '61', NOW)
     expect(changed).not.toBe(data)
     expect(changed.real.tanks.fresh.level_pct).toBe(61)
     expect(changed.real.gps).toBe(data.real.gps)
@@ -1081,10 +1105,10 @@ describe('structural sharing', () => {
 
   it.each<Message>([
     ['renewvan/demo/enabled', 'true'],
-    ['renewvan/kiosk/display/brightness', '42'],
+    ['renewvan/hub/kiosk/display/brightness', '42'],
     ['renewvan/hub/status', '{"ip":"192.168.10.50","hostname":"renewvan","version":"v0.4.0"}'],
     [
-      'renewvan/tailscale/status',
+      'renewvan/hub/tailscale/status',
       '{"enabled":true,"connected":true,"ip":null,"hostname":null,"peers":2}',
     ],
     ['renewvan/hub/icons', '{"tank/fresh":"Droplet"}'],
@@ -1092,9 +1116,9 @@ describe('structural sharing', () => {
     ['renewvan/hub/relay-groups', '{"relay_01":"Lights"}'],
     ['renewvan/hub/relay-group-list', '["Lights"]'],
     ['renewvan/hub/relay-order', '["relay_01"]'],
-    ['renewvan/relay/relay_01/state', 'true'],
-    ['renewvan/tank/info', JSON.stringify(validInfo)],
-    ['renewvan/tank/health', 'online'],
+    ['renewvan/entity/relay/relay_01/state', 'true'],
+    ['renewvan/driver/tank/info', JSON.stringify(validInfo)],
+    ['renewvan/driver/tank/health', 'online'],
   ])('keeps the same state when %s is re-published unchanged', (topic, payload) => {
     const data = feed([[topic, payload]])
     expect(data).not.toBe(emptyBusData)
@@ -1103,20 +1127,41 @@ describe('structural sharing', () => {
 
   it.each<Message>([
     ['renewvan/hub/status', ''],
-    ['renewvan/tailscale/status', ''],
+    ['renewvan/hub/tailscale/status', ''],
     ['renewvan/hub/icons', ''],
     ['renewvan/hub/primary-battery', ''],
     ['renewvan/hub/relay-groups', ''],
     ['renewvan/hub/relay-group-list', ''],
     ['renewvan/hub/relay-order', ''],
-    ['renewvan/tank/health', ''],
-    ['renewvan/relay/relay_01/state', ''],
+    ['renewvan/driver/tank/health', ''],
+    ['renewvan/entity/relay/relay_01/state', ''],
   ])(
     'returns the empty state itself when %s is cleared before it ever arrived',
     (topic, payload) => {
       expect(reduceBusMessage(emptyBusData, topic, payload, NOW)).toBe(emptyBusData)
     },
   )
+
+  // ADR 0039 (contract 2): a clean cutover, so a retained topic left on the broker from the old
+  // layout never shows, real or demo.
+  it('ignores every old-layout topic, real and demo', () => {
+    const data = feed([
+      ['renewvan/tank/fresh/level_pct', '62'],
+      ['renewvan/relay/relay_01/state', 'true'],
+      ['renewvan/tank/info', JSON.stringify(validInfo)],
+      ['renewvan/tank/health', 'online'],
+      ['renewvan/esp32-front/health', 'online'],
+      ['renewvan/kiosk/display/brightness', '42'],
+      [
+        'renewvan/tailscale/status',
+        '{"enabled":true,"connected":true,"ip":null,"hostname":null,"peers":0}',
+      ],
+      ['renewvan/demo/battery/house/soc_pct', '78'],
+      ['renewvan/demo/venus/info', JSON.stringify(validInfo)],
+      ['renewvan/demo/venus/health', 'online'],
+    ])
+    expect(data).toBe(emptyBusData)
+  })
 
   it('returns the same object for a topic it does not know', () => {
     expect(reduceBusMessage(emptyBusData, 'renewvan/unknown/thing/x/y', 'on', NOW)).toBe(
