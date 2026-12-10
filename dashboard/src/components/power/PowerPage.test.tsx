@@ -424,7 +424,7 @@ describe('PowerPage on a phone', () => {
 
   it('is two cards: the flow, then the solar controller', () => {
     phone({ roof: withHistory })
-    const page = screen.getByTestId('pane-power')
+    const page = screen.getByTestId('pane-energy')
 
     const titles = [...page.children].map(
       (card) => card.querySelector('[class*="card__header"]')?.textContent,
@@ -435,7 +435,7 @@ describe('PowerPage on a phone', () => {
 
   it('charts the harvest in the Solar card, not inside the flow card', () => {
     phone({ roof: withHistory }, 'tiles')
-    const [flowCard, solarCard] = [...screen.getByTestId('pane-power').children] as HTMLElement[]
+    const [flowCard, solarCard] = [...screen.getByTestId('pane-energy').children] as HTMLElement[]
 
     expect(within(solarCard).getAllByTestId('solar-history-day')).toHaveLength(history.length)
     expect(within(flowCard).queryByTestId('solar-history-day')).not.toBeInTheDocument()
@@ -451,7 +451,7 @@ describe('PowerPage on a phone', () => {
   it('has no Solar card for a van without a complete solar controller', () => {
     phone({})
 
-    expect(screen.getByTestId('pane-power').children).toHaveLength(1)
+    expect(screen.getByTestId('pane-energy').children).toHaveLength(1)
     expect(screen.queryByTestId('solar-card')).not.toBeInTheDocument()
   })
 
@@ -587,7 +587,7 @@ describe('PowerPage with a Silent BlueSmart', () => {
 
     it('is a card of its own, after the flow', () => {
       page('van-orbs')
-      const titles = [...screen.getByTestId('pane-power').children].map(
+      const titles = [...screen.getByTestId('pane-energy').children].map(
         (card) => card.querySelector('[class*="card__header"]')?.textContent,
       )
       expect(titles).toEqual([expect.stringMatching(/^Power/), 'Chargers', 'Solar production'])

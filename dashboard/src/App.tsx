@@ -86,7 +86,7 @@ const LOCAL_HEATER_TRUST: Trust = { driverOnline: true, demo: false, controllabl
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'start', label: 'Home', icon: <Gauge className="size-5" /> },
-  { id: 'power', label: 'Energy', icon: <Zap className="size-5" /> },
+  { id: 'energy', label: 'Energy', icon: <Zap className="size-5" /> },
   { id: 'tanks', label: 'Tanks', icon: <Droplet className="size-5" /> },
   {
     id: 'temperature',
@@ -107,7 +107,7 @@ const NAV_ITEMS: NavItem[] = [
 const LEVELS_TAB = 'levels'
 const PHONE_NAV_ITEMS: NavItem[] = [
   { id: 'start', label: 'Home', icon: <House className="size-5" /> },
-  { id: 'power', label: 'Energy', icon: <Zap className="size-5" /> },
+  { id: 'energy', label: 'Energy', icon: <Zap className="size-5" /> },
   { id: 'switches', label: 'Controls', icon: <ToggleLeft className="size-5" /> },
   { id: LEVELS_TAB, label: 'Levels', icon: <Droplet className="size-5" /> },
   { id: 'heater', label: 'Climate', icon: <Heater className="size-5" /> },
@@ -131,6 +131,8 @@ const PHONE_PANES: NavItem[] = [
 // only — deliberately excluded from `NAV_ITEMS`/`Sidebar` per explicit
 // request, so `useUrlPage` needs its own superset of valid ids.
 const PAGE_IDS = [...NAV_ITEMS.map((item) => item.id), 'alerts']
+/** Pages renamed since a link to them may have been saved (the kiosk's URL, a bookmark). */
+const PAGE_ALIASES = { power: 'energy' }
 
 function App() {
   const bus = useRenewvanBus()
@@ -176,7 +178,7 @@ function App() {
     [busVan, localHeaterOn, localHeater.heaters],
   )
   useAlertToasts({ van: busVan, status, tailscale, enabled: alertsEnabled })
-  const [activePage, setActivePage] = useUrlPage(PAGE_IDS, 'start')
+  const [activePage, setActivePage] = useUrlPage(PAGE_IDS, 'start', PAGE_ALIASES)
   // A view (and the tank it shows) belongs to the Settings page: any other page change leaves
   // both behind (one entry).
   const goToPage = (id: string) =>
@@ -366,7 +368,7 @@ function App() {
             heater={heaterProps}
           />
         )
-      case 'power':
+      case 'energy':
         return <PowerPage layout={powerLayout} onOpenInstance={openInstanceSettings} />
       case 'tanks':
         return <TanksPage onConfigure={openTankSettings} />

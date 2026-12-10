@@ -60,7 +60,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
     return (
       <section
         aria-label="Energy"
-        data-testid="pane-power"
+        data-testid="pane-energy"
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-3 pb-4"
       >
         <PhoneCard
@@ -102,7 +102,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   return (
     <section
       aria-label="Energy"
-      data-testid="pane-power"
+      data-testid="pane-energy"
       className="relative flex min-h-0 flex-1 flex-col px-8 pb-4"
     >
       {hasBattery ? (

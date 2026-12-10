@@ -293,7 +293,7 @@ describe('App shell navigation layout', () => {
 
     it('opens Settings from the header over the tabs, and goes back to the tab it came from', async () => {
       const user = userEvent.setup()
-      await renderAt(PHONE_WIDTH, '/?page=power')
+      await renderAt(PHONE_WIDTH, '/?page=energy')
 
       await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Settings' }))
 
@@ -307,7 +307,7 @@ describe('App shell navigation layout', () => {
 
       await user.click(bar.getByRole('button', { name: 'Energy' }))
 
-      expect(window.location.search).toBe('?page=power')
+      expect(window.location.search).toBe('?page=energy')
       expect(primaryNav()).not.toHaveClass('hidden')
       expect(screen.getByRole('banner')).not.toHaveClass('hidden')
     })
@@ -401,7 +401,7 @@ describe('App shell navigation layout', () => {
     await resizeTo(JUST_BELOW_KIOSK_WIDTH)
     // The phone names the Power page's tab Energy, as the mobile app does.
     expect(screen.getByRole('tab', { name: 'Energy' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('pane-power')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-energy')).toBeInTheDocument()
   })
 
   it('puts the navigation before the panes in the DOM on a phone', async () => {
@@ -427,9 +427,9 @@ describe('App shell page selection', () => {
     await renderAt(width)
     await user.click(screen.getByRole('tab', { name: tab }))
     expect(selectedPage()).toHaveAccessibleName(tab)
-    expect(screen.getByTestId('pane-power')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-energy')).toBeInTheDocument()
     expect(screen.queryByTestId('pane-start')).not.toBeInTheDocument()
-    expect(new URLSearchParams(window.location.search).get('page')).toBe('power')
+    expect(new URLSearchParams(window.location.search).get('page')).toBe('energy')
   })
 
   it('shows the Heater page, empty until the heater driver publishes', async () => {
@@ -535,7 +535,7 @@ describe('App shell URL state', () => {
     expect(await screen.findByTestId('pane-map')).toBeInTheDocument()
 
     act(() => window.history.back())
-    await waitFor(() => expect(screen.getByTestId('pane-power')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('pane-energy')).toBeInTheDocument())
     expect(selectedPage()).toHaveAccessibleName('Energy')
 
     act(() => window.history.forward())
@@ -713,7 +713,7 @@ describe('App shell Tanks page', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Energy' }))
 
-    expect(window.location.search).toBe('?page=power')
+    expect(window.location.search).toBe('?page=energy')
   })
 
   it('shows the empty state when no tank has reported', async () => {
@@ -929,7 +929,7 @@ describe('App shell Settings view in the URL', () => {
 
     await goBack()
     await waitFor(() => expect(selectedPage()).toHaveAccessibleName('Energy'))
-    expect(window.location.search).toBe('?page=power')
+    expect(window.location.search).toBe('?page=energy')
     expect(screen.queryByTestId('pane-settings')).not.toBeInTheDocument()
 
     await goForward()
@@ -947,7 +947,7 @@ describe('App shell Settings view in the URL', () => {
 
   it('tapping the Settings tab from another page drops a stale view', async () => {
     const user = userEvent.setup()
-    await renderAt(KIOSK_WIDTH, '/?page=power&view=cellular')
+    await renderAt(KIOSK_WIDTH, '/?page=energy&view=cellular')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(new URLSearchParams(window.location.search).has('view')).toBe(false)
     expect(window.location.search).toBe('?page=settings')
@@ -958,7 +958,7 @@ describe('App shell Settings view in the URL', () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH, '/?page=settings&view=cellular')
     await user.click(screen.getByRole('tab', { name: 'Energy' }))
-    expect(window.location.search).toBe('?page=power')
+    expect(window.location.search).toBe('?page=energy')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(window.location.search).toBe('?page=settings')
     expectTopList()
@@ -969,7 +969,7 @@ describe('App shell Settings view in the URL', () => {
     're-tapping the selected Settings entry inside a view returns to the top list (%s)',
     async (_name, width) => {
       const user = userEvent.setup()
-      await renderAt(width, '/?page=power')
+      await renderAt(width, '/?page=energy')
       await openSettingsPage(user)
       const pane = screen.getByTestId('pane-settings')
       await user.click(within(pane).getByRole('button', { name: /^Connectivity/ }))
@@ -990,7 +990,7 @@ describe('App shell Settings view in the URL', () => {
 
   it('re-tapping the selected Settings entry on the top list adds no history entry', async () => {
     const user = userEvent.setup()
-    await renderAt(KIOSK_WIDTH, '/?page=power')
+    await renderAt(KIOSK_WIDTH, '/?page=energy')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(window.location.search).toBe('?page=settings')
     const before = window.history.length
@@ -1494,6 +1494,12 @@ describe('App shell Relays page', () => {
     )
   })
 
+  it('opens the Energy page from its old ?page=power link', async () => {
+    await renderAt(KIOSK_WIDTH, '/?page=power')
+    expect(screen.getByTestId('pane-energy')).toBeInTheDocument()
+    expect(selectedPage()).toHaveAccessibleName('Energy')
+  })
+
   describe('the shared Primary battery', () => {
     async function receiveBank(id: string, soc: number) {
       await receive(`renewvan/battery/${id}/soc_pct`, String(soc))
@@ -1503,12 +1509,12 @@ describe('App shell Relays page', () => {
     }
 
     it('reads the Power page from the retained choice, Auto (first by id) without one', async () => {
-      await renderAt(KIOSK_WIDTH, '/?page=power')
+      await renderAt(KIOSK_WIDTH, '/?page=energy')
       // Arrival order must not decide: `wattcycle` arrives first but `512` sorts first.
       await receiveBank('wattcycle', 61)
       await receiveBank('512', 83)
 
-      const power = screen.getByTestId('pane-power')
+      const power = screen.getByTestId('pane-energy')
       expect(within(power).getByText('83%')).toBeInTheDocument()
 
       await receive('renewvan/hub/primary-battery', '"wattcycle"')
