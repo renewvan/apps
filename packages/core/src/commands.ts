@@ -8,6 +8,7 @@ import {
   TOPIC_DISPLAY_POWER_SET,
   TOPIC_ENTITY_ICONS_SET,
   TOPIC_PRIMARY_BATTERY_SET,
+  TOPIC_STARTER_BATTERY_SET,
   TOPIC_RELAY_GROUP_LIST_SET,
   TOPIC_RELAY_GROUPS_SET,
   TOPIC_RELAY_ORDER_SET,
@@ -73,6 +74,8 @@ export interface Commands {
   resetTiltLevel: (id: string) => void
   /** `auto` or a battery instance id; the hub plugin persists it and republishes the retained state. */
   setPrimaryBattery: (value: string) => void
+  /** `auto` or a starter battery instance id; persisted by the hub plugin like the Primary battery. */
+  setStarterBattery: (value: string) => void
   /** Asks `driver-demo` to switch Demo mode for every client; the view follows the bus, not the tap. */
   setDemoMode: (demo: boolean) => void
   /** The kiosk's screen brightness: 0 to 100. */
@@ -114,6 +117,7 @@ export function buildCommands(publish: Publish): Commands {
     setTiltLevel: (id) => send(entityTopic('tilt', id, 'level_zero/set'), 'capture'),
     resetTiltLevel: (id) => send(entityTopic('tilt', id, 'level_zero/set'), 'reset'),
     setPrimaryBattery: (value) => send(TOPIC_PRIMARY_BATTERY_SET, value),
+    setStarterBattery: (value) => send(TOPIC_STARTER_BATTERY_SET, value),
     setDemoMode: (demo) => send(TOPIC_DEMO_ENABLED_SET, demo),
     setKioskBrightness: (value) => send(TOPIC_BRIGHTNESS_SET, value),
     setKioskAutoSleepEnabled: (value) => send(TOPIC_AUTO_SLEEP_ENABLED_SET, value),

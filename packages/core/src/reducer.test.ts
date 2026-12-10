@@ -718,6 +718,18 @@ describe('hub status', () => {
   })
 })
 
+describe('starter battery choice', () => {
+  it('reads auto or an instance id, and anything else as no choice', () => {
+    const starter = (payload: string) =>
+      feed([['renewvan/hub/starter-battery', payload]]).starterBattery
+    expect(emptyBusData.starterBattery).toBeNull()
+    expect(starter('"auto"')).toBe('auto')
+    expect(starter('"hq2538q7pre-input"')).toBe('hq2538q7pre-input')
+    expect(starter('12')).toBeNull()
+    expect(starter('""')).toBeNull()
+  })
+})
+
 describe('primary battery', () => {
   const primary = (...payloads: string[]) =>
     feed(payloads.map((p): Message => ['renewvan/hub/primary-battery', p])).primaryBattery

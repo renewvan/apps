@@ -11,6 +11,14 @@ const battery = (soc_pct: number, extra: Partial<Battery> = {}): Battery => ({
 })
 
 describe('primaryBattery', () => {
+  it('never picks a starter battery, even a complete or chosen one (hub ADR 0037)', () => {
+    const starter = battery(90, { kind: 'starter' })
+
+    expect(primaryBattery({ a: starter, b: battery(55) }, 'auto')?.id).toBe('b')
+    expect(primaryBattery({ a: starter, b: battery(55) }, 'a')).toMatchObject({ id: 'b' })
+    expect(primaryBattery({ a: starter }, 'auto')).toBeUndefined()
+  })
+
   it('is undefined with no battery, or none complete', () => {
     expect(primaryBattery({}, 'auto')).toBeUndefined()
     expect(primaryBattery({ a: { soc_pct: 80 } }, 'auto')).toBeUndefined()

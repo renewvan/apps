@@ -22,6 +22,7 @@ import {
   TOPIC_ENTITY_ICONS,
   TOPIC_HUB_STATUS,
   TOPIC_PRIMARY_BATTERY,
+  TOPIC_STARTER_BATTERY,
   TOPIC_WINTER_MODE,
   TOPIC_RELAY_GROUP_LIST,
   TOPIC_RELAY_GROUPS,
@@ -43,6 +44,7 @@ export const emptyBusData: BusData = {
   kiosk: { power: null, brightness: null, autoSleepEnabled: null, autoSleepTimeoutMinutes: null },
   entityIcons: {},
   primaryBattery: null,
+  starterBattery: null,
   relayGroups: {},
   relayGroupList: null,
   relayOrder: [],
@@ -260,10 +262,11 @@ const parseEntityIcons = (payload: string) => parseStringMap(payload, isString)
 const parseRelayGroups = (payload: string) => parseStringMap(payload, isNonEmptyString)
 
 /**
- * The hub's Primary battery choice (hub `hub-primary-battery.schema.json`): a non-empty JSON
- * string, `auto` or a battery instance id. Anything else reads as no choice (`auto`).
+ * The hub's Primary or Starter battery choice (hub `hub-primary-battery.schema.json`,
+ * `hub-starter-battery.schema.json`): a non-empty JSON string, `auto` or a battery instance id.
+ * Anything else reads as no choice (`auto`).
  */
-function parsePrimaryBattery(payload: string): string | null {
+function parseBatteryChoice(payload: string): string | null {
   const value = parseValue(payload)
   return isNonEmptyString(value) ? value : null
 }
@@ -467,7 +470,9 @@ export function reduceBusMessage(
     case TOPIC_ENTITY_ICONS:
       return withField(prev, 'entityIcons', parseEntityIcons(payload))
     case TOPIC_PRIMARY_BATTERY:
-      return withField(prev, 'primaryBattery', parsePrimaryBattery(payload))
+      return withField(prev, 'primaryBattery', parseBatteryChoice(payload))
+    case TOPIC_STARTER_BATTERY:
+      return withField(prev, 'starterBattery', parseBatteryChoice(payload))
     case TOPIC_RELAY_GROUPS:
       return withField(prev, 'relayGroups', parseRelayGroups(payload))
     case TOPIC_RELAY_GROUP_LIST:

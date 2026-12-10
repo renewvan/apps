@@ -26,6 +26,8 @@ export const TOPIC_ENTITY_ICONS = `${REAL_ROOT}/hub/icons`
 export const TOPIC_ENTITY_ICONS_SET = set(TOPIC_ENTITY_ICONS)
 export const TOPIC_PRIMARY_BATTERY = `${REAL_ROOT}/hub/primary-battery`
 export const TOPIC_PRIMARY_BATTERY_SET = set(TOPIC_PRIMARY_BATTERY)
+export const TOPIC_STARTER_BATTERY = `${REAL_ROOT}/hub/starter-battery`
+export const TOPIC_STARTER_BATTERY_SET = set(TOPIC_STARTER_BATTERY)
 export const TOPIC_RELAY_GROUPS = `${REAL_ROOT}/hub/relay-groups`
 export const TOPIC_RELAY_GROUPS_SET = set(TOPIC_RELAY_GROUPS)
 export const TOPIC_RELAY_GROUP_LIST = `${REAL_ROOT}/hub/relay-group-list`
@@ -68,8 +70,8 @@ export const entityTopic = (domain: EntityDomain, id: string, property: string) 
 
 /**
  * Whether a Command may be sent. Demo state is read-only: while the switch is on, only kiosk
- * Commands, the Primary battery choice (a shared hub setting of which battery every client
- * headlines, not a Command to a Driver, so it works on the simulated van too) and the Demo switch
+ * Commands, the Primary and Starter battery choices (shared hub settings of which battery every
+ * client shows, not Commands to a Driver, so they work on the simulated van too) and the Demo switch
  * itself go out, so a tap never switches the real van behind a simulated screen.
  */
 export function commandAllowed(demoMode: boolean, topic: string): boolean {
@@ -77,6 +79,7 @@ export function commandAllowed(demoMode: boolean, topic: string): boolean {
     !demoMode ||
     topic.startsWith(KIOSK_PREFIX) ||
     topic === TOPIC_PRIMARY_BATTERY_SET ||
+    topic === TOPIC_STARTER_BATTERY_SET ||
     // The switch itself: how anyone leaves Demo mode.
     topic === TOPIC_DEMO_ENABLED_SET
   )

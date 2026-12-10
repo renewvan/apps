@@ -23,7 +23,9 @@ export {
   type PrimaryBatteryMode,
 } from './primaryBattery'
 export {
+  AUTO_STARTER_BATTERY,
   starterBattery,
+  starterBatteryIds,
   starterGauge,
   starterSourceNote,
   type StarterBattery,

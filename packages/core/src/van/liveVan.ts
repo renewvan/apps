@@ -4,6 +4,7 @@ import {
   isCompleteGps,
   isCompleteSolar,
   isCompleteTank,
+  isStarterBattery,
   type Battery,
   type BusData,
   type Charger,
@@ -33,6 +34,8 @@ import {
   type EntityType,
 } from '../drivers'
 import {
+  AUTO_PRIMARY_BATTERY,
+  AUTO_STARTER_BATTERY,
   compareInstanceIds,
   flowFromBus,
   primaryBattery,
@@ -58,6 +61,8 @@ export interface LiveVanInput extends Pick<
   BusData,
   'primaryBattery' | 'relayGroups' | 'relayGroupList' | 'relayOrder' | 'demoMode' | 'winterMode'
 > {
+  /** The shared Starter battery choice (`BusData`'s); absent reads as `auto`. */
+  starterBattery?: string | null
   /** The van on screen: the simulated one while Demo mode is on (`visibleState`). */
   state: RenewvanBusState
   status: ConnectionStatus
@@ -137,12 +142,17 @@ export interface LiveVan {
   tankIds: string[]
   /** The first reporting tank of each fluid, in arrival order: what a fluid's widget or ring shows. */
   tanksByFluid: Partial<Record<FluidType, { id: string; tank: Tank }>>
-  /** The reporting batteries, by id. */
+  /** The reporting leisure batteries, by id: never a starter battery (hub ADR 0037). */
   batteries: Record<string, Battery>
   /** The headline battery: the shared choice, else Auto (`primaryBattery`); absent with none reporting. */
   primaryBattery: PrimaryBattery | undefined
-  /** The starter battery, from a monitor's aux input or an alternator charger (`starterBattery`). */
+  /** The starter battery: the shared choice of starter instance, else Auto (`starterBattery`). */
   starterBattery: StarterBattery | undefined
+  /**
+   * The shared battery choices as the hub holds them (`renewvan/hub/primary-battery`,
+   * `.../starter-battery`): `auto` or an instance id, which may not be on the bus.
+   */
+  batteryChoice: { primary: string; starter: string }
   /** The one power snapshot every flow, dial and half-moon draws (`flowFromBus`). */
   flow: PowerSnapshot
   /** The reporting solar controllers, by id. */
@@ -263,6 +273,16 @@ function instancesOf<T>(
   })
 }
 
+/**
+ * A battery instance that reports: a complete leisure battery, or a starter battery with its
+ * voltage (hub ADR 0037). The guard's `Battery` holds only `voltage_v` for a starter instance.
+ */
+function isReportingBattery(battery: Partial<Battery>): battery is Battery {
+  return (
+    isCompleteBattery(battery) || (isStarterBattery(battery) && battery.voltage_v !== undefined)
+  )
+}
+
 const byId = (records: Record<string, unknown>) => Object.keys(records).sort(compareInstanceIds)
 
 /** Each heater's fitted external probe, read by their heater's Driver's health as the heater is. */
@@ -289,7 +309,7 @@ function instancesFrom(state: RenewvanBusState): LiveInstances {
       'battery',
       state.batteries,
       byId(state.batteries),
-      isCompleteBattery,
+      isReportingBattery,
     ),
     solar: instancesOf(state, 'solar', state.solar, byId(state.solar), isCompleteSolar),
     charger: instancesOf(state, 'charger', state.chargers, byId(state.chargers), isCompleteCharger),
@@ -365,7 +385,12 @@ export function liveVan(input: LiveVanInput, previous?: LiveVan): LiveVan {
   const gpsId = Object.keys(gps)[0]
   const tiltOffline = tiltDriversOffline(state)
   const routerId = Object.keys(state.routers)[0]
-  const selection = input.primaryBattery ?? undefined
+  const selection = input.primaryBattery ?? AUTO_PRIMARY_BATTERY
+  const starterSelection = input.starterBattery ?? AUTO_STARTER_BATTERY
+  // Starter instances report with `voltage_v` alone; they are never a leisure battery.
+  const leisure = Object.fromEntries(
+    Object.entries(batteries).filter(([, b]) => !isStarterBattery(b)),
+  )
   const capabilities = capabilitiesOf(state, input.settled)
   const hubPower = hubPowerOf(state.drivers)
 
@@ -374,11 +399,12 @@ export function liveVan(input: LiveVanInput, previous?: LiveVan): LiveVan {
     tanks,
     tankIds: sortTankIds(Object.keys(tanks)),
     tanksByFluid,
-    batteries,
+    batteries: leisure,
     primaryBattery: primaryBattery(batteries, selection),
-    starterBattery: starterBattery(batteries, chargers),
+    starterBattery: starterBattery(batteries, chargers, starterSelection),
+    batteryChoice: { primary: selection, starter: starterSelection },
     flow: withNotReportingSources(
-      flowFromBus(batteries, solar, chargers, selection),
+      flowFromBus(batteries, solar, chargers, selection, starterSelection),
       notReportingSources(instances),
     ),
     solar,
