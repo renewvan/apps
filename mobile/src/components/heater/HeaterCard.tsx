@@ -28,7 +28,7 @@ import {
   temperatureSource,
   type OperatingMode,
 } from '@renewvan/core/sensors'
-import { alpha, radius, useTheme } from '@/theme'
+import { alpha, layout, radius, useTheme } from '@/theme'
 import type { Heater } from '@/types'
 import { DialSlider } from './DialSlider'
 import { TimerHeader, TimerPicker } from './HeaterTimer'
@@ -360,7 +360,8 @@ const styles = StyleSheet.create({
   },
   modeLabel: { fontSize: 14, fontWeight: '500', flexShrink: 1 },
   startStop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  readingsCard: { padding: 16, gap: 12 },
+  // One sortable item holds both cards: the page's gap between them, as between any two cards.
+  readingsCard: { padding: 16, gap: 12, marginTop: layout.gap },
   fault: {
     flexDirection: 'row',
     alignItems: 'center',

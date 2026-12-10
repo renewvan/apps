@@ -117,7 +117,7 @@ export interface Preferences {
   devicesSort: DevicesSort
   /** The Power tab's diagram, and the Start tab's Power flow widget, which draws the same one. */
   powerLayout: PowerLayout
-  /** Whether the power diagram draws the starter battery (Van orbs: its own orb by the alternator). */
+  /** Whether the power diagram draws the starter battery (a line in the Alternator tile or orb). */
   showStarter: boolean
   /** Whether a new alert is posted as a system notification. The Alerts screen records them either way. */
   alertsEnabled: boolean

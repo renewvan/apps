@@ -15,7 +15,7 @@ const BODY_H = VB_H - TOP - 4
 /** The starter battery's reading, wrapped in a car battery: the voltage large, its unit in the accent. */
 export function CarBatteryGauge({
   starter,
-  width = 220,
+  width = 160,
 }: {
   starter: StarterBattery
   width?: number
