@@ -12,7 +12,6 @@ import {
   HeaterView,
   InstancesView,
   InstanceView,
-  PrimaryBatteryView,
   RelaysListView,
   TanksView,
   TankView,
@@ -33,6 +32,7 @@ import {
   WidgetsView,
 } from './general'
 import { DirectControlView } from '@/components/ble/DirectControlView'
+import { BatteryChoiceView } from '@/components/power/BatteryChoiceView'
 import { HubWakeView } from '@/components/ble/HubWakeView'
 import { VanMap } from '@/components/map/VanMap'
 import { Empty, SettingsScreen } from './kit'
@@ -52,6 +52,7 @@ const TITLES: Record<SettingsView, string> = {
   heater: 'Heater',
   batteries: 'Batteries',
   'primary-battery': 'Primary battery',
+  'starter-battery': 'Starter battery',
   solar: 'Solar Chargers',
   chargers: 'Chargers',
   instance: 'Device',
@@ -147,7 +148,9 @@ function content(view: SettingsView, id: string): ReactNode {
     case 'batteries':
       return <InstancesView type="battery" />
     case 'primary-battery':
-      return <PrimaryBatteryView />
+      return <BatteryChoiceView choice="primary" />
+    case 'starter-battery':
+      return <BatteryChoiceView choice="starter" />
     case 'solar':
       return <InstancesView type="solar" />
     case 'chargers':

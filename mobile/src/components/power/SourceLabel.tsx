@@ -1,12 +1,42 @@
-import { Text } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { useTheme } from '@/theme'
 
-export function SourceLabel({ name }: { name: string | undefined }) {
+/**
+ * A card header's source name. With `onPress` it opens where the source is chosen (a shared
+ * battery choice), as a button named `label`.
+ */
+export function SourceLabel({
+  name,
+  onPress,
+  label,
+}: {
+  name: string | undefined
+  onPress?: () => void
+  label?: string
+}) {
   const { colors } = useTheme()
-  if (!name) return null
-  return (
-    <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 12, flexShrink: 1 }}>
+  const text = name ? (
+    <Text numberOfLines={1} style={[styles.name, { color: colors.muted }]}>
       {name}
     </Text>
+  ) : null
+  if (!onPress) return text
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={12}
+      onPress={onPress}
+      style={styles.button}
+    >
+      {text}
+      <ChevronRight size={14} color={colors.muted} />
+    </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  name: { fontSize: 12, flexShrink: 1 },
+  button: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
+})

@@ -1,4 +1,5 @@
 import { CarBattery } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { starterSourceNote, type StarterBattery } from '@renewvan/core/power'
 import { CarBatteryGauge } from './CarBatteryGauge'
@@ -36,11 +37,19 @@ export function StarterBatteryReadout({
  * threshold of its own). Energy draws it by default; Home offers it as an optional widget, and its
  * Energy widget a slide. With no reading it says so, as every other card does.
  */
-export function StarterBatteryCard({ starter }: { starter: StarterBattery | undefined }) {
+export function StarterBatteryCard({
+  starter,
+  right,
+}: {
+  starter: StarterBattery | undefined
+  /** The header's right side: on Energy, which instance it is and where to choose it. */
+  right?: ReactNode
+}) {
   return (
     <TitledCard
       icon={<MutedIcon icon={CarBattery} />}
       title="Starter battery"
+      right={right}
       // Room between the header and the battery under it.
       contentStyle={styles.content}
     >

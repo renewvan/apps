@@ -4,7 +4,6 @@ import { confirm, NativeButton, Segmented } from '@/components/native'
 import { tabular } from '@/components/ui'
 import { formatYieldAmount } from '@renewvan/core/history'
 import {
-  AUTO_PRIMARY_BATTERY,
   compareInstanceIds,
   bmsGroup,
   amps,
@@ -100,7 +99,7 @@ import { useSettingsData } from './useSettingsData'
 
 // Settings › Devices: every Driver on the bus and everything it publishes, with the settings the
 // bus lets a client change (names, units, icons, relay groups, the heater's switch and sensor, the
-// tilt sensor's level, the Primary battery). Ported from the dashboard's `settings/drivers`.
+// tilt sensor's level). The battery choices open from their cards on Energy. Ported from the dashboard's `settings/drivers`.
 
 const TONE: Record<DriverTone, StatusTone> = { ok: 'ok', offline: 'offline', unknown: 'unknown' }
 
@@ -628,78 +627,26 @@ function summaryOf(type: ListedType, record: PowerRecord): string[] {
 }
 
 export function InstancesView({ type }: { type: ListedType }) {
-  const { state, drivers, primaryBatterySelection } = useSettingsData()
+  const { state, drivers } = useSettingsData()
   const records: Record<string, PowerRecord> =
     type === 'battery' ? state.batteries : type === 'solar' ? state.solar : state.chargers
   const ids = Object.keys(records).sort(compareInstanceIds)
   if (ids.length === 0) return <Empty>{EMPTY_TEXT[type]}</Empty>
 
-  const chosen = ids.find((id) => id === primaryBatterySelection)
-  const primaryLabel =
-    primaryBatterySelection === AUTO_PRIMARY_BATTERY
-      ? 'Auto'
-      : chosen === undefined
-        ? primaryBatterySelection
-        : instanceLabel(chosen, records[chosen], drivers)
-
   return (
-    <>
-      {type === 'battery' && ids.length > 1 && (
+    <Group>
+      {ids.map((id) => (
         <NavRow
-          label="Primary battery"
-          description={primaryLabel}
-          onPress={() => openSettings('primary-battery')}
+          key={id}
+          label={instanceLabel(id, records[id], drivers)}
+          description={[
+            `Driver: ${ownerName(records[id], drivers) ?? '—'}`,
+            ...summaryOf(type, records[id]),
+          ].join(' · ')}
+          onPress={() => openSettings('instance', instanceKey(type, id))}
         />
-      )}
-      <Group>
-        {ids.map((id) => (
-          <NavRow
-            key={id}
-            label={instanceLabel(id, records[id], drivers)}
-            description={[
-              `Driver: ${ownerName(records[id], drivers) ?? '—'}`,
-              ...summaryOf(type, records[id]),
-            ].join(' · ')}
-            onPress={() => openSettings('instance', instanceKey(type, id))}
-          />
-        ))}
-      </Group>
-    </>
-  )
-}
-
-export function PrimaryBatteryView() {
-  const { state, drivers, primaryBatterySelection, commands } = useSettingsData()
-  const { batteries } = state
-  const options = [
-    { value: AUTO_PRIMARY_BATTERY, label: 'Auto' },
-    ...Object.keys(batteries)
-      .sort(compareInstanceIds)
-      .map((id) => ({ value: id, label: instanceLabel(id, batteries[id], drivers) })),
-  ]
-  const labelOf = (id: string) => options.find((option) => option.value === id)?.label ?? id
-  // The battery every screen reads: the choice, or Auto's pick while the chosen one is not there.
-  const current = useLiveVan().primaryBattery
-  return (
-    <>
-      <RadioList
-        label="Primary battery"
-        options={options}
-        value={primaryBatterySelection}
-        onChange={commands.setPrimaryBattery}
-      />
-      {current !== undefined && (
-        <Note>
-          {current.mode === 'fallback'
-            ? `${primaryBatterySelection} is not available, using ${labelOf(current.id)}`
-            : `Reading from ${labelOf(current.id)}`}
-        </Note>
-      )}
-      <Note>
-        The battery Energy, Home and the dashboard read. It is one choice shared by every screen of
-        this van.
-      </Note>
-    </>
+      ))}
+    </Group>
   )
 }
 

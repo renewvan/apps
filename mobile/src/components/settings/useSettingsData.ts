@@ -1,7 +1,6 @@
 import { useCommands } from '@/bus/commands'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
-import { AUTO_PRIMARY_BATTERY } from '@renewvan/core/power'
 import { reservedRelayIds } from '@renewvan/core/winterMode'
 
 /**
@@ -25,8 +24,6 @@ export function useSettingsData() {
     reservedRelays: reservedRelayIds(hubPower),
     /** The list of relay groups on offer, in display order, with Unassigned in it. */
     groupList: relayGroups.list,
-    /** `auto` or a battery instance id. */
-    primaryBatterySelection: bus.primaryBattery ?? AUTO_PRIMARY_BATTERY,
     router: router.record,
     routerUpdatedAt: router.updatedAt,
     routerHealth: router.health,

@@ -16,6 +16,7 @@ export const SETTINGS_VIEWS = [
   'heater',
   'batteries',
   'primary-battery',
+  'starter-battery',
   'solar',
   'chargers',
   'instance',
