@@ -1,29 +1,17 @@
-import { instanceLabel } from '@renewvan/core/drivers'
-import { AUTO_PRIMARY_BATTERY, starterSourceNote } from '@renewvan/core/power'
+import { batteryChoiceOptions, type BatteryChoice } from '@renewvan/core/van'
 import { useCommands } from '@/bus/commands'
 import { useLiveVan } from '@/bus/LiveVanProvider'
-import { batteryChoiceInstances, type BatteryChoice } from '@renewvan/core/van'
 import { Note, RadioList } from '@/components/settings/kit'
 
 /**
  * A shared battery choice, opened from its card on Energy: Auto or one of that kind's instances,
- * and which one every screen reads now. Both `auto` values are the same string.
+ * and which one every screen reads now (`batteryChoiceOptions`, the dashboard's too).
  */
 export function BatteryChoiceView({ choice }: { choice: BatteryChoice }) {
   const van = useLiveVan()
   const commands = useCommands()
   const starter = choice === 'starter'
-  const options = [
-    { value: AUTO_PRIMARY_BATTERY, label: 'Auto' },
-    ...batteryChoiceInstances(van, choice).map(({ id, record }) => ({
-      value: id,
-      label: instanceLabel(id, record, van.drivers),
-    })),
-  ]
-  const labelOf = (id: string) => options.find((option) => option.value === id)?.label ?? id
-  const selection = van.batteryChoice[choice]
-  // The battery every screen reads: the choice, or Auto's pick while the chosen one is not there.
-  const current = starter ? van.starterBattery : van.primaryBattery
+  const { options, selection, note } = batteryChoiceOptions(van, choice)
   return (
     <>
       <RadioList
@@ -32,17 +20,7 @@ export function BatteryChoiceView({ choice }: { choice: BatteryChoice }) {
         value={selection}
         onChange={starter ? commands.setStarterBattery : commands.setPrimaryBattery}
       />
-      {current?.id !== undefined ? (
-        <Note>
-          {current.mode === 'fallback'
-            ? `${selection} is not available, using ${labelOf(current.id)}`
-            : `Reading from ${labelOf(current.id)}`}
-        </Note>
-      ) : (
-        // An older Driver reports the starter battery on another device, not as an instance.
-        van.starterBattery !== undefined &&
-        starter && <Note>{starterSourceNote(van.starterBattery)}</Note>
-      )}
+      {note !== undefined && <Note>{note}</Note>}
       <Note>
         {starter
           ? 'The starter battery Energy, Home and the dashboard show. It is one choice shared by every screen of this van; whether this phone draws it in the power diagram is in Settings › Energy.'

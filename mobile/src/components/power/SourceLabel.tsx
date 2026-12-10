@@ -4,7 +4,7 @@ import { useTheme } from '@/theme'
 
 /**
  * A card header's source name. With `onPress` it opens where the source is chosen (a shared
- * battery choice), as a button named `label`.
+ * battery choice), as a button named by its text and then `label` (`SmartShunt, choose the …`).
  */
 export function SourceLabel({
   name,
@@ -25,7 +25,7 @@ export function SourceLabel({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={name ? `${name}, ${label}` : label}
       hitSlop={12}
       onPress={onPress}
       style={styles.button}

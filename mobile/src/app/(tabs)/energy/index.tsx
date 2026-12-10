@@ -14,7 +14,7 @@ import { SourceLabel } from '@/components/power/SourceLabel'
 import { batterySourceName } from '@/components/power/sourceName'
 import { Screen } from '@/components/Screen'
 import { openSettings } from '@/components/settings/routes'
-import { batteryChoiceInstances } from '@renewvan/core/van'
+import { batteryChoiceOptions } from '@renewvan/core/van'
 import { batteryDial } from '@renewvan/core/dial'
 import { BatteryDial } from '@/components/start/CockpitDial'
 import { EmptyState, NoData, TitledCard } from '@/components/ui'
@@ -44,8 +44,8 @@ export default function PowerTab() {
   const battery = batteryDial(van.primaryBattery?.battery)
   const edit = useEditMode()
   // A shared battery choice opens from its card once there is something to choose between.
-  const leisureCount = batteryChoiceInstances(van, 'primary').length
-  const starterCount = batteryChoiceInstances(van, 'starter').length
+  const primaryChoice = batteryChoiceOptions(van, 'primary')
+  const starterChoice = batteryChoiceOptions(van, 'starter')
   const { shown, edit: editCards } = usePageCards('energy', available)
 
   if (available.length === 0) {
@@ -84,9 +84,12 @@ export default function PowerTab() {
         title="Battery"
         right={
           <SourceLabel
-            name={batterySourceName(van)}
-            label="Choose the primary battery"
-            onPress={leisureCount > 1 ? () => openSettings('primary-battery') : undefined}
+            name={
+              batterySourceName(van) ??
+              (primaryChoice.choosable ? primaryChoice.current : undefined)
+            }
+            label="choose the primary battery"
+            onPress={primaryChoice.choosable ? () => openSettings('primary-battery') : undefined}
           />
         }
       >
@@ -102,9 +105,9 @@ export default function PowerTab() {
         starter={flow.starter}
         right={
           <SourceLabel
-            name={starterCount > 1 ? van.starterBattery?.name : undefined}
-            label="Choose the starter battery"
-            onPress={starterCount > 1 ? () => openSettings('starter-battery') : undefined}
+            name={starterChoice.choosable ? starterChoice.current : undefined}
+            label="choose the starter battery"
+            onPress={starterChoice.choosable ? () => openSettings('starter-battery') : undefined}
           />
         }
       />

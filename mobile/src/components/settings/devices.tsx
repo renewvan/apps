@@ -9,6 +9,7 @@ import {
   amps,
   chargeStateLabel,
   measured,
+  STARTER_ALARM_LABELS,
   volts,
   type BmsCells,
 } from '@renewvan/core/power'
@@ -68,6 +69,7 @@ import { usePreferences } from '@/preferences/PreferencesProvider'
 import { radius, useTheme } from '@/theme'
 import {
   isCompleteGps,
+  isStarterBattery,
   type Battery,
   type ChargeState,
   type Charger,
@@ -689,6 +691,20 @@ function statsOf(
         ['Input', measured(record.input_voltage_v, fixed(2)), 'V'],
       ],
       rows: [['Source', record.source ?? null]],
+    }
+  }
+  // A starter battery reports its voltage and the Driver's alarm, nothing else (hub ADR 0037).
+  if (isStarterBattery(record as Partial<Battery>)) {
+    return {
+      stats: [
+        ['Voltage', measured(record.voltage_v, fixed(2)), 'V'],
+        [
+          'Alarm',
+          record.voltage_alarm === undefined ? null : STARTER_ALARM_LABELS[record.voltage_alarm],
+          '',
+        ],
+      ],
+      rows: [],
     }
   }
   return {
