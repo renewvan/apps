@@ -47,7 +47,7 @@ describe('Settings › Relays page', () => {
   it('is opened from General › Preferences', async () => {
     const { user } = renderSettings({}, { url: '/?page=settings&view=general' })
 
-    await user.click(screen.getByRole('button', { name: /^Relays page/ }))
+    await user.click(screen.getByRole('button', { name: /^Controls/ }))
 
     expect(screen.getByRole('list', { name: 'Groups' })).toBeInTheDocument()
   })

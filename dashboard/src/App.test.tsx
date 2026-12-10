@@ -75,7 +75,16 @@ const KIOSK_WIDTH = 800
 const PHONE_WIDTH = 390
 const JUST_BELOW_KIOSK_WIDTH = 799
 
-const NAV_LABELS = ['Start', 'Power', 'Tanks', 'Temperature', 'Map', 'Relays', 'Heater', 'Settings']
+const NAV_LABELS = [
+  'Home',
+  'Energy',
+  'Tanks',
+  'Temperature',
+  'Map',
+  'Controls',
+  'Climate',
+  'Settings',
+]
 
 /** The phone's bottom bar: the mobile app's five tabs. */
 const PHONE_NAV_LABELS = ['Home', 'Energy', 'Controls', 'Levels', 'Climate']
@@ -388,7 +397,7 @@ describe('App shell navigation layout', () => {
   it('keeps the selected pane when the layout swaps', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    await user.click(screen.getByRole('tab', { name: 'Power' }))
+    await user.click(screen.getByRole('tab', { name: 'Energy' }))
     await resizeTo(JUST_BELOW_KIOSK_WIDTH)
     // The phone names the Power page's tab Energy, as the mobile app does.
     expect(screen.getByRole('tab', { name: 'Energy' })).toHaveAttribute('aria-selected', 'true')
@@ -406,12 +415,12 @@ describe('App shell navigation layout', () => {
 describe('App shell page selection', () => {
   it('starts on Start with its pane visible', async () => {
     await renderAt(KIOSK_WIDTH)
-    expect(selectedPage()).toHaveAccessibleName('Start')
+    expect(selectedPage()).toHaveAccessibleName('Home')
     expect(screen.getByTestId('pane-start')).toBeInTheDocument()
   })
 
   it.each([
-    ['kiosk', KIOSK_WIDTH, 'Power'],
+    ['kiosk', KIOSK_WIDTH, 'Energy'],
     ['phone', PHONE_WIDTH, 'Energy'],
   ])('selecting a page swaps the pane (%s)', async (_name, width, tab) => {
     const user = userEvent.setup()
@@ -426,7 +435,7 @@ describe('App shell page selection', () => {
   it('shows the Heater page, empty until the heater driver publishes', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    await user.click(screen.getByRole('tab', { name: 'Heater' }))
+    await user.click(screen.getByRole('tab', { name: 'Climate' }))
     expect(screen.getByRole('heading', { name: 'No heater yet.' })).toBeInTheDocument()
   })
 })
@@ -448,10 +457,10 @@ describe('App shell alerts bell', () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
     await user.click(screen.getByRole('button', { name: /^alerts/i }))
-    await user.click(screen.getByRole('tab', { name: 'Start' }))
+    await user.click(screen.getByRole('tab', { name: 'Home' }))
     expect(screen.queryByTestId('pane-alerts')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^alerts/i })).not.toHaveAttribute('aria-current')
-    expect(selectedPage()).toHaveAccessibleName('Start')
+    expect(selectedPage()).toHaveAccessibleName('Home')
   })
 
   it('deep-links to the alerts pane via ?page=alerts', async () => {
@@ -514,20 +523,20 @@ describe('App shell URL state', () => {
 
   it('falls back to Start for an unknown ?page=', async () => {
     await renderAt(KIOSK_WIDTH, '/?page=bogus')
-    expect(selectedPage()).toHaveAccessibleName('Start')
+    expect(selectedPage()).toHaveAccessibleName('Home')
     expect(screen.getByTestId('pane-start')).toBeInTheDocument()
   })
 
   it('follows browser Back and Forward', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    await user.click(screen.getByRole('tab', { name: 'Power' }))
+    await user.click(screen.getByRole('tab', { name: 'Energy' }))
     await user.click(screen.getByRole('tab', { name: 'Map' }))
     expect(await screen.findByTestId('pane-map')).toBeInTheDocument()
 
     act(() => window.history.back())
     await waitFor(() => expect(screen.getByTestId('pane-power')).toBeInTheDocument())
-    expect(selectedPage()).toHaveAccessibleName('Power')
+    expect(selectedPage()).toHaveAccessibleName('Energy')
 
     act(() => window.history.forward())
     await waitFor(() => expect(screen.getByTestId('pane-map')).toBeInTheDocument())
@@ -702,7 +711,7 @@ describe('App shell Tanks page', () => {
     await renderAt(KIOSK_WIDTH, '/?page=settings&view=tank&tank=fresh')
     await receiveTank('fresh', FRESH_TANK)
 
-    await user.click(screen.getByRole('tab', { name: 'Power' }))
+    await user.click(screen.getByRole('tab', { name: 'Energy' }))
 
     expect(window.location.search).toBe('?page=power')
   })
@@ -778,7 +787,7 @@ describe('App shell header', () => {
     expect(logo).toHaveAttribute('href', '?page=start')
     await user.click(logo)
 
-    expect(selectedPage()).toHaveAccessibleName('Start')
+    expect(selectedPage()).toHaveAccessibleName('Home')
     expect(window.location.search).toBe('?page=start')
     expect(window.history.length).toBe(entries + 1)
   })
@@ -794,7 +803,7 @@ describe('App shell header', () => {
       }),
     )
 
-    expect(selectedPage()).toHaveAccessibleName('Start')
+    expect(selectedPage()).toHaveAccessibleName('Home')
     expect(window.history.length).toBe(entries)
   })
 
@@ -914,12 +923,12 @@ describe('App shell Settings view in the URL', () => {
   it('Back after the popover CTA returns to the previous page, not an intermediate ?page=settings', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH)
-    await user.click(screen.getByRole('tab', { name: 'Power' }))
+    await user.click(screen.getByRole('tab', { name: 'Energy' }))
     await openNetworkSettingsFromUplink(user)
     expectInConnectivity()
 
     await goBack()
-    await waitFor(() => expect(selectedPage()).toHaveAccessibleName('Power'))
+    await waitFor(() => expect(selectedPage()).toHaveAccessibleName('Energy'))
     expect(window.location.search).toBe('?page=power')
     expect(screen.queryByTestId('pane-settings')).not.toBeInTheDocument()
 
@@ -948,7 +957,7 @@ describe('App shell Settings view in the URL', () => {
   it('leaving Settings from Cellular and returning by the navbar shows the top list', async () => {
     const user = userEvent.setup()
     await renderAt(KIOSK_WIDTH, '/?page=settings&view=cellular')
-    await user.click(screen.getByRole('tab', { name: 'Power' }))
+    await user.click(screen.getByRole('tab', { name: 'Energy' }))
     expect(window.location.search).toBe('?page=power')
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(window.location.search).toBe('?page=settings')
@@ -1284,7 +1293,7 @@ describe('App shell Relays page', () => {
     await renderAt(KIOSK_WIDTH)
     await receiveRelayDriver('online')
 
-    await user.click(screen.getByRole('tab', { name: 'Relays' }))
+    await user.click(screen.getByRole('tab', { name: 'Controls' }))
 
     expect(lights('Off')).toBeChecked()
   })

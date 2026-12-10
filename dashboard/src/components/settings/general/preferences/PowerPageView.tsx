@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Label, Switch } from '@heroui/react'
 import { POWER_LAYOUTS, POWER_LAYOUT_LABELS, type PowerLayout } from '@/hooks/usePowerLayout'
 import { Card, ChoiceRow } from '../../shared/ChoiceRow'
@@ -25,6 +26,8 @@ interface PowerPageViewProps {
   onChange: (layout: PowerLayout) => void
   showStarter: boolean
   onShowStarterChange: (show: boolean) => void
+  /** The shared battery choices, drawn first (`BatteryChoiceGroups`). */
+  batteries?: ReactNode
 }
 
 /**
@@ -36,9 +39,11 @@ export function PowerPageView({
   onChange,
   showStarter,
   onShowStarterChange,
+  batteries,
 }: PowerPageViewProps) {
   return (
     <div className="flex flex-col gap-4">
+      {batteries}
       <Group title="Layout">
         <Card>
           <ChoiceRow

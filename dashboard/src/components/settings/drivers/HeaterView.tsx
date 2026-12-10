@@ -23,7 +23,7 @@ function lockReason(heater: Heater): string | undefined {
   if (heater.commands_enabled !== true) return 'Read-only! - Commands are turned off.'
   if (!canChangeSettings(heater)) return 'The heater is not ready for a change right now.'
   if (sensorLocked(operatingMode(heater))) {
-    return 'The heater does not accept a sensor change in this mode. Switch to Temperature mode on the Heater page first.'
+    return 'The heater does not accept a sensor change in this mode. Switch to Temperature mode on the Climate page first.'
   }
   return undefined
 }

@@ -8,7 +8,7 @@ import { useShowStarter } from '@/hooks/useShowStarter'
 
 async function openPowerPage(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Power page/ }))
+  await user.click(screen.getByRole('button', { name: /^Energy/ }))
 }
 
 describe('Settings › General › Preferences › Power page', () => {
@@ -16,14 +16,14 @@ describe('Settings › General › Preferences › Power page', () => {
     const { user } = renderSettings()
     await user.click(screen.getByRole('button', { name: /^General/ }))
 
-    expect(screen.getByRole('button', { name: /^Power page/ })).toHaveTextContent(
-      'Van tiles or van orbs',
+    expect(screen.getByRole('button', { name: /^Energy/ })).toHaveTextContent(
+      'Batteries, power layout',
     )
 
-    await user.click(screen.getByRole('button', { name: /^Power page/ }))
+    await user.click(screen.getByRole('button', { name: /^Energy/ }))
 
     expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Power page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Energy' })).toBeInTheDocument()
   })
 
   it('offers only the van layouts', async () => {

@@ -46,6 +46,7 @@ import {
 } from './general/preferences/StartPageView'
 import { WidgetsView } from './general/preferences/WidgetsView'
 import { PowerPageView } from './general/preferences/PowerPageView'
+import { BatteryChoiceGroups } from '../power/BatteryChoice'
 import { MapPageView } from './general/preferences/MapPageView'
 import { RelayGroupView } from './general/preferences/RelayGroupView'
 import { RelaysPageView } from './general/preferences/RelaysPageView'
@@ -102,14 +103,14 @@ const VIEWS: Record<SettingsSubView, { title: string; parent: SettingsView }> = 
   kiosk: { title: 'Dashboard', parent: 'list' },
   appearance: { title: 'Appearance', parent: 'general' },
   widgets: { title: 'Widgets', parent: 'start-page' },
-  'start-page': { title: 'Start page', parent: 'general' },
+  'start-page': { title: 'Home', parent: 'general' },
   'start-power-readings': { title: 'Power readings', parent: 'start-page' },
   'start-rings': { title: 'Centre & rings', parent: 'start-page' },
   'start-temperatures': { title: 'Temperatures', parent: 'start-page' },
-  'power-page': { title: 'Power page', parent: 'general' },
-  'map-page': { title: 'Map page', parent: 'general' },
-  'temperature-page': { title: 'Temperature page', parent: 'general' },
-  'relays-page': { title: 'Relays page', parent: 'general' },
+  'power-page': { title: 'Energy', parent: 'general' },
+  'map-page': { title: 'Map', parent: 'general' },
+  'temperature-page': { title: 'Temperature', parent: 'general' },
+  'relays-page': { title: 'Controls', parent: 'general' },
   'relay-group': { title: 'Group', parent: 'relays-page' },
   connectivity: { title: 'Connectivity', parent: 'list' },
   cellular: { title: 'Cellular', parent: 'connectivity' },
@@ -414,6 +415,7 @@ export const SettingsPage = memo(function SettingsPage({
             onChange={setPowerLayout}
             showStarter={showStarter}
             onShowStarterChange={setShowStarter}
+            batteries={<BatteryChoiceGroups />}
           />
         )
       case 'map-page':

@@ -85,8 +85,8 @@ function MapLoading() {
 const LOCAL_HEATER_TRUST: Trust = { driverOnline: true, demo: false, controllable: true }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'start', label: 'Start', icon: <Gauge className="size-5" /> },
-  { id: 'power', label: 'Power', icon: <Zap className="size-5" /> },
+  { id: 'start', label: 'Home', icon: <Gauge className="size-5" /> },
+  { id: 'power', label: 'Energy', icon: <Zap className="size-5" /> },
   { id: 'tanks', label: 'Tanks', icon: <Droplet className="size-5" /> },
   {
     id: 'temperature',
@@ -95,8 +95,8 @@ const NAV_ITEMS: NavItem[] = [
     icon: <Thermometer className="size-5" />,
   },
   { id: 'map', label: 'Map', icon: <Map className="size-5" /> },
-  { id: 'switches', label: 'Relays', icon: <ToggleLeft className="size-5" /> },
-  { id: 'heater', label: 'Heater', icon: <Heater className="size-5" /> },
+  { id: 'switches', label: 'Controls', icon: <ToggleLeft className="size-5" /> },
+  { id: 'heater', label: 'Climate', icon: <Heater className="size-5" /> },
   { id: 'settings', label: 'Settings', icon: <Settings className="size-5" /> },
 ]
 

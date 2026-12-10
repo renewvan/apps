@@ -91,7 +91,7 @@ function HubPowerPanel({ id, name }: { id: string; name: string | undefined }) {
       <span className="text-sm font-medium">{name ?? id}</span>
       <p className="text-muted text-sm">
         Hub power: this relay powers the hub, so it is not renamed or grouped. It is chosen when its
-        relay board is flashed, and its only way off is Winter mode, on the Relays page.
+        relay board is flashed, and its only way off is Winter mode, on the Controls page.
       </p>
     </div>
   )
@@ -134,7 +134,7 @@ function RelayPanel({
   )
 }
 
-/** Settings › Devices › Relays: one card per channel, each opening its Details. Switching is on the Relays page. */
+/** Settings › Devices › Relays: one card per channel, each opening its Details. Switching is on the Controls page. */
 export function RelaysView({ onOpen }: { onOpen: (key: string) => void }) {
   const { relays } = useRawBus().state
   const { hubPower } = useLiveVan()

@@ -13,7 +13,7 @@ async function openTemperaturePage(overrides: Parameters<typeof renderSettings>[
   const rendered = renderSettings(overrides)
   const { user } = rendered
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Temperature page/ }))
+  await user.click(screen.getByRole('button', { name: /^Temperature/ }))
   return rendered
 }
 
@@ -22,7 +22,7 @@ describe('Settings › General › Preferences › Temperature page', () => {
     const { user } = renderSettings({ temperatures: TEMPERATURES, hiddenTemperatures: ['cpu'] })
     await user.click(screen.getByRole('button', { name: /^General/ }))
 
-    expect(screen.getByRole('button', { name: /^Temperature page/ })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: /^Temperature/ })).toHaveTextContent(
       '1 of 2 sensors shown',
     )
   })

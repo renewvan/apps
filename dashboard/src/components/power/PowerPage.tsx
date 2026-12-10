@@ -47,7 +47,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   const hasBattery = primary !== undefined
   const primaryChoice = batteryChoiceOptions(van, 'primary')
   const starterChoice = batteryChoiceOptions(van, 'starter')
-  // Named, and chosen, while there are two instances of the kind: counting silent ones, so a
+  // Named, and chosen, while the van has an instance of the kind: counting silent ones, so a
   // choice of a bank whose Driver went offline can still be undone.
   const namesSource = primaryChoice.choosable && primary !== undefined
   const isMobile = useIsMobile()
@@ -79,7 +79,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   if (isMobile) {
     return (
       <section
-        aria-label="Power"
+        aria-label="Energy"
         data-testid="pane-power"
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-3 pb-4"
       >
@@ -121,7 +121,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
 
   return (
     <section
-      aria-label="Power"
+      aria-label="Energy"
       data-testid="pane-power"
       className="relative flex min-h-0 flex-1 flex-col px-8 pb-4"
     >
@@ -141,7 +141,7 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
           className="text-muted flex flex-1 flex-col items-center justify-center gap-1 text-center text-sm"
         >
           <Zap aria-hidden="true" className="size-5" />
-          <span className="font-semibold">Power</span>
+          <span className="font-semibold">Energy</span>
           No data yet
         </div>
       )}

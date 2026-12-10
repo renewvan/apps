@@ -213,10 +213,11 @@ describe('PowerPage', () => {
       expect(screen.getByTestId('power-battery-source')).toHaveTextContent('Battery: House')
     })
 
-    it('names nothing with a single battery', () => {
+    it('names a single battery too, so its choice is always findable', () => {
       render(page({ '512': house }, 'auto'))
 
-      expect(screen.queryByTestId('power-battery-source')).not.toBeInTheDocument()
+      expect(screen.getByTestId('power-battery-source')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /choose the primary battery/ })).toBeInTheDocument()
     })
 
     it('keeps the choice open while the chosen battery is silent, so it can be undone', () => {
@@ -455,7 +456,8 @@ describe('PowerPage on a phone', () => {
     const titles = [...page.children].map(
       (card) => card.querySelector('[class*="card__header"]')?.textContent,
     )
-    expect(titles).toEqual(['Power', 'Solar production'])
+    // The flow card's header also holds the battery choice's button.
+    expect(titles).toEqual([expect.stringMatching(/^Power/), 'Solar production'])
   })
 
   it('charts the harvest in the Solar card, not inside the flow card', () => {
@@ -522,7 +524,12 @@ describe('PowerPage on a phone', () => {
         const onOpenInstance = vi.fn()
         render(<PowerPage {...props} layout={layout} onOpenInstance={onOpenInstance} />)
 
-        await userEvent.click(screen.getByRole('button', { name: /Battery/ }))
+        await userEvent.click(
+          screen.getByRole('button', {
+            // The battery's node, not the choice under the flow ("Battery: house, choose …").
+            name: (name) => name.includes('Battery') && !name.includes('choose'),
+          }),
+        )
 
         expect(onOpenInstance).toHaveBeenCalledExactlyOnceWith('battery:house')
       },
@@ -610,7 +617,7 @@ describe('PowerPage with a Silent BlueSmart', () => {
       const titles = [...screen.getByTestId('pane-power').children].map(
         (card) => card.querySelector('[class*="card__header"]')?.textContent,
       )
-      expect(titles).toEqual(['Power', 'Chargers', 'Solar production'])
+      expect(titles).toEqual([expect.stringMatching(/^Power/), 'Chargers', 'Solar production'])
     })
 
     it('is not drawn on a van with no charger', () => {

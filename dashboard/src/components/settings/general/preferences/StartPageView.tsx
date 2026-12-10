@@ -416,7 +416,7 @@ export function StartPageView({
       <h2 className="px-1 text-sm font-medium">View</h2>
       <Card>
         <ChoiceRow
-          label="Start view"
+          label="Home view"
           choices={START_VIEW_OPTIONS}
           value={view}
           onChange={onViewChange}
