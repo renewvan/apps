@@ -6,9 +6,13 @@
 
 export {
   batteryChoiceInstances,
+  batteryChoiceOptions,
+  type BatteryChoice,
+  type BatteryChoiceOptions,
+} from './batteryChoice'
+export {
   instanceStateText,
   liveVan,
-  type BatteryChoice,
   type InstanceState,
   type LiveInstance,
   type LiveInstances,

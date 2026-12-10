@@ -48,6 +48,7 @@ import {
   type StarterBattery,
 } from '../power'
 import { DEFAULT_RELAY_GROUP_LIST, resolvedRelayGroups } from '../relays'
+import type { BatteryChoice } from './batteryChoice'
 import { heaterProbes, sortedSensorIds, type TemperatureProbe } from '../sensors'
 import { hubPowerOf, winterModeProblem, type HubPower } from '../winterMode'
 import { sortTankIds } from '../tank'
@@ -271,23 +272,6 @@ function instancesOf<T>(
     if (reporting(record) && !dead) return { id, state: 'reporting', record }
     return { id, state: dead ? 'unknown' : 'silent', record }
   })
-}
-
-/** One of the shared battery choices (hub ADR 0019, 0037): the headline leisure battery, or the starter battery. */
-export type BatteryChoice = 'primary' | 'starter'
-
-/**
- * The battery instances a shared choice picks among, reporting or not, by id: the leisure ones for
- * the Primary battery, the starter ones for the Starter battery. With fewer than two there is
- * nothing to choose.
- */
-export function batteryChoiceInstances(
-  van: Pick<LiveVan, 'instances'>,
-  choice: BatteryChoice,
-): LiveInstance<Battery>[] {
-  return van.instances.battery.filter(
-    ({ record }) => isStarterBattery(record) === (choice === 'starter'),
-  )
 }
 
 /**

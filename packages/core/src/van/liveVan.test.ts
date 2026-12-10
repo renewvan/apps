@@ -10,7 +10,7 @@ import {
   type Tank,
   type TemperatureSensor,
 } from '../types'
-import { batteryChoiceInstances, instanceStateText, liveVan, type LiveVanInput } from './liveVan'
+import { instanceStateText, liveVan, type LiveVanInput } from './liveVan'
 
 const battery = (soc: number, extra: Partial<Battery> = {}): Battery => ({
   soc_pct: soc,
@@ -83,12 +83,6 @@ describe('liveVan: the starter battery (hub ADR 0037)', () => {
     expect(Object.keys(v.batteries)).toEqual(['house'])
     expect(v.primaryBattery?.id).toBe('house')
     expect(v.flow.soc).toBe(80)
-  })
-
-  it('offers the leisure instances for the Primary battery, the starter ones for the Starter battery', () => {
-    const v = van(state)
-    expect(batteryChoiceInstances(v, 'primary').map((b) => b.id)).toEqual(['house'])
-    expect(batteryChoiceInstances(v, 'starter').map((b) => b.id)).toEqual(['hq-input'])
   })
 
   it('reads the shared choice, auto while the hub has none', () => {

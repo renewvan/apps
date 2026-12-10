@@ -1,4 +1,4 @@
-import { isStarterBattery, type Battery, type Charger } from '../types'
+import { isStarterBattery, type Battery, type Charger, type StarterAlarm } from '../types'
 import { AUTO_PRIMARY_BATTERY, compareInstanceIds, type PrimaryBatteryMode } from './primaryBattery'
 
 /** The Starter battery choice that lets the clients pick: the first starter instance by id. */
@@ -20,6 +20,9 @@ export interface StarterBattery {
   id?: string
   mode?: PrimaryBatteryMode
 }
+
+/** A starter battery's alarm in words, as its card's chip says it. */
+export const STARTER_ALARM_LABELS: Record<StarterAlarm, string> = { ok: 'OK', low: 'Low' }
 
 /** Where the reading comes from, in words: a card's second line, the same in both apps. */
 export function starterSourceNote({ source, name, id }: StarterBattery): string {

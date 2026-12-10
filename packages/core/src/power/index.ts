@@ -24,6 +24,7 @@ export {
 } from './primaryBattery'
 export {
   AUTO_STARTER_BATTERY,
+  STARTER_ALARM_LABELS,
   starterBattery,
   starterBatteryIds,
   starterGauge,
