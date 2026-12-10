@@ -11,7 +11,6 @@ export type SettingsView =
   | 'relays'
   | 'heater'
   | 'batteries'
-  | 'primary-battery'
   | 'solar'
   | 'chargers'
   | 'instance'

@@ -1513,13 +1513,13 @@ describe('App shell Relays page', () => {
       consoleWarn.mockClear()
     })
 
-    it('publishes the choice made in Settings › Devices › Batteries › Primary battery to the hub set topic', async () => {
+    it('publishes the choice made from the Power page to the hub set topic', async () => {
       const user = userEvent.setup()
-      await renderAt(KIOSK_WIDTH, '/?page=settings&view=batteries')
+      await renderAt(KIOSK_WIDTH, '/?page=power')
       await receiveBank('wattcycle', 61)
       await receiveBank('512', 83)
 
-      await user.click(screen.getByRole('button', { name: /^Primary battery/ }))
+      await user.click(screen.getByRole('button', { name: /choose the primary battery/ }))
       const selector = screen.getByRole('radiogroup', {
         name: 'Primary battery',
       })
@@ -1530,6 +1530,7 @@ describe('App shell Relays page', () => {
         '"512"',
         { qos: 1, retain: false },
       )
+      consoleWarn.mockClear()
     })
   })
 })

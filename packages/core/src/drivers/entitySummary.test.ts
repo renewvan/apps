@@ -19,6 +19,13 @@ describe('entity row summaries', () => {
     expect(batterySummary({})).toEqual([])
   })
 
+  it('marks a starter battery, which reports only its voltage', () => {
+    expect(batterySummary({ kind: 'starter', voltage_v: 12.6 }).map(figureText)).toEqual([
+      'Starter',
+      '12.60 V',
+    ])
+  })
+
   it('summarises a solar controller as its power', () => {
     expect(solarSummary({ power_w: 212.6 })).toEqual([{ value: '213', unit: 'W' }])
     expect(solarSummary({})).toEqual([])

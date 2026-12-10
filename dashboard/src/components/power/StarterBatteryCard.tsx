@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CarBattery } from 'lucide-react'
 import { PhoneCard } from '@/components/PhoneCard'
 import { NoData } from '@/components/start/NoData'
@@ -9,11 +10,19 @@ import { CarBatteryGauge } from './CarBatteryGauge'
  * applies no threshold of its own). The phone Power page draws it when the van reports one, and the
  * Start page offers it as an optional widget. With no reading it says so, as every card does.
  */
-export function StarterBatteryCard({ starter }: { starter: StarterBattery | undefined }) {
+export function StarterBatteryCard({
+  starter,
+  right,
+}: {
+  starter: StarterBattery | undefined
+  /** The header's right side: on the Power page, which instance it is and where to choose it. */
+  right?: ReactNode
+}) {
   return (
     <PhoneCard
       title="Starter battery"
       icon={<CarBattery className="size-4" />}
+      right={right}
       contentClassName="mt-2.5"
     >
       {starter ? (

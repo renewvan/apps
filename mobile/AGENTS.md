@@ -105,7 +105,7 @@ Docs: https://docs.expo.dev/eas/index.md
   `@renewvan/core/pending`. `useHeaterController` and `useCommandPhases` only hold that state and the
   give-up timer, as the dashboard's do: a new heater rule goes in core, not in the card.
 - A Command is never assumed to have worked: the UI follows the retained state on the bus and shows a
-  Command as pending until that state changes. In Demo mode only kiosk, Primary battery and
+  Command as pending until that state changes. In Demo mode only kiosk, Primary and Starter battery and
   Demo-switch Commands are sent (core's `commandAllowed`, applied by `sendCommand`).
 - Dependencies are installed with pnpm in the repo's one workspace, with automatic peer installs
   off (the root `pnpm-workspace.yaml` says why); `pnpm expo install` picks it up.

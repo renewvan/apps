@@ -13,6 +13,8 @@ import { StarterBatteryCard } from '@/components/power/StarterBatteryCard'
 import { SourceLabel } from '@/components/power/SourceLabel'
 import { batterySourceName } from '@/components/power/sourceName'
 import { Screen } from '@/components/Screen'
+import { openSettings } from '@/components/settings/routes'
+import { batteryChoiceOptions } from '@renewvan/core/van'
 import { batteryDial } from '@renewvan/core/dial'
 import { BatteryDial } from '@/components/start/CockpitDial'
 import { EmptyState, NoData, TitledCard } from '@/components/ui'
@@ -24,7 +26,7 @@ import { useTheme } from '@/theme'
  * The Energy tab: the power flow and the battery's dial (Home's Energy widget, unfolded) when a
  * battery exists, the solar controller's harvest and every charger, as cards this phone can
  * reorder and hide (held, or in Settings › Energy). Which battery both read is the shared Primary battery choice on the bus, so it
- * agrees with the dashboard.
+ * agrees with the dashboard; it, and the Starter battery choice, open from their cards.
  */
 export default function PowerTab() {
   const { colors } = useTheme()
@@ -41,6 +43,9 @@ export default function PowerTab() {
   const solarRecord = useFirstSolarWithHistory(van.firstSolar, SOLAR_HISTORY_DAYS)
   const battery = batteryDial(van.primaryBattery?.battery)
   const edit = useEditMode()
+  // A shared battery choice opens from its card once there is something to choose between.
+  const primaryChoice = batteryChoiceOptions(van, 'primary')
+  const starterChoice = batteryChoiceOptions(van, 'starter')
   const { shown, edit: editCards } = usePageCards('energy', available)
 
   if (available.length === 0) {
@@ -77,7 +82,16 @@ export default function PowerTab() {
       <TitledCard
         icon={<CarBattery size={16} color={colors.muted} />}
         title="Battery"
-        right={<SourceLabel name={batterySourceName(van)} />}
+        right={
+          <SourceLabel
+            name={
+              batterySourceName(van) ??
+              (primaryChoice.choosable ? primaryChoice.current : undefined)
+            }
+            label="choose the primary battery"
+            onPress={primaryChoice.choosable ? () => openSettings('primary-battery') : undefined}
+          />
+        }
       >
         {battery ? (
           <BatteryDial view={battery} />
@@ -86,7 +100,18 @@ export default function PowerTab() {
         )}
       </TitledCard>
     ),
-    starter: () => <StarterBatteryCard starter={flow.starter} />,
+    starter: () => (
+      <StarterBatteryCard
+        starter={flow.starter}
+        right={
+          <SourceLabel
+            name={starterChoice.choosable ? starterChoice.current : undefined}
+            label="choose the starter battery"
+            onPress={starterChoice.choosable ? () => openSettings('starter-battery') : undefined}
+          />
+        }
+      />
+    ),
     solar: () => (
       <TitledCard icon={<Sun size={16} color={colors.muted} />} title="Solar production">
         {solarRecord ? (

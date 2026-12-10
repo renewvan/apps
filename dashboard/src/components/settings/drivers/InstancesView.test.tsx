@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { renderSettings } from '@/test/renderSettings'
 import type { Battery, DriverInfo, RenewvanBusState } from '@/types'
 
@@ -90,129 +90,20 @@ describe('Settings Batteries view', () => {
     expect(screen.getByText(/No batteries found/)).toBeInTheDocument()
   })
 
-  describe('Primary battery row', () => {
-    const batteries = { '512': house, wattcycle: bank }
-
-    it('shows the current choice on a row instead of a selector in the list', () => {
-      openBatteries({ batteries }, { primaryBatterySelection: 'wattcycle' })
-
-      expect(row(/^Primary battery/)).toHaveTextContent('Primary batteryBank')
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  it('lists a starter battery with the leisure ones, marked as the starter', () => {
+    openBatteries({
+      batteries: {
+        '512': house,
+        'hq-input': {
+          driver: 'venus',
+          name: 'Orion XS input',
+          kind: 'starter',
+          voltage_v: 12.6,
+        } as Battery,
+      },
     })
 
-    it('reads Auto while the choice is Auto', () => {
-      openBatteries({ batteries })
-
-      expect(row(/^Primary battery/)).toHaveTextContent('Primary batteryAuto')
-    })
-
-    it('opens the Primary battery page', async () => {
-      const { user } = openBatteries({ batteries })
-
-      await user.click(row(/^Primary battery/))
-
-      expect(screen.getByRole('heading', { name: 'Primary battery' })).toBeInTheDocument()
-      expect(screen.getByRole('radiogroup', { name: 'Primary battery' })).toBeInTheDocument()
-    })
-
-    it('is left out with one battery, where there is nothing to choose', () => {
-      openBatteries({ batteries: { '512': house } })
-
-      expect(screen.queryByRole('button', { name: /^Primary battery/ })).not.toBeInTheDocument()
-    })
-  })
-})
-
-/** Settings › Devices › Batteries › Primary battery, deep-linked. */
-function openPrimaryBattery(
-  bus: Partial<RenewvanBusState>,
-  overrides: Parameters<typeof renderSettings>[0] = {},
-) {
-  return renderSettings(overrides, {
-    url: '/?page=settings&view=primary-battery',
-    bus: { drivers, ...bus },
-  })
-}
-
-describe('Settings Primary battery page', () => {
-  const batteries = { '512': house, wattcycle: bank }
-  const choices = () => screen.getByRole('radiogroup', { name: 'Primary battery' })
-
-  it('offers Auto and one radio per battery, labelled like its card, with the selection marked', () => {
-    openPrimaryBattery({ batteries }, { primaryBatterySelection: 'wattcycle' })
-
-    expect(screen.getByRole('heading', { name: 'Primary battery' })).toBeInTheDocument()
-    const radios = within(choices()).getAllByRole('radio')
-    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
-      'Auto',
-      'Venus · 512',
-      'Bank',
-    ])
-    expect(radios.map((radio) => (radio as HTMLInputElement).checked)).toEqual([false, false, true])
-  })
-
-  it('marks Auto and says what it reads: the first battery by id', () => {
-    openPrimaryBattery({ batteries })
-
-    expect(within(choices()).getByRole('radio', { name: 'Auto' })).toBeChecked()
-    expect(screen.getByText('Reading from Venus · 512')).toBeInTheDocument()
-  })
-
-  it('publishes the exact choice through setPrimaryBattery and stays on the page', async () => {
-    const setPrimaryBattery = vi.fn()
-    const { user } = openPrimaryBattery({ batteries }, { setPrimaryBattery })
-
-    await user.click(within(choices()).getByRole('radio', { name: 'Bank' }))
-
-    expect(setPrimaryBattery).toHaveBeenCalledExactlyOnceWith('wattcycle')
-    expect(screen.getByRole('heading', { name: 'Primary battery' })).toBeInTheDocument()
-  })
-
-  it('publishes auto when Auto is picked after a selection', async () => {
-    const setPrimaryBattery = vi.fn()
-    const { user } = openPrimaryBattery(
-      { batteries },
-      { setPrimaryBattery, primaryBatterySelection: 'wattcycle' },
-    )
-
-    await user.click(within(choices()).getByRole('radio', { name: 'Auto' }))
-
-    expect(setPrimaryBattery).toHaveBeenCalledExactlyOnceWith('auto')
-  })
-
-  it('does not publish again for the choice that is already selected', async () => {
-    const setPrimaryBattery = vi.fn()
-    const { user } = openPrimaryBattery({ batteries }, { setPrimaryBattery })
-
-    await user.click(within(choices()).getByRole('radio', { name: 'Auto' }))
-
-    expect(setPrimaryBattery).not.toHaveBeenCalled()
-  })
-
-  it('says which battery is read while the selection follows it', () => {
-    openPrimaryBattery({ batteries }, { primaryBatterySelection: 'wattcycle' })
-
-    expect(screen.getByText('Reading from Bank')).toBeInTheDocument()
-  })
-
-  it.each([
-    ['absent', {}],
-    ['not fully arrived', { gone: { soc_pct: 50 } as Battery }],
-  ])('notes the fallback when the selected battery is %s', (_, extra) => {
-    openPrimaryBattery(
-      { batteries: { ...batteries, ...extra } },
-      { primaryBatterySelection: 'gone' },
-    )
-
-    expect(screen.getByText('gone is not available, using Venus · 512')).toBeInTheDocument()
-  })
-
-  it('steps back to Batteries', async () => {
-    const { user } = openPrimaryBattery({ batteries })
-
-    await user.click(screen.getByRole('button', { name: /Batteries/ }))
-
-    expect(screen.getByRole('heading', { name: 'Batteries' })).toBeInTheDocument()
+    expect(row(/^Orion XS input/)).toHaveTextContent('Orion XS inputDriver: VenusStarter12.60V')
   })
 })
 
@@ -249,17 +140,6 @@ describe('Settings Solar and Chargers views', () => {
     expect(screen.getByRole('heading', { name: 'Chargers' })).toBeInTheDocument()
     expect(row(/^Venus · 1/)).toHaveTextContent('Venus · 1Driver: Venus13.40V')
     expect(row(/^2/)).toHaveTextContent('2Driver: —12.90V8.0A103W')
-  })
-
-  it('never shows the Primary battery selector', async () => {
-    await open('solar', {
-      solar: {
-        a: { power_w: 1, battery_voltage_v: 13 },
-        b: { power_w: 2, battery_voltage_v: 13 },
-      },
-    })
-
-    expect(screen.queryByRole('radiogroup', { name: 'Primary battery' })).not.toBeInTheDocument()
   })
 })
 

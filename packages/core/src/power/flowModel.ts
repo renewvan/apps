@@ -353,6 +353,7 @@ export function flowFromBus(
   solar: Record<string, Partial<Solar>>,
   chargers: Record<string, Partial<Charger>>,
   selection?: string,
+  starterSelection?: string,
 ): PowerSnapshot {
   // The same pick `firstSolar` makes, by id: the node and its device must be one instance.
   const solarId = Object.keys(solar).find((id) => isCompleteSolar(solar[id]))
@@ -364,7 +365,7 @@ export function flowFromBus(
     solar: firstSolar(solar),
     alternator: alternatorId === undefined ? undefined : (chargers[alternatorId] as Charger),
     shore: shoreId === undefined ? undefined : (chargers[shoreId] as Charger),
-    starter: starterBattery(batteries, chargers),
+    starter: starterBattery(batteries, chargers, starterSelection),
     instances: {
       battery: primary === undefined ? undefined : instanceKey('battery', primary.id),
       solar: solarId === undefined ? undefined : instanceKey('solar', solarId),

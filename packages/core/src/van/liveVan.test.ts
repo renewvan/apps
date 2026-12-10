@@ -66,6 +66,34 @@ function input(
 
 const van = (...args: Parameters<typeof input>) => liveVan(input(...args))
 
+describe('liveVan: the starter battery (hub ADR 0037)', () => {
+  const starter: Battery = { kind: 'starter', voltage_v: 12.6, name: 'Orion XS input' } as Battery
+  const state = { batteries: { house: battery(80), 'hq-input': starter } }
+
+  it('lists a starter instance as a reporting battery once its voltage arrives', () => {
+    const v = van(state)
+    expect(v.instances.battery.map((b) => [b.id, b.state])).toEqual([
+      ['house', 'reporting'],
+      ['hq-input', 'reporting'],
+    ])
+  })
+
+  it('keeps it out of the leisure batteries, the Primary battery and the flow', () => {
+    const v = van(state, { primaryBattery: 'hq-input' })
+    expect(Object.keys(v.batteries)).toEqual(['house'])
+    expect(v.primaryBattery?.id).toBe('house')
+    expect(v.flow.soc).toBe(80)
+  })
+
+  it('reads the shared choice, auto while the hub has none', () => {
+    expect(van(state).batteryChoice).toEqual({ primary: 'auto', starter: 'auto' })
+    const v = van(state, { starterBattery: 'hq-input' })
+    expect(v.starterBattery).toMatchObject({ id: 'hq-input', voltage: 12.6, mode: 'selected' })
+    expect(v.batteryChoice.starter).toBe('hq-input')
+    expect(v.flow.starter?.id).toBe('hq-input')
+  })
+})
+
 describe('liveVan: complete entities only', () => {
   it('drops the records that have not fully arrived, keeping the complete ones', () => {
     const v = van({

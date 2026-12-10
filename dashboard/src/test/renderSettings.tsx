@@ -250,6 +250,7 @@ export function renderSettings(
       },
       demoMode: fields.demoMode,
       primaryBattery: fields.primaryBatterySelection,
+      starterBattery: null,
       relayGroups: fields.relayGroups,
       relayGroupList: fields.relayGroupList,
       relayOrder: fields.relayOrder,

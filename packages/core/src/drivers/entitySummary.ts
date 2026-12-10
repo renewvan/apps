@@ -1,6 +1,15 @@
 import { chargerWatts } from '../power'
 import { gpsSummary, formatTemperature } from '../sensors'
-import type { Battery, Charger, Gps, Relay, Solar, Tank, TemperatureSensor } from '../types'
+import {
+  isStarterBattery,
+  type Battery,
+  type Charger,
+  type Gps,
+  type Relay,
+  type Solar,
+  type Tank,
+  type TemperatureSensor,
+} from '../types'
 
 /** One short figure on an entity's row: the number and its unit, kept apart so a client can set the unit quieter. */
 export interface Figure {
@@ -16,8 +25,9 @@ export const figureText = ({ value, unit }: Figure): string =>
 const figure = (value: number | undefined, digits: number, unit: string): Figure[] =>
   value === undefined ? [] : [{ value: value.toFixed(digits), unit }]
 
-/** The short summary on a battery's row: charge, voltage, current. */
+/** The short summary on a battery's row: charge, voltage, current; a starter battery says so. */
 export const batterySummary = (battery: Partial<Battery>): Figure[] => [
+  ...(isStarterBattery(battery) ? [{ value: 'Starter' }] : []),
   ...figure(battery.soc_pct, 0, '%'),
   ...figure(battery.voltage_v, 2, 'V'),
   ...figure(battery.current_a, 1, 'A'),

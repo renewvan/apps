@@ -7,7 +7,8 @@ import { useFirstSolarWithHistory } from '@/hooks/useSolarYieldHistory'
 import type { PowerLayout } from '@/hooks/usePowerLayout'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useShownFlow } from '@/hooks/useShowStarter'
-import { instanceLabel } from '@renewvan/core/drivers'
+import { batteryChoiceOptions } from '@renewvan/core/van'
+import { BatteryChoiceButton } from './BatteryChoice'
 import { BatterySource } from './BatterySource'
 import { ChargersCard } from './ChargersCard'
 import { batterySourceLabel } from './batterySourceLabel'
@@ -41,18 +42,38 @@ interface PowerPageProps {
  */
 export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   const van = useLiveVan()
-  const { primaryBattery: primary, drivers } = van
+  const { primaryBattery: primary } = van
   const flow = useShownFlow(van.flow)
   const hasBattery = primary !== undefined
-  const namesSource = Object.keys(van.batteries).length > 1 && primary !== undefined
+  const primaryChoice = batteryChoiceOptions(van, 'primary')
+  const starterChoice = batteryChoiceOptions(van, 'starter')
+  // Named, and chosen, while there are two instances of the kind: counting silent ones, so a
+  // choice of a bank whose Driver went offline can still be undone.
+  const namesSource = primaryChoice.choosable && primary !== undefined
   const isMobile = useIsMobile()
   // The longest chart on this page (the phone card's 14 days); the shorter tiles take what they need.
   const firstSolarRecord = useFirstSolarWithHistory(van.firstSolar, SOLAR_HISTORY_DAYS)
-  const cardSource = batterySourceLabel(van)
-  const sourceNote = namesSource && (
-    <p data-testid="power-battery-source" className="text-muted shrink-0 text-center text-xs">
-      Battery: {instanceLabel(primary.id, primary.battery, drivers)}
-    </p>
+  const cardSource =
+    batterySourceLabel(van) ?? (primaryChoice.choosable ? primaryChoice.current : undefined)
+  // The flow's starter battery: absent while this browser hides it (`useShownFlow`).
+  const starterShown = flow.starter !== undefined && starterChoice.choosable
+  const sourceNote = (
+    <div className="flex shrink-0 items-center justify-center gap-4">
+      {namesSource && (
+        <BatteryChoiceButton choice="primary">
+          <span data-testid="power-battery-source" className="text-muted text-xs">
+            Battery: {primaryChoice.current}
+          </span>
+        </BatteryChoiceButton>
+      )}
+      {starterShown && (
+        <BatteryChoiceButton choice="starter">
+          <span data-testid="power-starter-source" className="text-muted text-xs">
+            Starter battery: {starterChoice.current}
+          </span>
+        </BatteryChoiceButton>
+      )}
+    </div>
   )
 
   if (isMobile) {
@@ -65,12 +86,29 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
         <PhoneCard
           title="Power"
           icon={<Zap className="size-4" />}
-          right={cardSource && <BatterySource name={cardSource} />}
+          right={
+            cardSource && (
+              <BatteryChoiceButton choice="primary">
+                <BatterySource name={cardSource} />
+              </BatteryChoiceButton>
+            )
+          }
           contentClassName="mt-3"
         >
           <PowerCard flow={flow} layout={layout} onOpenInstance={onOpenInstance} />
         </PhoneCard>
-        {flow.starter && <StarterBatteryCard starter={flow.starter} />}
+        {flow.starter && (
+          <StarterBatteryCard
+            starter={flow.starter}
+            right={
+              starterShown && (
+                <BatteryChoiceButton choice="starter">
+                  <BatterySource name={starterChoice.current ?? ''} />
+                </BatteryChoiceButton>
+              )
+            }
+          />
+        )}
         <ChargersCard />
         {firstSolarRecord && (
           <PhoneCard title="Solar production" icon={<Sun className="size-4" />}>

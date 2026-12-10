@@ -258,6 +258,14 @@ describe('buildCommands', () => {
     expect(publish).toHaveBeenNthCalledWith(2, 'renewvan/hub/primary-battery/set', '"wattcycle"')
     expect(publish).toHaveBeenCalledTimes(2)
   })
+
+  it('sends the Starter battery choice as a JSON string', () => {
+    const { publish, commands } = setup()
+
+    commands.setStarterBattery('hq2538q7pre-input')
+
+    expect(publish).toHaveBeenCalledWith('renewvan/hub/starter-battery/set', '"hq2538q7pre-input"')
+  })
 })
 
 describe('commandAllowed', () => {
@@ -290,7 +298,7 @@ describe('commandAllowed', () => {
     }
   })
 
-  it('lets kiosk Commands, the Primary battery and the Demo switch through in Demo mode', () => {
+  it('lets kiosk Commands, the battery choices and the Demo switch through in Demo mode', () => {
     for (const topic of [
       'renewvan/kiosk/display/brightness/set',
       'renewvan/kiosk/display/power/set',
@@ -298,6 +306,7 @@ describe('commandAllowed', () => {
       'renewvan/kiosk/display/auto-sleep-timeout-minutes/set',
       // A shared hub setting (which battery every client headlines), not a Command to a Driver.
       'renewvan/hub/primary-battery/set',
+      'renewvan/hub/starter-battery/set',
       // The switch itself: how anyone leaves Demo mode.
       'renewvan/demo/enabled/set',
     ]) {

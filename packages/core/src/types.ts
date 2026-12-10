@@ -98,16 +98,27 @@ export type ChargeState =
   | 'unknown'
 
 /**
+ * Which battery of the van an instance measures (hub ADR 0037): a leisure battery (the living
+ * area's bank; several may exist) or the starter battery (the engine's; one). Absent means leisure.
+ */
+export type BatteryKind = 'leisure' | 'starter'
+
+/**
  * Battery per hub/schema/battery.schema.json. The four core measurements are
- * required of every source; the rest are optional because not every source
+ * required of every leisure battery; the rest are optional because not every source
  * can supply them (a shunt has no temperature probe or charge stage), so a
- * consumer must tolerate their absence.
+ * consumer must tolerate their absence. A starter battery (`kind` `starter`) reports
+ * only `voltage_v` and `voltage_alarm`: read it through {@link isStarterBattery}.
  */
 export interface Battery {
   /** Key of the owning Driver (`renewvan/<driver>/info`); absent on a legacy publisher. */
   driver?: string
   /** Human label of the instance, when its Driver publishes one. */
   name?: string
+  /** Absent means `leisure` (hub ADR 0037). */
+  kind?: BatteryKind
+  /** The Driver's low-voltage alarm on `voltage_v`; published by starter batteries. */
+  voltage_alarm?: StarterAlarm
   soc_pct: number
   voltage_v: number
   current_a: number
@@ -118,7 +129,7 @@ export interface Battery {
   capacity_ah?: number
   remaining_ah?: number
   time_since_full_charge_s?: number
-  /** The van's starter battery, measured on the monitor's aux input (SmartShunt `VS`). */
+  /** Deprecated (hub ADR 0037): the van's starter battery, on the monitor's aux input (SmartShunt `VS`). */
   starter_voltage_v?: number
   /** The Driver's starter-battery alarm on `starter_voltage_v` (hub battery schema). */
   starter_voltage_alarm?: StarterAlarm
@@ -165,13 +176,19 @@ export const BMS_PROTECTIONS = [
 
 export type BmsProtection = (typeof BMS_PROTECTIONS)[number]
 
+/** A starter battery instance (hub ADR 0037), never a leisure battery, whatever it reports. */
+export function isStarterBattery(battery: Partial<Battery>): boolean {
+  return battery.kind === 'starter'
+}
+
 /**
- * Same partial-accumulation caveat as {@link isCompleteTank}. Checks only the
- * schema's required core: gating on the optional fields would hide a battery
- * whose source never publishes them (e.g. a SmartShunt).
+ * A complete leisure battery. Same partial-accumulation caveat as {@link isCompleteTank}. Checks
+ * only the schema's required core: gating on the optional fields would hide a battery whose source
+ * never publishes them (e.g. a SmartShunt). A starter battery is never one.
  */
 export function isCompleteBattery(battery: Partial<Battery>): battery is Battery {
   return (
+    !isStarterBattery(battery) &&
     battery.soc_pct !== undefined &&
     battery.voltage_v !== undefined &&
     battery.current_a !== undefined &&
@@ -615,6 +632,11 @@ export interface BusData {
    * reads as `auto`.
    */
   primaryBattery: string | null
+  /**
+   * The shared Starter battery choice (`renewvan/hub/starter-battery`, hub ADR 0037): `auto` or a
+   * starter battery instance id; null until the retained topic arrives, which reads as `auto`.
+   */
+  starterBattery: string | null
   /**
    * The shared relay groups (`renewvan/hub/relay-groups`): relay id to group name. Empty until the
    * retained topic arrives, which reads as every relay Unassigned.
