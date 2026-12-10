@@ -11,7 +11,7 @@ async function openDisplay(user: UserEvent) {
 
 async function openMapPage(user: UserEvent) {
   await openDisplay(user)
-  await user.click(screen.getByRole('button', { name: /^Map page/ }))
+  await user.click(screen.getByRole('button', { name: /^Map/ }))
 }
 
 describe('Settings › General › Preferences › Map page', () => {
@@ -19,10 +19,10 @@ describe('Settings › General › Preferences › Map page', () => {
     const { user } = renderSettings()
     await openDisplay(user)
 
-    await user.click(screen.getByRole('button', { name: /^Map page/ }))
+    await user.click(screen.getByRole('button', { name: /^Map/ }))
 
     expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Map page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument()
   })
 
   it.each([
@@ -35,7 +35,7 @@ describe('Settings › General › Preferences › Map page', () => {
       const { user } = renderSettings({ mapTheme })
       await openDisplay(user)
 
-      expect(screen.getByRole('button', { name: /^Map page/ })).toHaveTextContent(text)
+      expect(screen.getByRole('button', { name: /^Map/ })).toHaveTextContent(text)
     },
   )
 

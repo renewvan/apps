@@ -149,7 +149,7 @@ describe('Settings Driver page: instances rows', () => {
     await user.click(screen.getByRole('button', { name: /^Venus/ }))
   }
 
-  it('opens the instances view from the Batteries row, counting that Drivers own instances', async () => {
+  it("opens the instances view from the Batteries row, listing only that Driver's instances", async () => {
     const { user } = renderSettings(
       {},
       { bus: { drivers, batteries: { '512': house, wattcycle: bank } } },
@@ -161,8 +161,10 @@ describe('Settings Driver page: instances rows', () => {
     await user.click(screen.getByRole('button', { name: /^Batteries/ }))
 
     expect(screen.getByRole('heading', { name: 'Batteries' })).toBeInTheDocument()
-    // The view lists ALL instances, side by side.
-    expect(screen.getByRole('list', { name: 'Batteries' }).children).toHaveLength(2)
+    // Only the ones its page counted: the WattCycle's bank is the WattCycle Driver's.
+    const list = screen.getByRole('list', { name: 'Batteries' })
+    expect(list.children).toHaveLength(1)
+    expect(within(list).queryByText('Bank')).not.toBeInTheDocument()
   })
 
   it('opens the Solar and Chargers views from their rows', async () => {

@@ -10,7 +10,7 @@ import { useStartLayout } from '@/hooks/useStartLayout'
 /** The kiosk's way to Widgets: General › Start page, in the Grid view, which lays the widgets out. */
 async function openWidgets(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Start page/ }))
+  await user.click(screen.getByRole('button', { name: /^Home/ }))
   await user.click(screen.getByRole('radio', { name: 'Grid' }))
   await user.click(screen.getByRole('button', { name: /^Widgets/ }))
 }
@@ -27,7 +27,7 @@ describe('Settings › General › Preferences › Start page › Widgets', () =
     const { user } = renderSettings()
     await openWidgets(user)
 
-    expect(screen.getByRole('button', { name: 'Start page' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Widgets' })).toBeInTheDocument()
   })
 
@@ -58,7 +58,7 @@ describe('Settings › General › Preferences › Start page › Widgets', () =
     await openWidgets(user)
 
     expect(rowOrder()).toEqual(expect.arrayContaining(['power-flow', 'battery']))
-    expect(rowOf('power-flow')).toHaveTextContent('Power flow')
+    expect(rowOf('power-flow')).toHaveTextContent('Energy')
     expect(rowOf('battery')).toHaveTextContent('Battery')
   })
 
@@ -223,7 +223,7 @@ describe('Settings › General › Preferences › Start page › Widgets › re
     await user.pointer([
       {
         keys: '[MouseLeft>]',
-        target: screen.getByRole('button', { name: 'Reorder Power flow' }),
+        target: screen.getByRole('button', { name: 'Reorder Energy' }),
         coords: { clientY: 248 },
       },
       { coords: { clientY: 100 } },

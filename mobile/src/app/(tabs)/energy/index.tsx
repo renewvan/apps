@@ -47,6 +47,14 @@ export default function PowerTab() {
   const primaryChoice = batteryChoiceOptions(van, 'primary')
   const starterChoice = batteryChoiceOptions(van, 'starter')
   const { shown, edit: editCards } = usePageCards('energy', available)
+  // The Power and Battery cards both name the Primary battery and open its choice.
+  const primarySource = (
+    <SourceLabel
+      name={batterySourceName(van) ?? (primaryChoice.choosable ? primaryChoice.current : undefined)}
+      label="choose the primary battery"
+      onPress={primaryChoice.choosable ? () => openSettings('primary-battery') : undefined}
+    />
+  )
 
   if (available.length === 0) {
     return (
@@ -66,11 +74,7 @@ export default function PowerTab() {
 
   const cards: Record<EnergyCard, () => ReactNode> = {
     power: () => (
-      <TitledCard
-        icon={<Zap size={16} color={colors.muted} />}
-        title="Power"
-        right={<SourceLabel name={batterySourceName(van)} />}
-      >
+      <TitledCard icon={<Zap size={16} color={colors.muted} />} title="Power" right={primarySource}>
         {flow.nodes.battery.present ? (
           <PowerFlow flow={shownFlow} layout={powerLayout} />
         ) : (
@@ -82,16 +86,7 @@ export default function PowerTab() {
       <TitledCard
         icon={<CarBattery size={16} color={colors.muted} />}
         title="Battery"
-        right={
-          <SourceLabel
-            name={
-              batterySourceName(van) ??
-              (primaryChoice.choosable ? primaryChoice.current : undefined)
-            }
-            label="choose the primary battery"
-            onPress={primaryChoice.choosable ? () => openSettings('primary-battery') : undefined}
-          />
-        }
+        right={primarySource}
       >
         {battery ? (
           <BatteryDial view={battery} />

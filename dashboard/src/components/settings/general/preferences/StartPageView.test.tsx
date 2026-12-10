@@ -13,7 +13,7 @@ import { renderSettings } from '@/test/renderSettings'
 
 async function openStartPage(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: /^General/ }))
-  await user.click(screen.getByRole('button', { name: /^Start page/ }))
+  await user.click(screen.getByRole('button', { name: /^Home/ }))
 }
 
 async function openSub(user: UserEvent, name: RegExp) {
@@ -26,7 +26,7 @@ describe('Settings › General › Preferences › Start page', () => {
     const { user } = renderSettings()
     await openStartPage(user)
 
-    expect(screen.getByRole('heading', { name: 'Start page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
     for (const name of [/^Power readings/, /^Centre & rings/, /^Temperatures/]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
@@ -55,7 +55,7 @@ describe('Settings › General › Preferences › Start page', () => {
     const { user } = renderSettings()
     await openStartPage(user)
 
-    const group = screen.getByRole('radiogroup', { name: 'Start view' })
+    const group = screen.getByRole('radiogroup', { name: 'Home view' })
     expect(within(group).getByRole('radio', { name: 'Cockpit' })).toBeChecked()
 
     await user.click(within(group).getByRole('radio', { name: 'Cockpit' }))
@@ -89,7 +89,7 @@ describe('Settings › General › Preferences › Start page', () => {
       expect(within(width).getByRole('radio', { name: '1' })).toBeChecked()
       const height = screen.getByRole('radiogroup', { name: 'Battery height' })
       expect(within(height).getByRole('radio', { name: '2' })).toBeChecked()
-      expect(screen.getByRole('radiogroup', { name: 'Power flow width' })).toBeInTheDocument()
+      expect(screen.getByRole('radiogroup', { name: 'Energy width' })).toBeInTheDocument()
       expect(screen.queryByRole('radiogroup', { name: 'Tilt width' })).not.toBeInTheDocument()
     })
 

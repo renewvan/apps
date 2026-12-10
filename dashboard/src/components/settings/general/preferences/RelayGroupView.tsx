@@ -149,7 +149,7 @@ export function RelayGroupView({ name, onRenamed, onRemoved }: RelayGroupViewPro
           <>
             {panel.ids.length > 1 && (
               <p className="text-muted px-1 text-sm">
-                Drag the grip to put the relays in the order the Relays page shows them.
+                Drag the grip to put the relays in the order the Controls page shows them.
               </p>
             )}
             <RelayOrderList

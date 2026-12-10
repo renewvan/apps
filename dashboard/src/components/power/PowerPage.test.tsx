@@ -196,58 +196,32 @@ describe('PowerPage', () => {
       expect(screen.getByText('83')).toBeInTheDocument()
     })
 
-    it('follows the selected instance and names it under the layout', () => {
+    it('follows the selected instance', () => {
       render(page({ '512': house, wattcycle: bank }, 'wattcycle'))
 
       expect(screen.getByText('61')).toBeInTheDocument()
       expect(screen.queryByText('83')).not.toBeInTheDocument()
-      expect(screen.getByTestId('power-battery-source')).toHaveTextContent(
-        'Battery: Wattcycle · wattcycle',
-      )
     })
 
     it('falls back to Auto while the selected instance is not on the bus', () => {
       render(page({ '512': house, wattcycle: bank }, 'gone'))
 
       expect(screen.getByText('83')).toBeInTheDocument()
-      expect(screen.getByTestId('power-battery-source')).toHaveTextContent('Battery: House')
     })
 
-    it('names nothing with a single battery', () => {
-      render(page({ '512': house }, 'auto'))
+    it('offers no battery choice on the kiosk: that is in Settings › General › Energy', () => {
+      render(
+        page(
+          {
+            '512': house,
+            wattcycle: bank,
+            'hq-input': { kind: 'starter', name: 'Orion XS input', voltage_v: 12.6 },
+          } as Record<string, Partial<Battery>>,
+          'auto',
+        ),
+      )
 
-      expect(screen.queryByTestId('power-battery-source')).not.toBeInTheDocument()
-    })
-
-    it('keeps the choice open while the chosen battery is silent, so it can be undone', () => {
-      render(page({ '512': house, wattcycle: { soc_pct: 61 } }, 'wattcycle'))
-
-      expect(screen.getByTestId('power-battery-source')).toHaveTextContent('Battery: House')
-      expect(screen.getByRole('button', { name: /choose the primary battery/ })).toBeInTheDocument()
-    })
-
-    describe('the starter battery line', () => {
-      const starters = {
-        '512': house,
-        'hq-input': { kind: 'starter', name: 'Orion XS input', voltage_v: 12.6 },
-        'if02-aux': { kind: 'starter', name: 'SmartShunt aux', voltage_v: 12.5 },
-      } as Record<string, Partial<Battery>>
-      afterEach(() => window.localStorage.removeItem('renewvan-dashboard-show-starter'))
-
-      it('names the starter battery read, with two to choose between', () => {
-        render(page(starters, 'auto'))
-
-        expect(screen.getByTestId('power-starter-source')).toHaveTextContent(
-          'Starter battery: Orion XS input',
-        )
-      })
-
-      it('is gone while this browser hides the starter battery', () => {
-        window.localStorage.setItem('renewvan-dashboard-show-starter', 'false')
-        render(page(starters, 'auto'))
-
-        expect(screen.queryByTestId('power-starter-source')).not.toBeInTheDocument()
-      })
+      expect(screen.queryByRole('button', { name: /choose the/ })).not.toBeInTheDocument()
     })
   })
 
@@ -450,17 +424,18 @@ describe('PowerPage on a phone', () => {
 
   it('is two cards: the flow, then the solar controller', () => {
     phone({ roof: withHistory })
-    const page = screen.getByTestId('pane-power')
+    const page = screen.getByTestId('pane-energy')
 
     const titles = [...page.children].map(
       (card) => card.querySelector('[class*="card__header"]')?.textContent,
     )
-    expect(titles).toEqual(['Power', 'Solar production'])
+    // The flow card's header also holds the battery choice's button.
+    expect(titles).toEqual([expect.stringMatching(/^Power/), 'Solar production'])
   })
 
   it('charts the harvest in the Solar card, not inside the flow card', () => {
     phone({ roof: withHistory }, 'tiles')
-    const [flowCard, solarCard] = [...screen.getByTestId('pane-power').children] as HTMLElement[]
+    const [flowCard, solarCard] = [...screen.getByTestId('pane-energy').children] as HTMLElement[]
 
     expect(within(solarCard).getAllByTestId('solar-history-day')).toHaveLength(history.length)
     expect(within(flowCard).queryByTestId('solar-history-day')).not.toBeInTheDocument()
@@ -476,7 +451,7 @@ describe('PowerPage on a phone', () => {
   it('has no Solar card for a van without a complete solar controller', () => {
     phone({})
 
-    expect(screen.getByTestId('pane-power').children).toHaveLength(1)
+    expect(screen.getByTestId('pane-energy').children).toHaveLength(1)
     expect(screen.queryByTestId('solar-card')).not.toBeInTheDocument()
   })
 
@@ -522,7 +497,12 @@ describe('PowerPage on a phone', () => {
         const onOpenInstance = vi.fn()
         render(<PowerPage {...props} layout={layout} onOpenInstance={onOpenInstance} />)
 
-        await userEvent.click(screen.getByRole('button', { name: /Battery/ }))
+        await userEvent.click(
+          screen.getByRole('button', {
+            // The battery's node, not the choice under the flow ("Battery: house, choose …").
+            name: (name) => name.includes('Battery') && !name.includes('choose'),
+          }),
+        )
 
         expect(onOpenInstance).toHaveBeenCalledExactlyOnceWith('battery:house')
       },
@@ -607,10 +587,10 @@ describe('PowerPage with a Silent BlueSmart', () => {
 
     it('is a card of its own, after the flow', () => {
       page('van-orbs')
-      const titles = [...screen.getByTestId('pane-power').children].map(
+      const titles = [...screen.getByTestId('pane-energy').children].map(
         (card) => card.querySelector('[class*="card__header"]')?.textContent,
       )
-      expect(titles).toEqual(['Power', 'Chargers', 'Solar production'])
+      expect(titles).toEqual([expect.stringMatching(/^Power/), 'Chargers', 'Solar production'])
     })
 
     it('is not drawn on a van with no charger', () => {

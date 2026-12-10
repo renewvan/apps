@@ -262,7 +262,7 @@ describe('StartPage layout', () => {
     const pane = screen.getByTestId('pane-start')
     const titles = [
       'Weather',
-      'Power flow',
+      'Energy',
       'Battery',
       'Heater',
       'Solar production',
@@ -454,7 +454,7 @@ describe('StartPage masonry view', () => {
 
     expect(pane.children).toHaveLength(3)
     expect(pane).not.toHaveClass('grid')
-    expect(pane.children[1]).toHaveTextContent('Power flow')
+    expect(pane.children[1]).toHaveTextContent('Energy')
     expect(pane.children[2]).toHaveTextContent('Battery')
   })
 
@@ -515,7 +515,7 @@ describe('StartPage map card', () => {
     expect(
       await within(pane.children[1] as HTMLElement).findByTestId('map-card', {}, LAZY_MAP_WAIT),
     ).toBeVisible()
-    expect(pane.children[2]).toHaveTextContent('Power flow')
+    expect(pane.children[2]).toHaveTextContent('Energy')
 
     cleanup()
     renderAt(KIOSK_WIDTH, {})
@@ -625,7 +625,7 @@ describe('StartPage power flow card', () => {
   it('says Power: no data yet, and draws no layout, before the battery has published', () => {
     renderAt(JUST_BELOW_KIOSK_WIDTH, {})
 
-    expect(powerFlowCard()).toHaveTextContent('Power flow')
+    expect(powerFlowCard()).toHaveTextContent('Energy')
     expect(within(powerFlowCard()).getByText('Power')).toBeInTheDocument()
     expect(within(powerFlowCard()).getByText('No data yet')).toBeInTheDocument()
     for (const id of ALL_IDS) {

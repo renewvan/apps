@@ -1,15 +1,14 @@
 import { instanceLabel } from '../drivers'
 import { AUTO_PRIMARY_BATTERY, starterSourceNote } from '../power'
 import { isStarterBattery, type Battery } from '../types'
-import type { LiveInstance, LiveVan } from './liveVan'
+import { instanceStateText, type LiveInstance, type LiveVan } from './liveVan'
 
 /** One of the shared battery choices (hub ADR 0019, 0037): the headline leisure battery, or the starter battery. */
 export type BatteryChoice = 'primary' | 'starter'
 
 /**
  * The battery instances a shared choice picks among, reporting or not, by id: the leisure ones for
- * the Primary battery, the starter ones for the Starter battery. With fewer than two there is
- * nothing to choose.
+ * the Primary battery, the starter ones for the Starter battery.
  */
 export function batteryChoiceInstances(
   van: Pick<LiveVan, 'instances'>,
@@ -24,9 +23,15 @@ export function batteryChoiceInstances(
 export interface BatteryChoiceOptions {
   /** `auto` or an instance id, as the hub holds it. */
   selection: string
-  /** Auto, then each instance of that kind labelled like its card (`instanceLabel`). */
-  options: { value: string; label: string }[]
-  /** True with two instances or more: only then is there something to choose. */
+  /**
+   * Auto, then each instance of that kind labelled like its card (`instanceLabel`); one that is
+   * not reporting says so in `description`, as the reason a choice of it falls back to Auto.
+   */
+  options: { value: string; label: string; description?: string }[]
+  /**
+   * True with one instance or more, so the choice is always findable (Auto or that one); false with
+   * none, or only an older Driver's reading.
+   */
   choosable: boolean
   /** The label of the instance every screen reads now; absent with none, or an older Driver's reading. */
   current: string | undefined
@@ -44,9 +49,10 @@ export function batteryChoiceOptions(
   const instances = batteryChoiceInstances(van, choice)
   const options = [
     { value: AUTO_PRIMARY_BATTERY, label: 'Auto' },
-    ...instances.map(({ id, record }) => ({
+    ...instances.map(({ id, state, record }) => ({
       value: id,
       label: instanceLabel(id, record, van.drivers),
+      ...(state === 'reporting' ? {} : { description: instanceStateText('battery', state) }),
     })),
   ]
   const selection = van.batteryChoice[choice]
@@ -65,5 +71,5 @@ export function batteryChoiceOptions(
         : read.mode === 'fallback'
           ? `${selection} is not available, using ${current}`
           : `Reading from ${current}`
-  return { selection, options, choosable: instances.length > 1, current, note }
+  return { selection, options, choosable: instances.length > 0, current, note }
 }

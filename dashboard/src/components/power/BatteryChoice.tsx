@@ -4,6 +4,7 @@ import { Button, Label, Popover, Radio, RadioGroup } from '@heroui/react'
 import { batteryChoiceOptions, type BatteryChoice } from '@renewvan/core/van'
 import { useCommands } from '@/hooks/useCommands'
 import { useLiveVan } from '@/hooks/useLiveVan'
+import { Group } from '../settings/shared/Group'
 
 const TITLE: Record<BatteryChoice, string> = {
   primary: 'Primary battery',
@@ -39,6 +40,7 @@ export function BatteryChoiceList({ choice }: { choice: BatteryChoice }) {
           >
             <Radio.Content className="static! flex-1 after:absolute after:inset-0">
               <Label className="text-sm font-medium">{c.label}</Label>
+              {c.description && <p className="text-muted text-xs">{c.description}</p>}
             </Radio.Content>
             <Radio.Control className="border-muted! size-5! shrink-0 rounded-full! border-2!">
               <Radio.Indicator className="rounded-full! before:rounded-full! after:rounded-full!" />
@@ -52,8 +54,26 @@ export function BatteryChoiceList({ choice }: { choice: BatteryChoice }) {
 }
 
 /**
- * Where a shared battery choice is made on the Power page: `children` (the battery it reads now)
- * as a button that opens the choice, while there are two instances to choose between (reporting or
+ * Both shared battery choices in Settings › General › Energy page, each while the van has an
+ * instance of its kind: the same radios the Energy page's buttons open.
+ */
+export function BatteryChoiceGroups() {
+  const van = useLiveVan()
+  return (['primary', 'starter'] as const)
+    .filter((choice) => batteryChoiceOptions(van, choice).choosable)
+    .map((choice) => (
+      <Group key={choice} title={TITLE[choice]}>
+        <BatteryChoiceList choice={choice} />
+        <p className="text-muted px-1 text-sm">
+          One choice shared by every screen of this van, the phone app included.
+        </p>
+      </Group>
+    ))
+}
+
+/**
+ * Where a shared battery choice is made on the Energy page: `children` (the battery it reads now)
+ * as a button that opens the choice, while the van has an instance of that kind (reporting or
  * not, so a choice of a silent one can still be undone); otherwise `children` as they are.
  */
 export function BatteryChoiceButton({

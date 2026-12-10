@@ -7,7 +7,7 @@ import { useShownFlow } from '@/hooks/useShowStarter'
 import { PowerCard } from '../PowerCard'
 import type { StartWidgetProps } from './types'
 
-/** The power flow, drawn as the Power page's layout choice calls for. */
+/** The power flow, drawn as the Energy page's layout choice calls for. */
 export function PowerFlowCard({ powerLayout, onOpenInstance }: StartWidgetProps) {
   const van = useLiveVan()
   const flow = useShownFlow(van.flow)
@@ -15,7 +15,7 @@ export function PowerFlowCard({ powerLayout, onOpenInstance }: StartWidgetProps)
 
   return (
     <PhoneCard
-      title="Power flow"
+      title="Energy"
       icon={<Waypoints className="size-4" />}
       right={source && <BatterySource name={source} />}
       contentClassName="mt-3"

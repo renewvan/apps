@@ -74,9 +74,9 @@ export function WidgetsView({ layout, onChange }: WidgetsViewProps) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted px-1 text-sm">
-        Choose what the Start page shows on a phone, and on the kiosk when its Start view is Grid.
-        Drag a grip to reorder; drop a widget above the line to show it, below to hide it. The
-        Cockpit keeps its dial.
+        Choose what Home shows on a phone, and on the kiosk when its Home view is Grid. Drag a grip
+        to reorder; drop a widget above the line to show it, below to hide it. The Cockpit keeps its
+        dial.
       </p>
       <ul className="flex flex-col gap-2">
         {slots.map((id, i) => {

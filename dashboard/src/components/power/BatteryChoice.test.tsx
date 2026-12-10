@@ -5,7 +5,7 @@ import { CommandsContext } from '@/hooks/useCommands'
 import { LiveVanContext } from '@/hooks/useLiveVan'
 import { testLiveVan } from '@/test/liveVan'
 import type { Battery, Commands, RenewvanBusState } from '@/types'
-import { BatteryChoiceButton, BatteryChoiceList } from './BatteryChoice'
+import { BatteryChoiceButton, BatteryChoiceGroups, BatteryChoiceList } from './BatteryChoice'
 
 const house: Battery = {
   driver: 'venus',
@@ -121,13 +121,44 @@ describe('BatteryChoiceButton', () => {
     expect(screen.getByRole('radiogroup', { name: 'Starter battery' })).toBeInTheDocument()
   })
 
-  it('is just the name while there is nothing to choose between', () => {
+  it('opens with a single instance, so the choice is always findable', () => {
     draw(<BatteryChoiceButton choice="starter">Orion XS input</BatteryChoiceButton>, {
       '512': house,
       'hq-input': input,
     })
 
+    expect(
+      screen.getByRole('button', { name: 'Orion XS input, choose the starter battery' }),
+    ).toBeInTheDocument()
+  })
+
+  it('is just the name while the van has no instance of that kind', () => {
+    draw(<BatteryChoiceButton choice="starter">Orion XS input</BatteryChoiceButton>, {
+      '512': house,
+    })
+
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getByText('Orion XS input')).toBeInTheDocument()
+  })
+})
+
+describe('BatteryChoiceGroups', () => {
+  it('offers both choices in Settings, each while the van has an instance of its kind', () => {
+    draw(<BatteryChoiceGroups />, { '512': house, 'hq-input': input })
+
+    expect(radios('Primary battery').map((radio) => radio.getAttribute('value'))).toEqual([
+      'auto',
+      '512',
+    ])
+    expect(radios('Starter battery').map((radio) => radio.getAttribute('value'))).toEqual([
+      'auto',
+      'hq-input',
+    ])
+  })
+
+  it('leaves out a choice the van has no instance for', () => {
+    draw(<BatteryChoiceGroups />, { '512': house })
+
+    expect(screen.queryByRole('radiogroup', { name: 'Starter battery' })).not.toBeInTheDocument()
   })
 })

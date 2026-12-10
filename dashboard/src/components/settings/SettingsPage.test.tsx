@@ -182,11 +182,11 @@ describe('SettingsPage drill-down', () => {
     await user.click(screen.getByRole('button', { name: /^General/ }))
     expect(screen.queryByText(/not available/i)).not.toBeInTheDocument()
     expect(rowNames()).toEqual([
-      'Start pageStart view: Cockpit',
-      'Power pageVan tiles or van orbs',
-      'Relays page5 groups',
-      expect.stringMatching(/^Temperature page/),
-      expect.stringMatching(/^Map page/),
+      'HomeHome view: Cockpit',
+      'EnergyBatteries, power layout',
+      'Controls5 groups',
+      expect.stringMatching(/^Temperature/),
+      expect.stringMatching(/^Map/),
       'AppearanceTheme: Dark',
       'FirmwareHub and dashboard versions',
       'AboutCredits and licences',
@@ -218,13 +218,13 @@ describe('SettingsPage navigation bar', () => {
   it('steps up exactly one level at a time, naming each parent', async () => {
     const { user } = renderSettings()
     await user.click(screen.getByRole('button', { name: /^General/ }))
-    await user.click(screen.getByRole('button', { name: /^Start page/ }))
+    await user.click(screen.getByRole('button', { name: /^Home/ }))
     await user.click(screen.getByRole('radio', { name: 'Grid' }))
     await user.click(screen.getByRole('button', { name: /^Widgets/ }))
     expect(screen.getByRole('heading', { name: 'Widgets' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Start page' }))
-    expect(screen.getByRole('heading', { name: 'Start page' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Home' }))
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'General' }))
     expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument()

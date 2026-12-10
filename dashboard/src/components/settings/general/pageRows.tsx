@@ -15,11 +15,11 @@ export const PAGE_ROWS: {
   phone: string
   icon: ReactNode
 }[] = [
-  { view: 'start-page', phoneView: 'widgets', kiosk: 'Start page', phone: 'Home', icon: <House /> },
-  { view: 'power-page', kiosk: 'Power page', phone: 'Energy', icon: <Zap /> },
-  { view: 'relays-page', kiosk: 'Relays page', phone: 'Controls', icon: <SlidersHorizontal /> },
-  { view: 'temperature-page', kiosk: 'Temperature page', phone: 'Levels', icon: <Gauge /> },
-  { view: 'map-page', kiosk: 'Map page', phone: 'Map', icon: <MapIcon /> },
+  { view: 'start-page', phoneView: 'widgets', kiosk: 'Home', phone: 'Home', icon: <House /> },
+  { view: 'power-page', kiosk: 'Energy', phone: 'Energy', icon: <Zap /> },
+  { view: 'relays-page', kiosk: 'Controls', phone: 'Controls', icon: <SlidersHorizontal /> },
+  { view: 'temperature-page', kiosk: 'Temperature', phone: 'Levels', icon: <Gauge /> },
+  { view: 'map-page', kiosk: 'Map', phone: 'Map', icon: <MapIcon /> },
 ]
 
 /** A Preferences page's title in the open layout (`PAGE_ROWS`); undefined for any other view. */

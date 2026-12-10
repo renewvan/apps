@@ -17,9 +17,12 @@ import { pushSearchParams } from '@/lib/urlHistory'
 export function useUrlPage(
   validIds: string[],
   defaultId: string,
+  /** A renamed page's old id → its id, so an old link or bookmark still opens it. */
+  aliases: Record<string, string> = {},
 ): [string, (id: string, params?: Record<string, string | null>) => void] {
   const readPage = () => {
-    const param = new URLSearchParams(window.location.search).get('page')
+    const raw = new URLSearchParams(window.location.search).get('page')
+    const param = raw !== null && Object.hasOwn(aliases, raw) ? aliases[raw] : raw
     return param && validIds.includes(param) ? param : defaultId
   }
 

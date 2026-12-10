@@ -71,16 +71,19 @@ export interface DriverRow {
   dim: boolean
 }
 
-/** Words in a Driver key that are acronyms or model names, shown upper-case instead of capitalised. */
-const KEY_ACRONYMS: Record<string, true> = { gps: true, esp32: true }
+/** Words in a Driver key spelled as their maker does, instead of capitalised: acronyms, brands. */
+const KEY_WORDS: Record<string, string> = { gps: 'GPS', esp32: 'ESP32', vedirect: 'VE.Direct' }
 
-/** `esp32-16x-relay` → `ESP32 16x Relay`: the key's hyphen-separated words, each capitalised. */
+/**
+ * `esp32-16x-relay` → `ESP32 16x Relay`, `vedirect` → `VE.Direct`: the key's hyphen-separated
+ * words, each capitalised or as `KEY_WORDS` spells it.
+ */
 function driverName(key: string): string {
   return key
     .split('-')
     .map((word) =>
-      Object.hasOwn(KEY_ACRONYMS, word.toLowerCase())
-        ? word.toUpperCase()
+      Object.hasOwn(KEY_WORDS, word.toLowerCase())
+        ? KEY_WORDS[word.toLowerCase()]
         : word.charAt(0).toUpperCase() + word.slice(1),
     )
     .join(' ')

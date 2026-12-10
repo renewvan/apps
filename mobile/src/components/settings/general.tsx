@@ -35,6 +35,8 @@ import {
 } from '@renewvan/core/relays'
 import { usePreferences } from '@/preferences/PreferencesProvider'
 import { useLiveVan } from '@/bus/LiveVanProvider'
+import { batteryChoiceOptions } from '@renewvan/core/van'
+import { BatteryChoiceView } from '@/components/power/BatteryChoiceView'
 import { HEX_COLOR, VAN_COLOR_PRESETS, VAN_FIELDS, VAN_LABELS } from '@renewvan/core/vanDetails'
 import { widgetAvailability } from '@/lib/widgets'
 import {
@@ -93,7 +95,7 @@ export function GeneralView() {
         <NavRow
           icon={<Zap {...icon} />}
           label="Energy"
-          description="Cards, power layout"
+          description="Batteries, cards, power layout"
           onPress={() => openSettings('power-page')}
         />
         <NavRow
@@ -240,10 +242,11 @@ export function PowerPageView() {
   const { powerLayout, showStarter, update } = usePreferences()
   return (
     <>
+      <BatteryChoiceGroups />
       <EnergyCardsGroup />
       <Group
         title="Layout"
-        note="This phone's own choice. Home's Power flow widget draws the same layout."
+        note="This phone's own choice. Home's Energy widget draws the same layout."
       >
         <Box padded>
           <ChoiceRow
@@ -269,6 +272,21 @@ export function PowerPageView() {
       </Group>
     </>
   )
+}
+
+/**
+ * Both shared battery choices, each while the van has an instance of its kind: the same radios the
+ * Energy tab's card headers open.
+ */
+function BatteryChoiceGroups() {
+  const van = useLiveVan()
+  return (['primary', 'starter'] as const)
+    .filter((choice) => batteryChoiceOptions(van, choice).choosable)
+    .map((choice) => (
+      <Group key={choice} title={choice === 'starter' ? 'Starter battery' : 'Primary battery'}>
+        <BatteryChoiceView choice={choice} />
+      </Group>
+    ))
 }
 
 /** Home's widgets: shown or hidden, and in what order, by dragging or by the switch. */

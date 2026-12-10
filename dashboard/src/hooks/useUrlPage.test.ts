@@ -29,6 +29,12 @@ describe('useUrlPage', () => {
     expect(renderAt('/?page=bogus').result.current[0]).toBe('start')
   })
 
+  it('opens a renamed page from its old id, so a saved link still works', () => {
+    window.history.replaceState(null, '', '/?page=old')
+    const { result } = renderHook(() => useUrlPage(IDS, 'start', { old: 'power' }))
+    expect(result.current[0]).toBe('power')
+  })
+
   it('pushes one entry per setPage', () => {
     const { result } = renderAt('/')
 

@@ -115,7 +115,7 @@ export interface Preferences {
   pageLayouts: Partial<Record<CardPage, CardLayout>>
   /** How Settings › Devices lists them. */
   devicesSort: DevicesSort
-  /** The Power tab's diagram, and the Start tab's Power flow widget, which draws the same one. */
+  /** The Energy tab's diagram, and Home's Energy widget, which draws the same one. */
   powerLayout: PowerLayout
   /** Whether the power diagram draws the starter battery (a line in the Alternator tile or orb). */
   showStarter: boolean

@@ -63,9 +63,9 @@ export function GeneralView({ onOpen }: GeneralViewProps) {
   const temperatureIds = instances.temperature.map(({ id }) => id)
   const shownTemperatures = temperatureIds.filter((id) => !hiddenTemperatures.includes(id)).length
   const descriptions: Partial<Record<SettingsSubView, string>> = {
-    'start-page': `Start view: ${START_VIEW_LABELS[startView]}`,
+    'start-page': `Home view: ${START_VIEW_LABELS[startView]}`,
     widgets: `${startLayout.length} widgets shown`,
-    'power-page': 'Van tiles or van orbs',
+    'power-page': 'Batteries, power layout',
     'relays-page': `${relayGroupCount} ${relayGroupCount === 1 ? 'group' : 'groups'}`,
     'temperature-page': `${shownTemperatures} of ${temperatureIds.length} sensors shown`,
     'map-page': `Map theme: ${MAP_THEME_LABELS[mapTheme]}`,

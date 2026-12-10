@@ -12,6 +12,7 @@ import {
   instanceKey,
   instanceLabel,
   parseInstanceKey,
+  type EntityType,
   type InstanceType,
 } from '@renewvan/core/drivers'
 import { gpsSummary, sensorLabel } from '@renewvan/core/sensors'
@@ -46,6 +47,7 @@ import {
 } from './general/preferences/StartPageView'
 import { WidgetsView } from './general/preferences/WidgetsView'
 import { PowerPageView } from './general/preferences/PowerPageView'
+import { BatteryChoiceGroups } from '../power/BatteryChoice'
 import { MapPageView } from './general/preferences/MapPageView'
 import { RelayGroupView } from './general/preferences/RelayGroupView'
 import { RelaysPageView } from './general/preferences/RelaysPageView'
@@ -102,14 +104,14 @@ const VIEWS: Record<SettingsSubView, { title: string; parent: SettingsView }> = 
   kiosk: { title: 'Dashboard', parent: 'list' },
   appearance: { title: 'Appearance', parent: 'general' },
   widgets: { title: 'Widgets', parent: 'start-page' },
-  'start-page': { title: 'Start page', parent: 'general' },
+  'start-page': { title: 'Home', parent: 'general' },
   'start-power-readings': { title: 'Power readings', parent: 'start-page' },
   'start-rings': { title: 'Centre & rings', parent: 'start-page' },
   'start-temperatures': { title: 'Temperatures', parent: 'start-page' },
-  'power-page': { title: 'Power page', parent: 'general' },
-  'map-page': { title: 'Map page', parent: 'general' },
-  'temperature-page': { title: 'Temperature page', parent: 'general' },
-  'relays-page': { title: 'Relays page', parent: 'general' },
+  'power-page': { title: 'Energy', parent: 'general' },
+  'map-page': { title: 'Map', parent: 'general' },
+  'temperature-page': { title: 'Temperature', parent: 'general' },
+  'relays-page': { title: 'Controls', parent: 'general' },
   'relay-group': { title: 'Group', parent: 'relays-page' },
   connectivity: { title: 'Connectivity', parent: 'list' },
   cellular: { title: 'Cellular', parent: 'connectivity' },
@@ -255,6 +257,12 @@ export const SettingsPage = memo(function SettingsPage({
   // Back goes to the page you came from. An entity list (Batteries, GPS, Tanks…) is opened from a
   // Driver's page, so it steps back there while a Driver is open (`?driver=`), else to Devices; an
   // instance page steps back to the list of its type; every other view has one fixed parent.
+  // An instances list opened from a Driver's page lists that Driver's instances, the ones its page
+  // counts; opened from Devices, every one.
+  const driverIds = (type: EntityType) =>
+    driverRow === undefined
+      ? undefined
+      : (driverRow.entities.find((entity) => entity.type === type)?.ids ?? [])
   const parentOf = (id: SettingsSubView): SettingsView => {
     if (id === 'instance' && instance) return INSTANCE_LIST[instance.type]
     if (ENTITY_LISTS.includes(id)) return driverRow === undefined ? 'drivers' : 'driver'
@@ -352,11 +360,11 @@ export const SettingsPage = memo(function SettingsPage({
       case 'heater':
         return <HeaterView />
       case 'batteries':
-        return <InstancesView type="battery" onOpen={openInstance} />
+        return <InstancesView type="battery" ids={driverIds('battery')} onOpen={openInstance} />
       case 'solar':
-        return <InstancesView type="solar" onOpen={openInstance} />
+        return <InstancesView type="solar" ids={driverIds('solar')} onOpen={openInstance} />
       case 'chargers':
-        return <InstancesView type="charger" onOpen={openInstance} />
+        return <InstancesView type="charger" ids={driverIds('charger')} onOpen={openInstance} />
       case 'instance':
         return instance === undefined ? null : (
           <InstanceView
@@ -414,6 +422,7 @@ export const SettingsPage = memo(function SettingsPage({
             onChange={setPowerLayout}
             showStarter={showStarter}
             onShowStarterChange={setShowStarter}
+            batteries={<BatteryChoiceGroups />}
           />
         )
       case 'map-page':

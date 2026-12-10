@@ -55,7 +55,7 @@ export function RelaysPageView({ onOpen }: { onOpen: (group: string) => void }) 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted px-1 text-sm">
-        The groups of the Relays page, in the order it shows them. Drag the grip to reorder,
+        The groups of the Controls page, in the order it shows them. Drag the grip to reorder,
         Unassigned included.
       </p>
       <Group title="Groups">

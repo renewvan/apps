@@ -40,7 +40,7 @@ export const START_WIDGETS: Record<StartWidgetId, StartWidgetDefinition> = {
   map: { id: 'map', label: 'Map', icon: MapIcon, Component: MapCard },
   'power-flow': {
     id: 'power-flow',
-    label: 'Power flow',
+    label: 'Energy',
     icon: Waypoints,
     Component: PowerFlowCard,
   },
