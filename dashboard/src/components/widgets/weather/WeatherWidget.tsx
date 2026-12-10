@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { Card } from '@heroui/react'
 import { WeatherForecast, WeatherIcon } from './WeatherForecast'
 import {
+  forecastUrl,
   parseForecast,
   type Weather,
   INDOOR_ID,
@@ -15,7 +16,7 @@ import {
   formatTemperature,
   temperatureReading,
 } from '@renewvan/core/sensors'
-import { placeCell } from '@/lib/placeName'
+import { placeCell } from '@renewvan/core/map'
 import type { TemperatureSensor } from '@/types'
 
 const FALLBACK = { lat: 52.52, lon: 13.41 } // Berlin, used when GPS has no fix
@@ -33,12 +34,7 @@ function useWeather(lat: number, lon: number) {
     let cancelled = false
     const load = async () => {
       try {
-        const url =
-          `https://api.open-meteo.com/v1/forecast?latitude=${cellLat}&longitude=${cellLon}` +
-          `&current=temperature_2m,weather_code` +
-          `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
-          `&timezone=auto&forecast_days=7`
-        const res = await fetch(url)
+        const res = await fetch(forecastUrl(cellLat, cellLon))
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const next = parseForecast(await res.json())
         if (cancelled) return

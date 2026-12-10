@@ -5,6 +5,7 @@
 import { EMPTY_VAN_DETAILS, readVanDetails, type VanDetails } from '@renewvan/core/vanDetails'
 import { DEFAULT_WIDGET_IDS, WIDGETS, type WidgetId } from '@/lib/widgets'
 import { CARD_PAGES, parseCardLayout, type CardLayout, type CardPage } from './cardLayout'
+import { DEFAULT_MAP_THEME, parseMapThemeChoice, type MapThemeChoice } from '@renewvan/core/map'
 
 /** Home's widgets, in their shipped order. */
 export const WIDGET_IDS: readonly WidgetId[] = WIDGETS.map((w) => w.id)
@@ -110,6 +111,8 @@ export const POWER_LAYOUT_HINTS: Record<PowerLayout, string> = {
 export interface Preferences {
   /** Light, dark, or whatever the phone is set to. */
   theme: ThemeChoice
+  /** The map's look on this phone: follows the app (`auto`) or pinned (`@renewvan/core/map`). */
+  mapTheme: MapThemeChoice
   homeLayout: HomeLayout
   /** Each page's cards as arranged on this phone (Home's are `homeLayout`); absent until edited. */
   pageLayouts: Partial<Record<CardPage, CardLayout>>
@@ -126,6 +129,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'system',
+  mapTheme: DEFAULT_MAP_THEME,
   homeLayout: DEFAULT_HOME_LAYOUT,
   pageLayouts: {},
   devicesSort: 'driver',
@@ -179,6 +183,7 @@ export function parsePreferences(raw: string | null): Preferences {
       stored.theme === 'light' || stored.theme === 'dark' || stored.theme === 'system'
         ? stored.theme
         : DEFAULT_PREFERENCES.theme,
+    mapTheme: parseMapThemeChoice(stored.mapTheme),
     // The old `startLayout` is discarded: its widgets are not these.
     homeLayout: isRecord(stored.homeLayout)
       ? { order: widgetIds(stored.homeLayout.order), hidden: widgetIds(stored.homeLayout.hidden) }

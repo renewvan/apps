@@ -199,10 +199,10 @@ function expectInConnectivity() {
   expect(currentView()).toHaveAccessibleName('Connectivity')
 }
 
-/** The top list: Settings' own title and its six rows, with no back button above them. */
+/** The top list: Settings' own title and its seven rows, with no back button above them. */
 function expectTopList() {
   const pane = screen.getByTestId('pane-settings')
-  expect(within(pane).getAllByRole('button')).toHaveLength(6)
+  expect(within(pane).getAllByRole('button')).toHaveLength(7)
   expect(within(pane).getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
 }
 
@@ -856,7 +856,7 @@ describe('App shell header', () => {
     await user.click(screen.getByRole('tab', { name: 'Settings' }))
 
     const pane = screen.getByTestId('pane-settings')
-    expect(within(pane).getAllByRole('button')).toHaveLength(6)
+    expect(within(pane).getAllByRole('button')).toHaveLength(7)
     expect(within(pane).getByRole('button', { name: /^Devices/ })).toHaveTextContent(
       'No drivers connected',
     )
@@ -864,7 +864,7 @@ describe('App shell header', () => {
     await user.click(within(pane).getByRole('button', { name: /^General/ }))
     expect(within(pane).getByRole('heading', { name: 'General' })).toBeVisible()
     await user.click(within(pane).getByRole('button', { name: 'Settings' }))
-    expect(within(pane).getAllByRole('button')).toHaveLength(6)
+    expect(within(pane).getAllByRole('button')).toHaveLength(7)
   })
 
   it('keeps the van details typed in Settings › Van across a reload of the app', async () => {

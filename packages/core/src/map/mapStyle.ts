@@ -95,6 +95,15 @@ const LIGHT_WARM: Flavor = {
   city_label: '#2f2c27',
 }
 
+/** Close enough to read streets: the zoom each app opens and re-centres on the van at. */
+export const VAN_ZOOM = 15
+
+/**
+ * Where the map opens for a van that has never had a position: Freiburg Münster, the middle of the
+ * region the basemap extract covers.
+ */
+export const DEFAULT_CENTRE = { latitude: 47.9958, longitude: 7.8528 } as const
+
 /** The flavor drawn under each theme. */
 const FLAVORS: Record<MapTheme, Flavor> = { dark: DARK_LIFTED, light: LIGHT_WARM }
 
@@ -129,5 +138,19 @@ export function basemapStyle(origin: string, theme: MapTheme): StyleSpecificatio
       },
     },
     layers: layers(BASEMAP_SOURCE_ID, FLAVORS[theme], { lang: 'en' }),
+  }
+}
+
+/**
+ * The basemap's ground alone, in the theme's land colour: the map with no basemap to read (a phone
+ * signed in straight to the broker, with no hub to serve the file).
+ */
+export function emptyBasemapStyle(theme: MapTheme): StyleSpecification {
+  return {
+    version: 8,
+    sources: {},
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': FLAVORS[theme].earth } },
+    ],
   }
 }

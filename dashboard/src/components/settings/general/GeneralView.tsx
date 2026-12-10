@@ -7,7 +7,8 @@ import { useLiveVan } from '@/hooks/useLiveVan'
 import { useCommands } from '@/hooks/useCommands'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { THEME_LABELS, useTheme } from '@/hooks/useTheme'
-import { MAP_THEME_LABELS, useMapTheme } from '@/hooks/useMapTheme'
+import { MAP_THEME_LABELS } from '@renewvan/core/map'
+import { useMapTheme } from '@/hooks/useMapTheme'
 import { START_VIEW_LABELS, useStartView } from '@/hooks/useStartView'
 import { useStartLayout } from '@/hooks/useStartLayout'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
@@ -47,8 +48,8 @@ function DemoModeRow() {
 
 /**
  * Settings › General, as the mobile app's: Preferences (each page's own choices, named as the
- * layout names its pages), This device (Appearance) and System (Firmware, About and the inline
- * Demo mode switch). Each row opens its own page under a live summary.
+ * layout names its pages), This device (Appearance) and System (Firmware and the inline Demo mode
+ * switch). Each row opens its own page under a live summary.
  */
 export function GeneralView({ onOpen }: GeneralViewProps) {
   const isMobile = useIsMobile()
@@ -101,7 +102,6 @@ export function GeneralView({ onOpen }: GeneralViewProps) {
           description="Hub and dashboard versions"
           onOpen={() => onOpen('firmware')}
         />
-        <GroupRow label="About" description="Credits and licences" onOpen={() => onOpen('about')} />
         <DemoModeRow />
       </Group>
     </div>

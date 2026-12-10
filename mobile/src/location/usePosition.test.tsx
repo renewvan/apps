@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import * as Location from 'expo-location'
 import type { ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { emptyRenewvanBusState, type Gps, type RenewvanBusState } from '@/types'
 import { PositionProvider } from './PositionProvider'
 import { usePosition } from './usePosition'
 
@@ -13,30 +12,8 @@ jest.mock('expo-location', () => ({
   watchPositionAsync: jest.fn(),
 }))
 
-let mockBusState: RenewvanBusState
-jest.mock('@/bus/RenewvanBusProvider', () => ({
-  useRenewvanBus: () => ({ state: mockBusState }),
-}))
-
 const location = jest.mocked(Location)
 const remove = jest.fn()
-const fixedGps: Gps = {
-  driver: 'gps',
-  fix_quality: 'gps',
-  satellites_in_use: 8,
-  latitude: 47.9958,
-  longitude: 7.8528,
-}
-const withVanFix: RenewvanBusState = {
-  ...emptyRenewvanBusState,
-  gps: { main: fixedGps },
-  drivers: {
-    gps: {
-      info: { driver: 'gps', product: 'GPS', source: 'test', version: '1', publishes: ['gps'] },
-      health: 'online',
-    },
-  },
-}
 const wrapper = ({ children }: { children: ReactNode }) => (
   <PositionProvider>{children}</PositionProvider>
 )
@@ -47,7 +24,6 @@ const setAppState = (value: string) =>
 beforeEach(() => {
   jest.clearAllMocks()
   setAppState('active')
-  mockBusState = emptyRenewvanBusState
   location.getForegroundPermissionsAsync.mockResolvedValue({
     status: 'granted',
     canAskAgain: true,
@@ -67,14 +43,14 @@ describe('usePosition', () => {
     expect(location.watchPositionAsync).not.toHaveBeenCalled()
   })
 
-  it('does not request permission or watch while the van has a fix', async () => {
-    mockBusState = withVanFix
+  it("watches the phone while allowed, whatever the van's GPS says: it is a dot beside the van", async () => {
     const { result } = await renderHook(() => usePosition(), { wrapper })
-    await waitFor(() => expect(result.current.status?.status).toBe('granted'))
-    await act(() => result.current.requestPermission())
-    expect(location.requestForegroundPermissionsAsync).not.toHaveBeenCalled()
-    expect(location.watchPositionAsync).not.toHaveBeenCalled()
-    expect(result.current.source).toBe('van')
+    await waitFor(() => expect(location.watchPositionAsync).toHaveBeenCalledTimes(1))
+    const [, onPosition] = location.watchPositionAsync.mock.calls[0]
+    await act(async () =>
+      onPosition({ coords: { latitude: 48.1, longitude: 7.9, accuracy: 12 } } as never),
+    )
+    expect(result.current.phone).toEqual({ latitude: 48.1, longitude: 7.9, accuracy: 12 })
   })
 
   it('shares one watch between callers', async () => {

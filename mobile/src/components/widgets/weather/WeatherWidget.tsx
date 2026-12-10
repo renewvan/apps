@@ -12,11 +12,13 @@ import {
   OUTDOOR_ID,
   formatTemperature,
   temperatureReading,
+  forecastUrl,
   parseForecast,
   type Weather,
 } from '@renewvan/core/sensors'
 import { useTheme } from '@/theme'
 import type { TemperatureSensor } from '@/types'
+import { placeCell } from '@renewvan/core/map'
 import { WeatherForecast, WeatherIcon } from './WeatherForecast'
 
 const FALLBACK = { lat: 52.52, lon: 13.41 } // Berlin, used when GPS has no fix
@@ -25,18 +27,15 @@ const REFRESH_MS = 10 * 60 * 1000
 function useWeather(lat: number, lon: number) {
   const [weather, setWeather] = useState<Weather | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Keyed on the ~110 m cell, as the dashboard's: fixes arrive ~1 Hz and jitter even parked.
+  const { lat: cellLat, lon: cellLon } = placeCell(lat, lon)
 
   useEffect(() => {
     let cancelled = false
     const load = async () => {
       try {
-        const url =
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-          `&current=temperature_2m,weather_code` +
-          `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
-          `&timezone=auto&forecast_days=7`
         // No cookies: this is not the hub, and the session must never leave it.
-        const res = await fetch(url, { credentials: 'omit' })
+        const res = await fetch(forecastUrl(cellLat, cellLon), { credentials: 'omit' })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const next = parseForecast(await res.json())
         if (cancelled) return
@@ -54,7 +53,7 @@ function useWeather(lat: number, lon: number) {
       cancelled = true
       clearInterval(id)
     }
-  }, [lat, lon])
+  }, [cellLat, cellLon])
 
   return { weather, error }
 }

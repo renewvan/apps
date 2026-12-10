@@ -130,8 +130,18 @@ describe('liveVan: complete entities only', () => {
     expect(van({ gps: { half: { fix_quality: 'gps' } as Gps, gps0: noFix } }).gps).toEqual({
       id: 'gps0',
       record: noFix,
+      driverOffline: false,
     })
     expect(van().gps).toBeUndefined()
+  })
+
+  it('keeps the GPS while its Driver is offline, flagged: the last position is what a tracker needs', () => {
+    const v = van({
+      gps: { gps0: { ...FIX, driver: 'gps' } },
+      drivers: { gps: { health: 'offline' } },
+    } as never)
+    expect(v.gps?.driverOffline).toBe(true)
+    expect(v.gps?.record.latitude).toBe(FIX.latitude)
   })
 })
 

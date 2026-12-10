@@ -12,20 +12,10 @@ import {
   type PowerSnapshot,
 } from '@renewvan/core/power'
 import { VanSide } from '@/components/widgets/tilt/VanSide'
+import { VAN_SIDE_H, VAN_SIDE_W, VAN_SILHOUETTE_PATH } from '@renewvan/brand'
 
-export const VAN_W = 113.312
-export const VAN_H = 68.002
-
-/** Body, rear and front bumper steps, and the two wheel discs: everything the outline encloses. */
-const SILHOUETTE = [
-  // Body, down to the floor line.
-  'M3.682 51.755 L3.682 6.661 C3.682 3.672 6.013 1.25 8.888 1.25 L87.421 1.25 C89.318 1.25 90.899 2.148 91.994 3.665 L107.038 25.156 C108.17 26.673 108.68 28.317 108.68 30.402 L108.68 51.755 Z',
-  // Rear bumper step, a rounded bar under the floor.
-  'M1.25 53.861 C1.25 52.457 1.854 51.755 3.062 51.755 L110.249 51.755 C111.457 51.755 112.062 52.457 112.062 53.861 L112.062 56.646 C112.062 58.05 111.457 58.752 110.249 58.752 L3.062 58.752 C1.854 58.752 1.25 58.05 1.25 56.646 Z',
-  // Wheels, outer discs.
-  'M33.979 56.782 C33.979 62.288 29.405 66.752 23.763 66.752 C18.12 66.752 13.546 62.288 13.546 56.782 C13.546 51.276 18.12 46.813 23.763 46.813 C29.405 46.813 33.979 51.276 33.979 56.782 Z',
-  'M94.463 56.782 C94.463 62.288 89.554 66.752 84.246 66.752 C78.938 66.752 74.03 62.288 74.03 56.782 C74.03 51.276 78.938 46.813 84.246 46.813 C89.554 46.813 94.463 51.276 94.463 56.782 Z',
-].join(' ')
+const VAN_W = VAN_SIDE_W
+const VAN_H = VAN_SIDE_H
 
 /** The icon's extent: roof line to the wheels' bottom. */
 const TOP = 1.25
@@ -85,7 +75,7 @@ export function VanArt({
       >
         <defs>
           <clipPath id="van-body-clip">
-            <path d={SILHOUETTE} />
+            <path d={VAN_SILHOUETTE_PATH} />
           </clipPath>
           <clipPath id="van-fill-clip">
             <motion.rect

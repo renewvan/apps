@@ -20,6 +20,16 @@ function isListOf<T>(value: unknown, type: 'number' | 'string'): value is T[] {
   return Array.isArray(value) && value.every((item) => typeof item === type)
 }
 
+/** The Open-Meteo request `parseForecast` reads: now, and seven days in the place's own timezone. */
+export function forecastUrl(lat: number, lon: number): string {
+  return (
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `&current=temperature_2m,weather_code` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+    `&timezone=auto&forecast_days=7`
+  )
+}
+
 /**
  * The Open-Meteo forecast response (`current=temperature_2m,weather_code`,
  * `daily=weather_code,temperature_2m_max,temperature_2m_min`), checked before it is read: the

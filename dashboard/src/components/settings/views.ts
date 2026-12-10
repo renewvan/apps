@@ -18,6 +18,7 @@ export type SettingsView =
   | 'general'
   | 'firmware'
   | 'about'
+  | 'credits'
   | 'alerts'
   | 'appearance'
   | 'kiosk'

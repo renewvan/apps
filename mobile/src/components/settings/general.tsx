@@ -5,6 +5,7 @@ import {
   Check,
   Gauge,
   House,
+  Map as MapIcon,
   MapPin,
   SlidersHorizontal,
   Smartphone,
@@ -55,6 +56,12 @@ import { useSession } from '@/session/SessionProvider'
 import { locationPermissionLabel } from '@/location/position'
 import { usePosition } from '@/location/usePosition'
 import { useTheme } from '@/theme'
+import {
+  MAP_CREDITS,
+  MAP_THEME_CHOICES,
+  MAP_THEME_HINTS,
+  MAP_THEME_LABELS,
+} from '@renewvan/core/map'
 import { leaveScreen } from './devices'
 import { CardList } from './CardList'
 import { ControlsOrderGroup, EnergyCardsGroup } from './pages'
@@ -78,7 +85,7 @@ import { useSettingsData } from './useSettingsData'
 
 export function GeneralView() {
   const { demoMode, commands, status } = useSettingsData()
-  const { homeLayout, theme } = usePreferences()
+  const { homeLayout, theme, mapTheme } = usePreferences()
   const { connection } = useSession()
   const { status: locationStatus } = usePosition()
   const { colors } = useTheme()
@@ -116,6 +123,12 @@ export function GeneralView() {
           description="Heaters"
           onPress={() => openSettings('climate-page')}
         />
+        <NavRow
+          icon={<MapIcon {...icon} />}
+          label="Map"
+          description={`Map theme: ${MAP_THEME_LABELS[mapTheme]}`}
+          onPress={() => openSettings('map-page')}
+        />
       </Group>
       <Group title="This phone">
         <NavRow
@@ -144,7 +157,6 @@ export function GeneralView() {
           description="Hub, app and driver versions"
           onPress={() => openSettings('firmware')}
         />
-        <NavRow label="About" description="This app" onPress={() => openSettings('about')} />
         <Box>
           <SwitchRow
             label="Demo mode"
@@ -226,6 +238,28 @@ export function AppearanceView() {
           options={THEME_OPTIONS}
           value={theme}
           onChange={(next) => update({ theme: next })}
+        />
+      </Box>
+    </Group>
+  )
+}
+
+const MAP_THEME_OPTIONS = MAP_THEME_CHOICES.map((key) => ({ key, label: MAP_THEME_LABELS[key] }))
+
+/**
+ * Settings › General › Preferences › Map: which look the map draws on this phone, as the dashboard's
+ * Map setting (`@renewvan/core/map`). This phone's own choice.
+ */
+export function MapPageView() {
+  const { mapTheme, update } = usePreferences()
+  return (
+    <Group title="Map theme" note={MAP_THEME_HINTS[mapTheme]}>
+      <Box padded>
+        <ChoiceRow
+          label="Map theme"
+          options={MAP_THEME_OPTIONS}
+          value={mapTheme}
+          onChange={(next) => update({ mapTheme: next })}
         />
       </Box>
     </Group>
@@ -654,6 +688,7 @@ export function AboutView() {
           }
         />
         <DetailRow label="Licence" value="MIT" />
+        <DetailRow label="Data credits" onPress={() => openSettings('credits')} />
         <DetailRow label="Source" value="github.com/renewvan/apps" />
       </DetailList>
       {Updates.isEnabled ? (
@@ -680,6 +715,22 @@ export function AboutView() {
         sends the same commands; what a reading means is decided by the dashboard&apos;s own logic.
       </Note>
     </>
+  )
+}
+
+/** The map's data credits, shared with the dashboard; OpenStreetMap's row opens its copyright page. */
+export function CreditsView() {
+  return (
+    <DetailList>
+      {MAP_CREDITS.map(({ url, ...credit }) => (
+        <DetailRow
+          key={credit.name}
+          label={credit.name}
+          value={credit.licence}
+          onPress={url ? () => void Linking.openURL(url) : undefined}
+        />
+      ))}
+    </DetailList>
   )
 }
 

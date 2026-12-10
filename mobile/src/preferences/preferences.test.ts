@@ -20,6 +20,7 @@ describe('parsePreferences', () => {
   it('reads back what was stored', () => {
     const stored = {
       theme: 'dark',
+      mapTheme: 'light',
       homeLayout: { order: ['heater', 'energy'], hidden: ['map'] },
       pageLayouts: {
         energy: { order: ['battery', 'power'], hidden: ['chargers'] },

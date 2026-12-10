@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { basemapStyle } from './mapStyle'
+import { basemapStyle, emptyBasemapStyle } from './mapStyle'
+import { creditLinkLabel } from './credits'
 
 type Layer = { id: string; type: string; paint?: Record<string, unknown> }
 
@@ -118,5 +119,27 @@ describe('basemapStyle', () => {
         contrast(paint('light', 'roads_labels_minor', 'text-color'), land()),
       ).toBeGreaterThanOrEqual(4.5)
     })
+  })
+})
+
+describe('emptyBasemapStyle', () => {
+  it.each(['light', 'dark'] as const)(
+    'paints the %s basemap’s own land colour, with no source',
+    (theme) => {
+      const style = emptyBasemapStyle(theme)
+      expect(style.sources).toEqual({})
+      expect((style.layers as Layer[])[0].paint?.['background-color']).toBe(
+        paint(theme, 'earth', 'fill-color'),
+      )
+    },
+  )
+})
+
+describe('creditLinkLabel', () => {
+  it('drops the scheme and www', () => {
+    expect(creditLinkLabel('https://www.openstreetmap.org/copyright')).toBe(
+      'openstreetmap.org/copyright',
+    )
+    expect(creditLinkLabel('https://protomaps.com')).toBe('protomaps.com')
   })
 })

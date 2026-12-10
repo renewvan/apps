@@ -27,7 +27,7 @@ function rowNames() {
 }
 
 describe('SettingsPage top list', () => {
-  it("lists Devices, General, Dashboard, Alerts, Connectivity and Van, the mobile app's order, with live descriptions", () => {
+  it("lists Devices, General, Dashboard, Alerts, Connectivity, About and Van, the mobile app's order, with live descriptions", () => {
     renderSettings({}, { bus: { tanks: { fresh: completeTank }, batteries: { '1': {} as never } } })
 
     expect(rowNames()).toEqual([
@@ -36,6 +36,7 @@ describe('SettingsPage top list', () => {
       'DashboardScreen power, brightness, auto-sleep',
       'AlertsNotifications on',
       'ConnectivityRouter, Hub, Tailscale',
+      'AboutVersion, licence, data credits',
       'VanVehicle information',
     ])
   })
@@ -52,10 +53,10 @@ describe('SettingsPage top list', () => {
     renderSettings()
 
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
-    expect(rowNames()).toHaveLength(6)
+    expect(rowNames()).toHaveLength(7)
   })
 
-  it('groups Dashboard, Alerts and Connectivity under Hub, then Van under My Van', () => {
+  it('groups Dashboard, Alerts and Connectivity under Hub, then Van under Profile', () => {
     renderSettings()
 
     const rowsIn = (group: string) =>
@@ -67,10 +68,11 @@ describe('SettingsPage top list', () => {
       'AlertsNotifications on',
       expect.stringMatching(/^Connectivity/),
     ])
-    expect(rowsIn('My Van')).toEqual(['VanVehicle information'])
-    // Advanced only holds the phone's Map row, so the kiosk has none.
+    // The kiosk's Advanced holds About alone: the Map row is the phone's.
+    expect(rowsIn('Advanced')).toEqual(['AboutVersion, licence, data credits'])
+    expect(rowsIn('Profile')).toEqual(['VanVehicle information'])
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Hub', 'My Van'])
+    expect(headings).toEqual(['Hub', 'Advanced', 'Profile'])
   })
 })
 
@@ -189,7 +191,6 @@ describe('SettingsPage drill-down', () => {
       expect.stringMatching(/^Map/),
       'AppearanceTheme: Dark',
       'FirmwareHub and dashboard versions',
-      'AboutCredits and licences',
     ])
 
     await user.click(screen.getByRole('button', { name: 'Settings' }))
@@ -211,7 +212,7 @@ describe('SettingsPage navigation bar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Settings' }))
 
-    expect(rowNames()).toHaveLength(6)
+    expect(rowNames()).toHaveLength(7)
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   })
 
@@ -355,17 +356,14 @@ describe('SettingsPage General groups', () => {
     return rendered
   }
 
-  it("groups the pages under Preferences, Appearance under This device, then Firmware and About under System, as the mobile app's", async () => {
+  it("groups the pages under Preferences, Appearance under This device, then Firmware under System, as the mobile app's", async () => {
     await openGeneral()
 
     const rowsIn = (name: string) =>
       within(screen.getByRole('region', { name }))
         .getAllByRole('button')
         .map((row) => row.textContent)
-    expect(rowsIn('System')).toEqual([
-      'FirmwareHub and dashboard versions',
-      'AboutCredits and licences',
-    ])
+    expect(rowsIn('System')).toEqual(['FirmwareHub and dashboard versions'])
     expect(rowsIn('Preferences')).toHaveLength(5)
     expect(rowsIn('This device')).toEqual(['AppearanceTheme: Dark'])
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
@@ -386,52 +384,52 @@ describe('SettingsPage General groups', () => {
 })
 
 describe('SettingsPage About', () => {
-  async function openAbout(options: RenderSettingsOptions = {}) {
-    const rendered = renderSettings({}, options)
-    await rendered.user.click(screen.getByRole('button', { name: /^General/ }))
+  async function openAbout() {
+    const rendered = renderSettings()
     await rendered.user.click(screen.getByRole('button', { name: /^About/ }))
     return rendered
   }
 
-  /**
-   * The loaded software licences: one list item per distinct licence text. They come from a lazy
-   * chunk, so under a loaded test run the default 1s wait is not enough.
-   */
-  const softwareList = () =>
-    screen.findByRole('list', { name: 'Software licences' }, { timeout: 4000 })
-
-  it('sits in System between Firmware and the Demo mode switch', async () => {
+  it('sits under Advanced, and no longer under General', async () => {
     const { user } = renderSettings()
-    await user.click(screen.getByRole('button', { name: /^General/ }))
-
-    const system = screen.getByRole('region', { name: 'System' })
-    expect(system).toHaveTextContent(/Firmware.*About.*Demo mode/)
-    expect(within(system).getByRole('switch', { name: /Demo mode/ })).toBeInTheDocument()
-  })
-
-  it('opens under General as a read-only page with no drill-in', async () => {
-    await openAbout()
-
-    expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument()
-    await softwareList()
-    expect(settingsRows()).toEqual([])
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-  })
-
-  it('has the three blocks: data credits, software and assets', async () => {
-    await openAbout()
-    await softwareList()
 
     expect(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Data credits', 'Software', 'Assets'])
+      within(screen.getByRole('region', { name: 'Advanced' })).getByRole('button', {
+        name: /^About/,
+      }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^General/ }))
+    expect(screen.queryByRole('button', { name: /^About/ })).not.toBeInTheDocument()
   })
 
-  it('credits the map data, linking to the OpenStreetMap copyright page', async () => {
+  it('shows the app, its version, licence and source, with Back to Settings', async () => {
     await openAbout()
 
+    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
+    expect(
+      within(screen.getByLabelText('About'))
+        .getAllByRole('term')
+        .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+    ).toEqual([
+      ['App', 'Renewvan'],
+      ['Version', `v${dashboardVersion}`],
+      ['Licence', 'MIT'],
+      ['Data credits', ''],
+      ['Source', 'github.com/renewvan/apps'],
+    ])
+    expect(screen.queryByText('© OpenStreetMap contributors')).not.toBeInTheDocument()
+    // No OTA: a new dashboard only comes with a hub deploy.
+    expect(screen.queryByRole('button', { name: /update/i })).not.toBeInTheDocument()
+  })
+
+  it('opens Data credits on a page of its own, linking to the OpenStreetMap copyright page', async () => {
+    const { user } = await openAbout()
+
+    await user.click(screen.getByRole('button', { name: 'Data credits' }))
+
+    expect(screen.getByRole('heading', { name: 'Data credits' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument()
     expect(screen.getByText('© OpenStreetMap contributors')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /openstreetmap\.org\/copyright/ })).toHaveAttribute(
       'href',
@@ -440,94 +438,12 @@ describe('SettingsPage About', () => {
     expect(screen.getByText('Protomaps')).toBeInTheDocument()
     expect(screen.getByText('Natural Earth')).toBeInTheDocument()
     expect(screen.getByText('ESA WorldCover')).toBeInTheDocument()
-    // A source of the map file, not a layer the dashboard claims to draw.
-    expect(screen.getByText(/a data source of the map file/)).toBeInTheDocument()
   })
 
-  it('shows each distinct licence text once, with the packages that use it', async () => {
-    await openAbout()
-    const { notices } = await import('@/data/notices.generated')
-
-    const items = within(await softwareList()).getAllByRole('listitem')
-    expect(items).toHaveLength(notices.groups.length)
-    notices.groups.forEach((group, index) => {
-      const item = items[index]
-      expect(within(item).getByRole('heading', { name: group.licence })).toBeInTheDocument()
-      for (const pkg of group.packages) expect(item).toHaveTextContent(pkg.name)
-      // The full text, copyright line included, is in the DOM (the disclosure only folds it).
-      const texts = Array.from(item.querySelectorAll('pre'))
-      expect(texts.map((pre) => pre.textContent?.trim())).toEqual([group.text.trim()])
-    })
-    // The stylesheet packages ship in the built CSS, so they are credited too.
-    const list = await softwareList()
-    expect(list).toHaveTextContent('tailwindcss')
-    expect(list).toHaveTextContent('tw-animate-css')
-  })
-
-  it('folds each long text behind a disclosure', async () => {
-    const { user } = await openAbout()
-    const first = within(await softwareList()).getAllByRole('listitem')[0]
-    const summary = first.querySelector('summary')!
-    const details = first.querySelector('details')!
-
-    expect(details).not.toHaveAttribute('open')
-    await user.click(summary)
-    expect(details).toHaveAttribute('open')
-  })
-
-  it('credits Noto Sans with its copyright line and licence text, and the map sprites', async () => {
-    await openAbout()
-    await softwareList()
-
-    expect(screen.getByText('Noto Sans')).toBeInTheDocument()
-    expect(screen.getByText('Noto Sans').parentElement).toHaveTextContent(
-      'Copyright 2022 The Noto Project Authors (https://github.com/notofonts)',
-    )
-    const texts = screen.getAllByText((_, element) => element?.tagName === 'PRE')
-    expect(
-      texts.some((pre) => /SIL OPEN FONT LICENSE Version 1\.1/.test(pre.textContent ?? '')),
-    ).toBe(true)
-    expect(screen.getByText('Map sprites')).toBeInTheDocument()
-    expect(screen.getByText(/protomaps\/basemaps-assets/)).toBeInTheDocument()
-  })
-
-  it('carries no version rows: versions stay under Firmware', async () => {
-    await openAbout()
-    const { notices } = await import('@/data/notices.generated')
-    const list = await softwareList()
-
-    expect(screen.queryByRole('term')).not.toBeInTheDocument()
-    expect(screen.queryByText(`v${dashboardVersion}`)).not.toBeInTheDocument()
-    expect(screen.queryByText('Hub')).not.toBeInTheDocument()
-    // Package names are listed bare: no `name@version` or `name version` beside them.
-    const [pkg] = notices.groups[0].packages
-    expect(list).not.toHaveTextContent(`${pkg.name}@${pkg.version}`)
-    expect(list).not.toHaveTextContent(`${pkg.name} ${pkg.version}`)
-  })
-
-  it('leaves Firmware as it was, with the hub and dashboard versions', async () => {
-    const { user } = await openAbout()
-    await softwareList()
-
-    await user.click(screen.getByRole('button', { name: 'General' }))
-    await user.click(screen.getByRole('button', { name: /^Firmware/ }))
-
-    expect(
-      within(screen.getByLabelText('Firmware'))
-        .getAllByRole('term')
-        .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
-    ).toEqual([
-      ['Hub', 'v0.4.0'],
-      ['Dashboard', `v${dashboardVersion}`],
-    ])
-  })
-
-  it('opens from a ?view=about link, with Back to General', async () => {
+  it('opens from a ?view=about link', () => {
     renderSettings({}, { url: '/?page=settings&view=about' })
 
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument()
-    await softwareList()
-    expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument()
   })
 })
 

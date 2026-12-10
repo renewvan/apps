@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { parsePlaceName, placeCell, reverseGeocodeUrl } from '@/lib/placeName'
+import { parsePlaceName, placeCell, reverseGeocodeUrl } from '@renewvan/core/map'
 
 /**
  * The name of the place at a position (Nominatim reverse geocoding), or null until it arrives or

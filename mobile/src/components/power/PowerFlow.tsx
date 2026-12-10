@@ -13,12 +13,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg'
-import {
-  VAN_SIDE_H,
-  VAN_SIDE_PATH,
-  VAN_SIDE_W,
-  VAN_SILHOUETTE_PATH,
-} from '@/components/art/vanPaths'
+import { VAN_SIDE_H, VAN_SIDE_PATH, VAN_SIDE_W, VAN_SILHOUETTE_PATH } from '@renewvan/brand'
 import { tabular } from '@/components/ui'
 import {
   formatTimeToGo,

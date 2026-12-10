@@ -109,6 +109,8 @@ const FIX: Gps = {
   latitude: 51.5,
   longitude: -0.12,
   speed_kmh: 62.4,
+  // A live fix: dated now (the van turns stale 2 minutes after `fix_time`).
+  fix_time: new Date().toISOString(),
 }
 
 function renderPage(gps: Record<string, Partial<Gps>>, tilt: Record<string, Partial<Tilt>> = {}) {
@@ -329,24 +331,85 @@ describe('MapPage', () => {
     expect(screen.queryByTestId('gps-status')).not.toBeInTheDocument()
   })
 
+  describe('last known position (hub ADR 0038)', () => {
+    const lost = { ...FIX, fix_quality: 'no_fix' as const, course_deg: 90 }
+
+    it('keeps the van where the fix was lost, greyed, with how long ago it was seen', () => {
+      renderPage({
+        gps0: { ...lost, fix_time: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+      })
+      expect(screen.getByTestId('marker')).toHaveAttribute('data-position', '51.5,-0.12')
+      expect(screen.getByTestId('van-marker')).toHaveAttribute('data-stale', 'true')
+      expect(screen.getByTestId('map-last-seen')).toHaveTextContent('Last seen 3 h ago')
+      expect(screen.queryByTestId('gps-status')).not.toBeInTheDocument()
+    })
+
+    it('shows no live figures for it: no fix badge, speed or heading', () => {
+      renderPage({ gps0: lost })
+      const readout = screen.getByTestId('map-readout')
+      expect(readout).not.toHaveTextContent('km/h')
+      expect(screen.queryByTestId('map-heading')).not.toBeInTheDocument()
+    })
+
+    it('turns a fix older than two minutes stale, and an undated one too', () => {
+      const { unmount } = renderPage({
+        gps0: { ...FIX, fix_time: new Date(Date.now() - 3 * 60_000).toISOString() },
+      })
+      expect(screen.getByTestId('van-marker')).toHaveAttribute('data-stale', 'true')
+      unmount()
+      renderPage({ gps0: { ...FIX, fix_time: undefined } })
+      expect(screen.getByTestId('map-last-seen')).toHaveTextContent('Last seen: time unknown')
+    })
+
+    it('draws a live fix in full colour', () => {
+      renderPage({ gps0: FIX })
+      expect(screen.getByTestId('van-marker')).not.toHaveAttribute('data-stale')
+      expect(screen.queryByTestId('map-last-seen')).not.toBeInTheDocument()
+    })
+  })
+
   describe('before a fix, where the map opens', () => {
     it('on Freiburg Münster when the van has never had a position', () => {
       renderPage({})
       expect(screen.getByTestId('map')).toHaveAttribute('data-center', '47.9958,7.8528')
     })
 
-    it('on the last position a fix reported, from an earlier visit', () => {
+    it("on the van's last known position from this browser, drawn greyed, when the bus has none", () => {
       const { unmount } = renderPage({ gps0: FIX })
       unmount()
       renderPage({})
       expect(screen.getByTestId('map')).toHaveAttribute('data-center', '51.5,-0.12')
-      expectNoVanAtAFix()
+      expect(screen.getByTestId('van-marker')).toHaveAttribute('data-stale', 'true')
+      expect(screen.getByTestId('map-last-seen')).toHaveTextContent('Last seen just now')
     })
 
     it('on Freiburg Münster when the stored position is unusable', () => {
-      window.localStorage.setItem('renewvan-dashboard-last-position', '[999, "x"]')
+      window.localStorage.setItem('renewvan-dashboard-van-position', '{"latitude":999}')
       renderPage({})
       expect(screen.getByTestId('map')).toHaveAttribute('data-center', '47.9958,7.8528')
+    })
+
+    it("moves to the map file's own centre, read from its header, while there is no van", async () => {
+      const header = new Uint8Array(127)
+      header.set(new TextEncoder().encode('PMTiles'))
+      header[7] = 3
+      new DataView(header.buffer).setInt32(119, 78_250_000, true)
+      new DataView(header.buffer).setInt32(123, 480_000_000, true)
+      fetchMock.mockResolvedValue({ ok: true, status: 206, arrayBuffer: async () => header.buffer })
+      renderPage({})
+      await waitFor(() =>
+        expect(map.jumpTo).toHaveBeenCalledWith({ center: [7.825, 48], zoom: 15 }),
+      )
+      const [url, init] = fetchMock.mock.calls[0]
+      expect(String(url)).toContain('/maps/basemap.pmtiles')
+      expect(init.headers.Range).toBe('bytes=0-126')
+    })
+
+    it('reads no header when the map opens on the van', () => {
+      renderPage({ gps0: FIX })
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+        expect.stringContaining('basemap.pmtiles'),
+      )
     })
 
     it('jumps to the first fix when it arrives, once', () => {
@@ -461,7 +524,9 @@ describe('MapPage', () => {
 
     it('does not look anything up while there is no fix to look up', () => {
       renderPage({ gps0: { fix_quality: 'no_fix', satellites_in_use: 3 } })
-      expect(fetchMock).not.toHaveBeenCalled()
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+        expect.stringContaining('nominatim'),
+      )
     })
 
     it('looks up once per ~110 m cell, not for every jittering fix', async () => {

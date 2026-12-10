@@ -11,6 +11,8 @@ export interface VanMarkerProps {
   pitch: number | null
   /** Body colour (any CSS colour); the theme accent when absent. */
   color?: string
+  /** A last known position, not a live fix: drawn greyed and faded. */
+  stale?: boolean
 }
 
 const VAN_W = 58
@@ -25,7 +27,14 @@ const VAN_SHADOW = 'var(--van-shadow)'
  * the tilt widget does. The marker's children are ordinary React, so it re-renders with the heading
  * and pitch like any other component.
  */
-export function VanMarker({ longitude, latitude, heading, pitch, color }: VanMarkerProps) {
+export function VanMarker({
+  longitude,
+  latitude,
+  heading,
+  pitch,
+  color,
+  stale = false,
+}: VanMarkerProps) {
   const left = facesLeft(heading)
   // The mirror (`scaleX(-1)`) on the wrapper also flips the child's rotation, so a left-facing
   // van's nose-up pitch is still the plain clockwise value: it turns counter-clockwise on screen.
@@ -36,10 +45,13 @@ export function VanMarker({ longitude, latitude, heading, pitch, color }: VanMar
     <Marker longitude={longitude} latitude={latitude} anchor="bottom">
       <div
         data-testid="van-marker"
+        data-stale={stale || undefined}
         style={{
           width: VAN_W,
           height: VAN_H,
           transform: left ? 'scaleX(-1)' : undefined,
+          filter: stale ? 'grayscale(1)' : undefined,
+          opacity: stale ? 0.6 : undefined,
         }}
       >
         <VanFilled
