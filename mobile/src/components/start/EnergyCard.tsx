@@ -42,7 +42,7 @@ export function EnergyCard({
             id: 'flow',
             label: 'Power flow',
             content: flow.nodes.battery.present ? (
-              <PowerFlow flow={flow} layout={layout} card />
+              <PowerFlow flow={flow} layout={layout} />
             ) : (
               <NoData icon={<MutedIcon icon={Waypoints} />} label="Power flow" />
             ),
