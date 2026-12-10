@@ -8,6 +8,8 @@ import type { PowerLayout } from '@/hooks/usePowerLayout'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useShownFlow } from '@/hooks/useShowStarter'
 import { instanceLabel } from '@renewvan/core/drivers'
+import { batteryChoiceInstances } from '@renewvan/core/van'
+import { BatteryChoiceButton } from './BatteryChoice'
 import { BatterySource } from './BatterySource'
 import { ChargersCard } from './ChargersCard'
 import { batterySourceLabel } from './batterySourceLabel'
@@ -49,10 +51,26 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
   // The longest chart on this page (the phone card's 14 days); the shorter tiles take what they need.
   const firstSolarRecord = useFirstSolarWithHistory(van.firstSolar, SOLAR_HISTORY_DAYS)
   const cardSource = batterySourceLabel(van)
-  const sourceNote = namesSource && (
-    <p data-testid="power-battery-source" className="text-muted shrink-0 text-center text-xs">
-      Battery: {instanceLabel(primary.id, primary.battery, drivers)}
-    </p>
+  // The starter battery's instance, named (and chosen) once there are several to choose between.
+  const starterChoice = van.starterBattery && batteryChoiceInstances(van, 'starter').length > 1
+  const starterName = van.starterBattery?.name ?? van.starterBattery?.id ?? ''
+  const sourceNote = (
+    <div className="flex shrink-0 items-center justify-center gap-4">
+      {namesSource && (
+        <BatteryChoiceButton choice="primary">
+          <span data-testid="power-battery-source" className="text-muted text-xs">
+            Battery: {instanceLabel(primary.id, primary.battery, drivers)}
+          </span>
+        </BatteryChoiceButton>
+      )}
+      {starterChoice && (
+        <BatteryChoiceButton choice="starter">
+          <span data-testid="power-starter-source" className="text-muted text-xs">
+            Starter battery: {starterName}
+          </span>
+        </BatteryChoiceButton>
+      )}
+    </div>
   )
 
   if (isMobile) {
@@ -65,12 +83,29 @@ export function PowerPage({ layout, onOpenInstance }: PowerPageProps) {
         <PhoneCard
           title="Power"
           icon={<Zap className="size-4" />}
-          right={cardSource && <BatterySource name={cardSource} />}
+          right={
+            cardSource && (
+              <BatteryChoiceButton choice="primary">
+                <BatterySource name={cardSource} />
+              </BatteryChoiceButton>
+            )
+          }
           contentClassName="mt-3"
         >
           <PowerCard flow={flow} layout={layout} onOpenInstance={onOpenInstance} />
         </PhoneCard>
-        {flow.starter && <StarterBatteryCard starter={flow.starter} />}
+        {flow.starter && (
+          <StarterBatteryCard
+            starter={flow.starter}
+            right={
+              starterChoice && (
+                <BatteryChoiceButton choice="starter">
+                  <BatterySource name={starterName} />
+                </BatteryChoiceButton>
+              )
+            }
+          />
+        )}
         <ChargersCard />
         {firstSolarRecord && (
           <PhoneCard title="Solar production" icon={<Sun className="size-4" />}>

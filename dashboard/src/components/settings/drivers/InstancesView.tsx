@@ -8,9 +8,8 @@ import {
   type Figure,
   type InstanceType,
 } from '@renewvan/core/drivers'
-import { AUTO_PRIMARY_BATTERY, compareInstanceIds } from '@renewvan/core/power'
+import { compareInstanceIds } from '@renewvan/core/power'
 import { EntityCard } from '../shared/EntityCard'
-import { GroupRow } from '../shared/GroupRow'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useRawBus } from '@/hooks/useRawBus'
 
@@ -55,39 +54,26 @@ function entriesOf<T extends InstanceRecord>(
  * read-only, whichever Driver publishes it (so one bank's two sources sit side by side). A card per
  * instance: its label, its owning Driver and its live key readings; a measurement the instance has
  * not published reads `—`. Each card opens the instance's own page (`InstanceView`). The batteries
- * view also leads with a Primary battery row, once there is more than one battery to choose between,
- * which opens the page where the shared choice is made (`PrimaryBatteryView`).
+ * view lists leisure and starter batteries alike; which one every screen reads is chosen on the
+ * Power page (`BatteryChoiceButton`).
  */
 export function InstancesView({
   type,
   onOpen,
-  onOpenPrimaryBattery,
 }: {
   type: ListedType
   /** Opens one instance's own page, by its `instanceKey`. */
   onOpen: (key: string) => void
-  /** Opens the Primary battery page; only the batteries view uses it. */
-  onOpenPrimaryBattery?: () => void
 }) {
   const { drivers } = useLiveVan()
-  const { state, primaryBattery } = useRawBus()
+  const { state } = useRawBus()
   const { batteries, solar, chargers } = state
-  const primaryBatterySelection = primaryBattery ?? AUTO_PRIMARY_BATTERY
   const entries =
     type === 'battery'
       ? entriesOf(batteries, batterySummary)
       : type === 'solar'
         ? entriesOf(solar, solarSummary)
         : entriesOf(chargers, chargerSummary)
-
-  // What the row says: Auto, or the chosen battery labelled like its card (its bare id while it is absent).
-  const chosen = entries.find(({ id }) => id === primaryBatterySelection)
-  const primaryChoiceLabel =
-    primaryBatterySelection === AUTO_PRIMARY_BATTERY
-      ? 'Auto'
-      : chosen === undefined
-        ? primaryBatterySelection
-        : instanceLabel(chosen.id, chosen.record, drivers)
 
   if (entries.length === 0) {
     return (
@@ -99,13 +85,6 @@ export function InstancesView({
 
   return (
     <div className="flex flex-col gap-4">
-      {type === 'battery' && entries.length > 1 && onOpenPrimaryBattery && (
-        <GroupRow
-          label="Primary battery"
-          description={primaryChoiceLabel}
-          onOpen={onOpenPrimaryBattery}
-        />
-      )}
       <ul aria-label={LIST_LABEL[type]} className="flex flex-col gap-2">
         {entries.map(({ id, record, summary }) => (
           <li key={id}>
