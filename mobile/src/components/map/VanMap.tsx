@@ -368,7 +368,7 @@ const AGE_TICK_MS = 15_000
 export function VanMap(props: VanMapProps) {
   // The first complete GPS record (a single receiver per hub), and the tilt, absent while its
   // Driver is offline: the van stays level.
-  const { gps, tilt } = useLiveVan()
+  const { gps, tilt, vanDetails } = useLiveVan()
   const now = useNow(AGE_TICK_MS).getTime()
   const bus = vanPosition(gps, now)
   const cached = useVanPositionCache(bus)
@@ -379,7 +379,7 @@ export function VanMap(props: VanMapProps) {
   // The van pitches to the nearest half degree: a sensor's noise below that, redrawn at every
   // message, cost the Start tab more than any other widget.
   const shownPitch = pitch === null ? null : Math.round(pitch * 2) / 2
-  const { van: details, mapTheme } = usePreferences()
+  const { mapTheme } = usePreferences()
   const position = usePosition()
   return (
     <VanMapView
@@ -392,7 +392,7 @@ export function VanMap(props: VanMapProps) {
       lastSeen={van === null || live ? undefined : lastSeenText(van.fixedAt, now)}
       vanHasGps={gps !== undefined || cached !== null}
       pitch={shownPitch}
-      vanColor={details.color}
+      vanColor={vanDetails.color}
       mapTheme={mapTheme}
     />
   )

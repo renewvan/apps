@@ -51,6 +51,7 @@ async function setup(
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     demoMode,
     winterMode: false,
   }

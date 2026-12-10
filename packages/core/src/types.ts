@@ -11,6 +11,8 @@
 // Each entity is keyed by `id` (the topic's path segment, never a payload
 // field) — see hub/CONTEXT.md's Entity/topic-convention terms.
 
+import type { VanDetails } from './vanDetails'
+
 export type FluidType = 'fresh_water' | 'grey_water' | 'black_water' | 'fuel' | 'lpg'
 export type TankStatus = 'ok' | 'open_circuit' | 'short_circuit'
 /** Hub-computed alarm state, per hub/schema/tank.schema.json. Optional on
@@ -652,6 +654,12 @@ export interface BusData {
    * first to last. Empty until the retained topic arrives, which reads as every relay sorted by id.
    */
   relayOrder: string[]
+  /**
+   * The van's details (`renewvan/hub/van`, hub ADR 0036): what the owner typed about the vehicle,
+   * shared by every client. Null until the retained topic arrives (an older hub plugin never
+   * publishes it); every detail empty when the hub has none filled in.
+   */
+  vanDetails: VanDetails | null
   /**
    * Winter mode (`renewvan/hub/winter-mode`, hub ADR 0033): true once the hub is powering off for
    * the winter. Null until the retained topic arrives (or while it holds anything else).

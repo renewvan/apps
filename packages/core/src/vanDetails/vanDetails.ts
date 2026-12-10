@@ -1,7 +1,7 @@
 /**
- * What a client knows about its own van: free text the owner types in Settings, kept on that
- * device (the hub has no schema for it yet). Not the Live van, which is what the bus says about
- * the van right now. Every field is a string, empty until filled in: `kms` is kept as typed (with
+ * The van's details: free text the owner types in Settings, shared by every client through the hub
+ * (`renewvan/hub/van`, hub ADR 0036; the Live van's `vanDetails`). Not the Live van's readings,
+ * which are what the bus says about the van right now. Every field is a string, empty until filled in: `kms` is kept as typed (with
  * the owner's own separators or unit) because nothing computes with it.
  */
 export interface VanDetails {
@@ -79,4 +79,37 @@ export function readVanDetails(stored: unknown): VanDetails {
     plate: read('plate'),
     color: HEX_COLOR.test(read('color')) ? read('color') : '',
   }
+}
+
+/** The hub's limit on a text detail (`hub-van-details.schema.json`). */
+export const VAN_DETAIL_MAX = 64
+
+/**
+ * What to send for a detail as typed: trimmed and cut to the hub's limit, and `null` (clear it)
+ * when nothing is left. The hub refuses an empty, padded or too long detail whole. The limit counts
+ * characters (code points), as the hub's schema does, not UTF-16 units: a cut by `slice` could
+ * split an emoji and leave half of it, which the hub would refuse.
+ */
+export function vanDetailValue(typed: string): string | null {
+  const value = Array.from(typed.trim()).slice(0, VAN_DETAIL_MAX).join('').trimEnd()
+  return value === '' ? null : value
+}
+
+/**
+ * The details a client kept on its own before they were shared, to send to the hub once: only
+ * while the hub has published its details (`shared` not null) and none is filled in, so the first
+ * client to upgrade carries the owner's typing over and no client overwrites the van the others
+ * already see. Filled-in details only, each as `vanDetailValue` would send it.
+ */
+export function localVanDetailsToShare(
+  local: VanDetails,
+  shared: VanDetails | null,
+): [keyof VanDetails, string][] {
+  if (shared === null) return []
+  const fields = Object.keys(EMPTY_VAN_DETAILS) as (keyof VanDetails)[]
+  if (fields.some((field) => shared[field] !== '')) return []
+  return fields.flatMap((field): [keyof VanDetails, string][] => {
+    const value = vanDetailValue(local[field])
+    return value === null ? [] : [[field, value]]
+  })
 }

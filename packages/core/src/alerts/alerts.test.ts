@@ -51,6 +51,7 @@ const van = (state: Partial<RenewvanBusState> = {}, demo = false): LiveVan =>
     relayGroups: {},
     relayGroupList: null,
     relayOrder: [],
+    vanDetails: null,
     winterMode: null,
     demoMode: demo,
   })

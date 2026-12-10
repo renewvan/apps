@@ -50,6 +50,7 @@ export function NativeTextField({
   keyboard,
   autoFocus,
   onSubmit,
+  onBlur,
 }: NativeTextFieldProps) {
   const [value, setValue] = useState(defaultValue)
   return (
@@ -69,6 +70,7 @@ export function NativeTextField({
         autoFocus={autoFocus}
         keyboardType={keyboard === 'uri' ? 'url' : 'default'}
         onSubmitEditing={onSubmit}
+        onBlur={onBlur}
       />
       {error ? <FieldError>{error}</FieldError> : null}
     </TextField>

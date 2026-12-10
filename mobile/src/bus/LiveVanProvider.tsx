@@ -22,6 +22,7 @@ export function LiveVanProvider({ children }: { children: ReactNode }) {
     relayGroups,
     relayGroupList,
     relayOrder,
+    vanDetails,
     demoMode,
     winterMode,
   } = useRenewvanBus()
@@ -34,6 +35,7 @@ export function LiveVanProvider({ children }: { children: ReactNode }) {
     relayGroups,
     relayGroupList,
     relayOrder,
+    vanDetails,
     demoMode,
     winterMode,
   ]
@@ -48,6 +50,7 @@ export function LiveVanProvider({ children }: { children: ReactNode }) {
         relayGroups,
         relayGroupList,
         relayOrder,
+        vanDetails,
         demoMode,
         winterMode,
       },

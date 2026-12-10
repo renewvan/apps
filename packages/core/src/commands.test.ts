@@ -248,6 +248,25 @@ describe('buildCommands', () => {
     )
   })
 
+  it('publishes one van detail, or null to clear it, on the hub van set topic', () => {
+    const { publish, commands } = setup()
+
+    commands.setVanDetail('name', 'Bluey')
+    commands.setVanDetail('color', null)
+
+    expect(publish).toHaveBeenNthCalledWith(
+      1,
+      'renewvan/hub/van/set',
+      '{"field":"name","value":"Bluey"}',
+    )
+    expect(publish).toHaveBeenNthCalledWith(
+      2,
+      'renewvan/hub/van/set',
+      '{"field":"color","value":null}',
+    )
+    expect(publish).toHaveBeenCalledTimes(2)
+  })
+
   it('publishes the Primary battery choice as a quoted JSON string on the hub set topic', () => {
     const { publish, commands } = setup()
 
@@ -296,6 +315,10 @@ describe('commandAllowed', () => {
     ]) {
       expect(commandAllowed(true, topic)).toBe(false)
     }
+  })
+
+  it("lets the van's details through in Demo mode: they describe the real vehicle, which Demo does not simulate", () => {
+    expect(commandAllowed(true, 'renewvan/hub/van/set')).toBe(true)
   })
 
   it('lets kiosk Commands, the battery choices and the Demo switch through in Demo mode', () => {
