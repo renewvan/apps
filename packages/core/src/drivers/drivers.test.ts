@@ -284,7 +284,7 @@ describe('driverRows', () => {
     })
   })
 
-  it('names a Driver by its driver key, hyphens as spaces, words capitalised (GPS and ESP32 as acronyms), whatever its product', () => {
+  it('names a Driver by its driver key, hyphens as spaces, words capitalised (GPS, ESP32 and VE.Direct as their makers spell them), whatever its product', () => {
     const rows = driverRows(
       stateWith({
         drivers: {
@@ -292,6 +292,7 @@ describe('driverRows', () => {
           mystery: { health: 'online' },
           gps: { health: 'online' },
           'esp32-16x-relay': { health: 'online' },
+          vedirect: { health: 'online' },
         },
       }),
     )
@@ -300,6 +301,7 @@ describe('driverRows', () => {
       ['gps', 'GPS'],
       ['mystery', 'Mystery'],
       ['tank', 'Tank'],
+      ['vedirect', 'VE.Direct'],
     ])
   })
 
