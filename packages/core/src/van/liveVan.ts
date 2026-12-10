@@ -152,7 +152,7 @@ export interface LiveVan {
    * The shared battery choices as the hub holds them (`renewvan/hub/primary-battery`,
    * `.../starter-battery`): `auto` or an instance id, which may not be on the bus.
    */
-  batteryChoice: { primary: string; starter: string }
+  batteryChoice: Record<BatteryChoice, string>
   /** The one power snapshot every flow, dial and half-moon draws (`flowFromBus`). */
   flow: PowerSnapshot
   /** The reporting solar controllers, by id. */
@@ -271,6 +271,23 @@ function instancesOf<T>(
     if (reporting(record) && !dead) return { id, state: 'reporting', record }
     return { id, state: dead ? 'unknown' : 'silent', record }
   })
+}
+
+/** One of the shared battery choices (hub ADR 0019, 0037): the headline leisure battery, or the starter battery. */
+export type BatteryChoice = 'primary' | 'starter'
+
+/**
+ * The battery instances a shared choice picks among, reporting or not, by id: the leisure ones for
+ * the Primary battery, the starter ones for the Starter battery. With fewer than two there is
+ * nothing to choose.
+ */
+export function batteryChoiceInstances(
+  van: Pick<LiveVan, 'instances'>,
+  choice: BatteryChoice,
+): LiveInstance<Battery>[] {
+  return van.instances.battery.filter(
+    ({ record }) => isStarterBattery(record) === (choice === 'starter'),
+  )
 }
 
 /**

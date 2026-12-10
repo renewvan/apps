@@ -5,8 +5,10 @@
 // controllable). Every screen of both apps reads it, not raw retained records.
 
 export {
+  batteryChoiceInstances,
   instanceStateText,
   liveVan,
+  type BatteryChoice,
   type InstanceState,
   type LiveInstance,
   type LiveInstances,

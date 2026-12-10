@@ -14,7 +14,7 @@ import { SourceLabel } from '@/components/power/SourceLabel'
 import { batterySourceName } from '@/components/power/sourceName'
 import { Screen } from '@/components/Screen'
 import { openSettings } from '@/components/settings/routes'
-import { isStarterBattery } from '@/types'
+import { batteryChoiceInstances } from '@renewvan/core/van'
 import { batteryDial } from '@renewvan/core/dial'
 import { BatteryDial } from '@/components/start/CockpitDial'
 import { EmptyState, NoData, TitledCard } from '@/components/ui'
@@ -44,8 +44,8 @@ export default function PowerTab() {
   const battery = batteryDial(van.primaryBattery?.battery)
   const edit = useEditMode()
   // A shared battery choice opens from its card once there is something to choose between.
-  const starterCount = van.instances.battery.filter((b) => isStarterBattery(b.record)).length
-  const leisureCount = van.instances.battery.length - starterCount
+  const leisureCount = batteryChoiceInstances(van, 'primary').length
+  const starterCount = batteryChoiceInstances(van, 'starter').length
   const { shown, edit: editCards } = usePageCards('energy', available)
 
   if (available.length === 0) {

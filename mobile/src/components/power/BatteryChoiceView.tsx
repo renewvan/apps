@@ -2,11 +2,8 @@ import { instanceLabel } from '@renewvan/core/drivers'
 import { AUTO_PRIMARY_BATTERY, starterSourceNote } from '@renewvan/core/power'
 import { useCommands } from '@/bus/commands'
 import { useLiveVan } from '@/bus/LiveVanProvider'
+import { batteryChoiceInstances, type BatteryChoice } from '@renewvan/core/van'
 import { Note, RadioList } from '@/components/settings/kit'
-import { isStarterBattery } from '@/types'
-
-/** Which of the shared battery choices (hub ADR 0019, 0037): the headline leisure battery, or the starter battery. */
-export type BatteryChoice = 'primary' | 'starter'
 
 /**
  * A shared battery choice, opened from its card on Energy: Auto or one of that kind's instances,
@@ -18,9 +15,10 @@ export function BatteryChoiceView({ choice }: { choice: BatteryChoice }) {
   const starter = choice === 'starter'
   const options = [
     { value: AUTO_PRIMARY_BATTERY, label: 'Auto' },
-    ...van.instances.battery
-      .filter(({ record }) => isStarterBattery(record) === starter)
-      .map(({ id, record }) => ({ value: id, label: instanceLabel(id, record, van.drivers) })),
+    ...batteryChoiceInstances(van, choice).map(({ id, record }) => ({
+      value: id,
+      label: instanceLabel(id, record, van.drivers),
+    })),
   ]
   const labelOf = (id: string) => options.find((option) => option.value === id)?.label ?? id
   const selection = van.batteryChoice[choice]
