@@ -1,23 +1,17 @@
 import * as Location from 'expo-location'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
-import {
-  resolvePosition,
-  selectVanGps,
-  type PhonePosition,
-  type PositionPermission,
-} from './position'
+import type { Position, PositionPermission } from './position'
 import { PositionContext } from './usePosition'
 
 /**
- * The one van/phone position for the whole app: a single permission read and a single GPS watch,
- * however many screens read it. It has no map, navigation or bus-publishing knowledge.
+ * This phone's position for the whole app: a single permission read and a single location watch,
+ * however many screens read it, while the app is in the foreground and allowed. The van's position
+ * is the Live van's, never this; the map draws the phone as a dot beside the van. It has no map,
+ * navigation or bus-publishing knowledge.
  */
 export function PositionProvider({ children }: { children: ReactNode }) {
-  const { state } = useRenewvanBus()
-  const van = selectVanGps(state)
-  const [phone, setPhone] = useState<PhonePosition | null>(null)
+  const [phone, setPhone] = useState<Position | null>(null)
   const [status, setStatus] = useState<PositionPermission | null>(null)
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
 
@@ -42,20 +36,18 @@ export function PositionProvider({ children }: { children: ReactNode }) {
     }
   }, [foreground])
 
-  const hasVanPosition = van !== undefined
   const requestPermission = useCallback(async () => {
-    if (hasVanPosition) return
     const next = await Location.requestForegroundPermissionsAsync()
     setStatus({ status: next.status, canAskAgain: next.canAskAgain })
-  }, [hasVanPosition])
+  }, [])
 
-  const canWatch = foreground && !hasVanPosition && status?.status === 'granted'
+  const canWatch = foreground && status?.status === 'granted'
   useEffect(() => {
     if (!canWatch) return
     let live = true
     let subscription: Location.LocationSubscription | undefined
     const start = async () => {
-      // Do not show a stale phone fix from before a van fix or a trip to the background.
+      // Do not show a stale phone fix from before a trip to the background.
       setPhone(null)
       try {
         const next = await Location.watchPositionAsync(
@@ -87,11 +79,9 @@ export function PositionProvider({ children }: { children: ReactNode }) {
   }, [canWatch])
 
   const usablePhone = canWatch ? phone : null
-  // Keep the van position referentially stable across unrelated bus messages; VanMap is memoised.
-  const resolved = useMemo(() => resolvePosition(van, usablePhone), [van, usablePhone])
   const value = useMemo(
-    () => ({ ...resolved, status, requestPermission }),
-    [resolved, status, requestPermission],
+    () => ({ phone: usablePhone, status, requestPermission }),
+    [usablePhone, status, requestPermission],
   )
   return <PositionContext.Provider value={value}>{children}</PositionContext.Provider>
 }

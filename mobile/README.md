@@ -48,20 +48,23 @@ Each tab keeps its own stack, so its state, scroll and pushed pages survive a ta
 active tab returns to its first page. The connection is not a header icon: a dropped connection
 shows a banner on every page, and the router's signal is in Settings › Connectivity.
 Not in this version: the heater timer, the solar
-history charts that read InfluxDB, and the map's place name (the dashboard looks it up online;
-the app shows the coordinates).
+history charts that read InfluxDB.
 
 ### Map
 
 Where the van is, from its GPS receiver on the bus, drawn as the dashboard draws it: the
 hub's offline Protomaps basemap (`/maps/basemap.pmtiles`, built by the dashboard's
 `renewvan-build-basemap` skill) in the app's theme, the van marker facing its heading and leaning
-with its pitch, and a readout of the coordinates, the fix, satellites in use, speed and heading.
+with its pitch, and a readout of the place name (looked up online, as the dashboard does; the coordinates while
+it has none), the fix, satellites in use, speed and heading.
 It is a widget on Start (a still card with a button to the full map) and a full page under
-Settings › Advanced › Map. With no usable van GPS, a tap can use this phone's foreground
-location instead, drawn separately as "Your phone" and never published. The map opens on the
-current position, else on Freiburg; it never follows the position on its own, the locate button
-brings it back.
+Settings › Advanced › Map. The van is always the subject (mobile ADR 0010): its live fix, else its
+last known position (kept on the hub after a lost fix, hub ADR 0038, and cached on this phone for
+when the hub is out of reach), drawn greyed with "Last seen 3 h ago". This phone's own location,
+when allowed, is a "Your phone" dot beside the van and is never published. The map opens on the van;
+for a van with no GPS at all, on this phone; else on the basemap file's own centre. It never
+follows the position on its own, the locate button brings it back. The map theme (Auto, Light,
+Dark) is under Settings › General › Preferences › Map.
 
 The basemap is behind the hub's login. MapLibre fetches with its own HTTP client, which does
 not share the app's cookie store, so the session cookie captured at sign-in is added as a
@@ -127,12 +130,13 @@ The dashboard's Settings tree, for a phone:
 | Screen                | What it does                                                                                                                                                                                                                                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Devices               | Every Driver and what it publishes, by driver or by entity. Tanks (readings, icon), temperature sensors (name, unit, icon), relays (name, icon, group), the heater (controls switch, sensor), batteries (leisure and starter) with BMS details, solar chargers, chargers, GPS with satellite signal, tilt (set level, reset) |
-| General               | Firmware versions, About, the shared Demo mode switch                                                                                                                                                                                                                                                                        |
+| General               | Firmware versions, the shared Demo mode switch                                                                                                                                                                                                                                                                               |
 | General › Preferences | Each page's cards on this phone (which, and in what order): Home's widgets, Energy's cards and power diagram layout (Van tiles or Van orbs), Controls' panels, Levels' tanks and temperature sensors, Climate's heaters. Controls' shared relay groups (add, rename, reorder, remove, order the relays inside one)           |
 | Alerts                | Whether a new alert is posted as a notification on this phone, and the way to the alert list                                                                                                                                                                                                                                 |
 | Dashboard             | The van's touchscreen from anywhere: sleep or wake it, brightness, auto-sleep and its timeout                                                                                                                                                                                                                                |
 | Connectivity          | The cellular router's signal and data use, the bus link and hub, Tailscale; Wake hub, and Direct control while the van is out of reach                                                                                                                                                                                       |
 | Van                   | The vehicle's details                                                                                                                                                                                                                                                                                                        |
+| About                 | Version, update check, licence, source, map data credits                                                                                                                                                                                                                                                                     |
 | Map                   | The full map: the van's position on the hub's offline basemap, with fix, satellites, speed and heading                                                                                                                                                                                                                       |
 | Automation            | A placeholder; automation is not available yet                                                                                                                                                                                                                                                                               |
 | General › Appearance  | This app's theme (System, Light or Dark), this phone's own                                                                                                                                                                                                                                                                   |
@@ -250,10 +254,17 @@ development build; Expo Go cannot run it.
 
 ```bash
 pnpm install
-pnpm expo run:android    # builds and installs the development build, then starts Metro
+pnpm android    # builds and installs the development build, then starts Metro
 ```
 
-After the first build, `pnpm expo start --dev-client` is enough until a native dependency changes.
+After the first build, `pnpm start --dev-client` is enough until a native dependency changes.
+
+The development build is its own app, "Renewvan (Dev)" (`com.renewvan.mobile.dev`, scheme
+`renewvan-dev`), so it installs next to a preview or store build on the same phone. `app.config.ts`
+derives it from `app.json` when `APP_VARIANT=development`, which the `start`, `android` and `ios`
+scripts and the `development` EAS profile set: use them rather than bare `pnpm expo run:android`.
+After switching variants, regenerate the native folders once with
+`APP_VARIANT=development pnpm expo prebuild --clean`.
 
 The local build needs the Android SDK (platform 36, build-tools 36, NDK 27; Gradle installs what is
 missing) and a JDK. With JDK 17 or 21 it works as is. With JDK 25 the native (CMake) steps fail on

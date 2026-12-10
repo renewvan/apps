@@ -1,6 +1,7 @@
 import {
   Bell,
   Car,
+  Info,
   Map as MapIcon,
   Monitor,
   Repeat2,
@@ -26,8 +27,8 @@ import { useSettingsData } from './useSettingsData'
 
 /**
  * Settings: device configuration and General (each tab's preferences, this phone, firmware and
- * the van-wide Demo mode) at the root, then the hub and advanced screens, then My Van (the van's
- * details) at the bottom.
+ * the van-wide Demo mode) at the root, then the hub and advanced screens, then Profile (the van's
+ * details) at the bottom. About sits under Advanced.
  */
 export function SettingsHome() {
   const { colors } = useTheme()
@@ -91,8 +92,14 @@ export function SettingsHome() {
           description="Not available yet"
           onPress={() => openSettings('automation')}
         />
+        <NavRow
+          icon={<Info {...icon} />}
+          label="About"
+          description="Version, licence, data credits"
+          onPress={() => openSettings('about')}
+        />
       </Group>
-      <Group title="My Van">
+      <Group title="Profile">
         <NavRow
           icon={<Car {...icon} />}
           label="Van"

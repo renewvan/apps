@@ -74,4 +74,13 @@ export {
   type TemperatureProbe,
 } from './heater'
 export { compassPoint, facesLeft, headingDeg } from './vanMarker'
-export { parseForecast, type Day, type Weather } from './forecast'
+export { forecastUrl, parseForecast, type Day, type Weather } from './forecast'
+export {
+  POSITION_STALE_MS,
+  lastSeenText,
+  mapVan,
+  parseCachedVanPosition,
+  vanPosition,
+  type CachedVanPosition,
+  type VanPosition,
+} from './vanPosition'

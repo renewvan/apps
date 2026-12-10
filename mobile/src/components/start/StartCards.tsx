@@ -2,13 +2,7 @@ import { Move3d, Thermometer } from 'lucide-react-native'
 import { memo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import {
-  VAN_REAR_PATH,
-  VAN_REAR_W,
-  VAN_SIDE_H,
-  VAN_SIDE_PATH,
-  VAN_SIDE_W,
-} from '@/components/art/vanPaths'
+import { VAN_REAR_PATH, VAN_REAR_W, VAN_SIDE_H, VAN_SIDE_PATH, VAN_SIDE_W } from '@renewvan/brand'
 import { MutedIcon, TitledCard, tabular } from '@/components/ui'
 import {
   formatTemperature,

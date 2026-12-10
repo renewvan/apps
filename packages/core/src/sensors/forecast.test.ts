@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { parseForecast } from './forecast'
+import { forecastUrl, parseForecast } from './forecast'
 
 const response = {
   current: { temperature_2m: 14.2, weather_code: 3 },
@@ -43,5 +43,14 @@ describe('parseForecast', () => {
     ],
   ])('reads %s as no weather', (_, data) => {
     expect(parseForecast(data)).toBeUndefined()
+  })
+})
+
+describe('forecastUrl', () => {
+  it('asks Open-Meteo for what parseForecast reads, at the given place', () => {
+    const url = forecastUrl(47.996, 7.853)
+    expect(url).toContain('latitude=47.996&longitude=7.853')
+    expect(url).toContain('current=temperature_2m,weather_code')
+    expect(url).toContain('daily=weather_code,temperature_2m_max,temperature_2m_min')
   })
 })

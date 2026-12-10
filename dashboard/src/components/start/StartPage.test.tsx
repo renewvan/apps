@@ -514,6 +514,9 @@ describe('StartPage dial BMS alert', () => {
 })
 
 describe('StartPage map card', () => {
+  // The map remembers the van's last position in this browser; each test starts without one.
+  beforeEach(() => window.localStorage.removeItem('renewvan-dashboard-van-position'))
+
   it('is right after the weather card, and not on the kiosk Dial', async () => {
     renderAt(JUST_BELOW_KIOSK_WIDTH, {})
     const pane = screen.getByTestId('pane-start')
@@ -571,6 +574,7 @@ describe('StartPage map card', () => {
           latitude: 51.5,
           longitude: -0.12,
           speed_kmh: 62.4,
+          fix_time: new Date().toISOString(),
         },
       },
     })

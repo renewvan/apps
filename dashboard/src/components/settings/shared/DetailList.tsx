@@ -50,7 +50,8 @@ export function DetailRow({ label, value }: { label: string; value: string | nul
 
 /**
  * A `DetailRow` that opens something: the value is the button, stretched over the whole row so a tap
- * anywhere on it counts, with a chevron to say so. At least 44px tall.
+ * anywhere on it counts, with a chevron to say so. With no value, the chevron alone shows and the
+ * button is named by the label. At least 44px tall.
  */
 export function LinkRow({
   label,
@@ -58,7 +59,7 @@ export function LinkRow({
   onOpen,
 }: {
   label: string
-  value: string
+  value?: string
   onOpen: () => void
 }) {
   return (
@@ -68,6 +69,7 @@ export function LinkRow({
         <button
           type="button"
           onClick={onOpen}
+          aria-label={value === undefined ? label : undefined}
           className="after:absolute after:inset-0 after:content-['']"
         >
           {value}

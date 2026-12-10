@@ -7,9 +7,9 @@ import {
   type CameraRef,
   type CircleLayerStyle,
   type MapRef,
-  type StyleSpecification,
 } from '@maplibre/maplibre-react-native'
 import {
+  Clock,
   Info,
   LocateFixed,
   Map as MapIcon,
@@ -47,24 +47,43 @@ import { useLiveVan } from '@/bus/LiveVanProvider'
 import {
   VAN_BODY_PATH,
   VAN_BUMPER_PATH,
+  VAN_HEADLIGHT_COLOR,
   VAN_GLASS_PATHS,
   VAN_HEADLIGHT_PATH,
   VAN_HUBS,
   VAN_SIDE_H,
   VAN_SIDE_PATH,
   VAN_SIDE_W,
+  VAN_TAILLIGHT_COLOR,
   VAN_TAILLIGHT_PATH,
   VAN_TYRE_PATHS,
-} from '@/components/art/vanPaths'
+} from '@renewvan/brand'
 import { tabular } from '@/components/ui'
 import { accuracyRadius } from './accuracyRing'
-import { basemapStyle, type MapTheme } from '@renewvan/core/map'
+import { useLocationName } from './useLocationName'
+import { usePmtilesCentre } from './usePmtilesCentre'
+import { useVanPositionCache } from './useVanPositionCache'
+import { useNow } from '@/hooks/useNow'
+import {
+  MAP_CREDITS,
+  VAN_ZOOM as ZOOM,
+  basemapStyle,
+  creditLinkLabel,
+  emptyBasemapStyle,
+  mapOpening,
+  resolveMapTheme,
+  type LatLng,
+  type MapThemeChoice,
+} from '@renewvan/core/map'
 import {
   sideViewRotation,
   tiltReading,
   compassPoint,
   facesLeft,
   headingDeg,
+  lastSeenText,
+  mapVan,
+  vanPosition,
 } from '@renewvan/core/sensors'
 import { useOverlayTop } from '@/components/settings/kit'
 import { usePreferences } from '@/preferences/PreferencesProvider'
@@ -72,38 +91,12 @@ import { useSession } from '@/session/SessionProvider'
 import { radius, useTheme } from '@/theme'
 import type { Gps } from '@/types'
 import { usePosition, type PositionState } from '@/location/usePosition'
-import type { PositionSource } from '@/location/position'
 
 // The van on a map, as the dashboard's Map page draws it (dashboard `components/map/MapPage.tsx`):
 // a native MapLibre map of the same Protomaps style, read from the same offline `basemap.pmtiles`
 // the hub serves, with the van drawn at the hub's GPS fix and a fix / satellites / speed / heading
 // readout over its corner. Nothing falls back to an online map: outside the file's area, or
 // without the file, the map is the style's empty ground with the van on it.
-
-type LatLon = [latitude: number, longitude: number]
-
-/** Close enough to read streets, for a van that has a position. */
-const ZOOM = 15
-/**
- * Where the map opens for a van that has never had a position: Freiburg Münster, the middle of the
- * region the dashboard's basemap extract covers.
- */
-const DEFAULT_CENTRE: LatLon = [47.9958, 7.8528]
-
-/** The ground alone, in the map's own colours, for a phone with no hub to read the basemap from. */
-function emptyStyle(theme: MapTheme): StyleSpecification {
-  return {
-    version: 8,
-    sources: {},
-    layers: [
-      {
-        id: 'background',
-        type: 'background',
-        paint: { 'background-color': theme === 'dark' ? '#262830' : '#f1ede4' },
-      },
-    ],
-  }
-}
 
 /** Dark glass, a faint white border and white text: the look of everything laid over the map. */
 function Glass({
@@ -158,6 +151,7 @@ const VAN_W = 58
 const VAN_H = (VAN_W * VAN_SIDE_H) / VAN_SIDE_W
 const OUTLINE = '#0f172a'
 const GLASS_GREY = '#9e9e9e'
+const STALE_GREY = '#6b7280'
 
 /**
  * The van on the map: the filled side view, in the owner's colour or else the accent. It mirrors to face the way it is
@@ -167,14 +161,17 @@ const VanArt = memo(function VanArt({
   heading,
   pitch,
   color,
+  stale,
 }: {
   heading: number | null
   pitch: number | null
   /** `#rrggbb`; the theme accent when empty. */
   color: string
+  /** A last known position: grey and faded instead of the van's colour. */
+  stale: boolean
 }) {
   const { colors } = useTheme()
-  const fill = color || colors.accent
+  const fill = stale ? STALE_GREY : color || colors.accent
   return (
     <View
       // The mirror also flips the child's rotation, so a left-facing van's nose-up pitch is still
@@ -182,6 +179,7 @@ const VanArt = memo(function VanArt({
       style={{
         width: VAN_W,
         height: VAN_H,
+        opacity: stale ? 0.6 : 1,
         transform: [{ scaleX: facesLeft(heading) ? -1 : 1 }],
       }}
     >
@@ -200,8 +198,8 @@ const VanArt = memo(function VanArt({
           {VAN_TYRE_PATHS.map((d) => (
             <Path key={d} d={d} fill={OUTLINE} />
           ))}
-          <Path d={VAN_HEADLIGHT_PATH} fill="#ffffff" />
-          <Path d={VAN_TAILLIGHT_PATH} fill="#ef4444" />
+          <Path d={VAN_HEADLIGHT_PATH} fill={VAN_HEADLIGHT_COLOR} />
+          <Path d={VAN_TAILLIGHT_PATH} fill={VAN_TAILLIGHT_COLOR} />
           {VAN_HUBS.map(([cx, cy]) => (
             <Circle key={cx} cx={cx} cy={cy} r={4.2} fill={GLASS_GREY} />
           ))}
@@ -226,88 +224,118 @@ export function formatCoordinates(latitude: number, longitude: number): string {
   return `${part(latitude, 'N', 'S')}, ${part(longitude, 'E', 'W')}`
 }
 
-/** The fix / position / satellites / speed / heading readout over the map's bottom-left corner. */
-function Readout({ record, heading }: { record: Gps; heading: number | null }) {
+/**
+ * The place / fix / satellites / speed / heading readout over the map's bottom-left corner. The
+ * place is its name, looked up online as the dashboard's is, else the coordinates. For a last known
+ * position it is the place and how long ago the van was seen, with no live figures.
+ */
+function Readout({
+  latitude,
+  longitude,
+  record,
+  heading,
+  lastSeen,
+}: {
+  latitude: number
+  longitude: number
+  /** The live fix; undefined for a last known position. */
+  record: Gps | undefined
+  heading: number | null
+  /** `Last seen 3 h ago`, for a last known position. */
+  lastSeen: string | undefined
+}) {
   const { colors } = useTheme()
+  const placeName = useLocationName(latitude, longitude)
   return (
     <Glass style={styles.readout}>
-      {record.latitude !== undefined && record.longitude !== undefined && (
+      <View style={styles.row}>
+        <MapPin size={16} color="#ffffff" />
+        <Text selectable numberOfLines={2} style={[styles.place, !placeName && tabular]}>
+          {placeName ?? formatCoordinates(latitude, longitude)}
+        </Text>
+      </View>
+      {lastSeen !== undefined && (
         <View style={styles.row}>
-          <MapPin size={16} color="#ffffff" />
-          <Text selectable style={[styles.place, tabular]}>
-            {formatCoordinates(record.latitude, record.longitude)}
-          </Text>
+          <Clock size={16} color="#ffffff" />
+          <Text style={styles.figure}>{lastSeen}</Text>
         </View>
       )}
-      <View style={styles.figures}>
-        <View style={[styles.fix, { backgroundColor: colors.success }]}>
-          <Text style={[styles.fixText, { color: colors.successForeground }]}>
-            {record.fix_quality.toUpperCase()}
-          </Text>
-        </View>
-        <View
-          style={styles.row}
-          accessible
-          accessibilityLabel={`${record.satellites_in_use} satellites in use`}
-        >
-          <Satellite size={16} color="#ffffff" />
-          <Text style={styles.figure}>{record.satellites_in_use}</Text>
-        </View>
-        {record.speed_kmh !== undefined && (
-          <Text style={[styles.figure, styles.strong, tabular]}>
-            {record.speed_kmh.toFixed(0)} km/h
-          </Text>
-        )}
-        {heading !== null && (
-          <View style={styles.row}>
-            {/* The icon points up-right at rest, so 45° off its drawn direction is north. */}
-            <View style={{ transform: [{ rotate: `${heading - 45}deg` }] }}>
-              <Navigation size={16} color="#ffffff" />
-            </View>
-            <Text style={[styles.figure, styles.strong, tabular]}>
-              {compassPoint(heading)} {heading.toFixed(0)}°
+      {record && (
+        <View style={styles.figures}>
+          <View style={[styles.fix, { backgroundColor: colors.success }]}>
+            <Text style={[styles.fixText, { color: colors.successForeground }]}>
+              {record.fix_quality.toUpperCase()}
             </Text>
           </View>
-        )}
-      </View>
+          <View
+            style={styles.row}
+            accessible
+            accessibilityLabel={`${record.satellites_in_use} satellites in use`}
+          >
+            <Satellite size={16} color="#ffffff" />
+            <Text style={styles.figure}>{record.satellites_in_use}</Text>
+          </View>
+          {record.speed_kmh !== undefined && (
+            <Text style={[styles.figure, styles.strong, tabular]}>
+              {record.speed_kmh.toFixed(0)} km/h
+            </Text>
+          )}
+          {heading !== null && (
+            <View style={styles.row}>
+              {/* The icon points up-right at rest, so 45° off its drawn direction is north. */}
+              <View style={{ transform: [{ rotate: `${heading - 45}deg` }] }}>
+                <Navigation size={16} color="#ffffff" />
+              </View>
+              <Text style={[styles.figure, styles.strong, tabular]}>
+                {compassPoint(heading)} {heading.toFixed(0)}°
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
     </Glass>
   )
 }
 
-/** With neither source, explain the fallback and put its permission flow at the point of need. */
+/**
+ * With no van position, says why: the van's GPS has not had a fix yet, or the van has no GPS at all,
+ * when the map shows this phone instead and offers its permission flow at the point of need.
+ */
 function PositionNotice({
   status,
   requestPermission,
   record,
-}: Pick<PositionState, 'status' | 'requestPermission'> & { record: Gps | undefined }) {
+  phone,
+}: Pick<PositionState, 'status' | 'requestPermission' | 'phone'> & { record: Gps | undefined }) {
   const blocked = status?.status === 'denied' && !status.canAskAgain
   const canRequest =
     status !== null &&
     (status.status === 'undetermined' || (status.status === 'denied' && status.canAskAgain))
-  // A granted phone is only waiting for its first fix; a van with a GPS record has no fix itself.
-  const finding = status?.status === 'granted'
+  const finding = status?.status === 'granted' && phone === null
   return (
     <Glass style={[styles.readout, styles.notice]}>
-      <MapPin size={16} color={finding ? '#ffffff' : '#ef4444'} />
+      <MapPin size={16} color={record ? '#ffffff' : '#ef4444'} />
       <View style={styles.noticeText}>
-        <Text style={styles.place}>
-          {finding
-            ? "Finding this phone's position…"
-            : record
-              ? 'No GPS fix yet'
-              : 'No position. This van has no GPS, and this phone’s location is off.'}
-        </Text>
-        {!finding && record && (
+        <Text style={styles.place}>{record ? 'No GPS fix yet' : 'This van has no GPS'}</Text>
+        {record ? (
           <Text style={styles.detail}>
             Tracking {record.satellites_in_use} satellite(s), waiting for a fix.
           </Text>
+        ) : (
+          <Text style={styles.detail}>
+            {phone
+              ? "Showing this phone's position."
+              : finding
+                ? "Finding this phone's position…"
+                : "Turn on this phone's location to see where you are."}
+          </Text>
         )}
-        {blocked && <Text style={styles.detail}>Location is off for this app</Text>}
-        {blocked ? (
+        {!record && blocked && <Text style={styles.detail}>Location is off for this app</Text>}
+        {!record && blocked ? (
           <Button size="sm" onPress={() => void Linking.openSettings()}>
             Open settings
           </Button>
-        ) : canRequest ? (
+        ) : !record && canRequest ? (
           <Button size="sm" onPress={() => void requestPermission().catch(() => {})}>
             Use this phone&apos;s location
           </Button>
@@ -328,27 +356,44 @@ export interface VanMapProps {
   onExpand?: () => void
 }
 
+/** How often the van's age is re-read with no bus traffic: often enough for the 2-minute threshold. */
+const AGE_TICK_MS = 15_000
+
 /**
- * Reads the Live van and hands the map only what it draws, so a message about anything else (a
- * battery, a tank) does not re-render it: `VanMapView` is memoised on these.
+ * Reads the Live van and hands the map only what it draws, as plain values, so a message about
+ * anything else (a battery, a tank) does not re-render it: `VanMapView` is memoised on these. The
+ * van is the subject: its live fix, else its last known position (hub ADR 0038; this phone's cache
+ * while the hub is unreachable), drawn greyed with how long ago it was seen.
  */
 export function VanMap(props: VanMapProps) {
-  // The first complete GPS record (a single receiver per hub; `no_fix` is complete, with no
-  // coordinates to plot), and the tilt, absent while its Driver is offline: the van stays level.
+  // The first complete GPS record (a single receiver per hub), and the tilt, absent while its
+  // Driver is offline: the van stays level.
   const { gps, tilt } = useLiveVan()
-  const { pitch } = tiltReading(tilt.record)
+  const now = useNow(AGE_TICK_MS).getTime()
+  const bus = vanPosition(gps, now)
+  const cached = useVanPositionCache(bus)
+  const van = mapVan(bus, cached)
+  const live = van !== null && !van.stale
+  // Pitch, course and speed describe the van now: a last known position has none of them.
+  const { pitch } = tiltReading(live ? tilt.record : undefined)
   // The van pitches to the nearest half degree: a sensor's noise below that, redrawn at every
   // message, cost the Start tab more than any other widget.
   const shownPitch = pitch === null ? null : Math.round(pitch * 2) / 2
-  const { van } = usePreferences()
+  const { van: details, mapTheme } = usePreferences()
   const position = usePosition()
   return (
     <VanMapView
       {...props}
       {...position}
       record={gps?.record}
+      live={live}
+      vanLatitude={van?.latitude}
+      vanLongitude={van?.longitude}
+      lastSeen={van === null || live ? undefined : lastSeenText(van.fixedAt, now)}
+      vanHasGps={gps !== undefined || cached !== null}
       pitch={shownPitch}
-      vanColor={van.color}
+      vanColor={details.color}
+      mapTheme={mapTheme}
     />
   )
 }
@@ -357,14 +402,29 @@ const VanMapView = memo(function VanMapView({
   variant,
   onExpand,
   record,
+  live,
+  vanLatitude,
+  vanLongitude,
+  lastSeen,
+  vanHasGps,
   pitch,
   vanColor,
-  position,
-  source,
+  mapTheme,
+  phone,
   status,
   requestPermission,
 }: VanMapProps &
-  PositionState & { record: Gps | undefined; pitch: number | null; vanColor: string }) {
+  PositionState & {
+    record: Gps | undefined
+    live: boolean
+    vanLatitude: number | undefined
+    vanLongitude: number | undefined
+    lastSeen: string | undefined
+    vanHasGps: boolean
+    pitch: number | null
+    vanColor: string
+    mapTheme: MapThemeChoice
+  }) {
   const { connection } = useSession()
   const { isDark } = useTheme()
   const isCard = variant === 'card'
@@ -377,32 +437,65 @@ const VanMapView = memo(function VanMapView({
   const mapRef = useRef<MapRef>(null)
   const cameraRef = useRef<CameraRef>(null)
 
-  const latitude = position?.latitude
-  const longitude = position?.longitude
-  const heading =
-    source === 'van' && record ? headingDeg(record.course_deg, record.speed_kmh) : null
+  const hasVan = vanLatitude !== undefined && vanLongitude !== undefined
+  const heading = live && record ? headingDeg(record.course_deg, record.speed_kmh) : null
 
   // The basemap is the hub's own (`/maps/` beside the dashboard), behind the same login.
   const origin = connection?.target.kind === 'hub' ? connection.target.origin : null
   const cookie = connection?.cookie
-  const theme: MapTheme = isDark ? 'dark' : 'light'
+  const theme = resolveMapTheme(mapTheme, isDark)
   // Memoised: built per render, MapLibre would reload the style on every GPS message.
   const style = useMemo(
-    () => (origin ? basemapStyle(origin, theme) : emptyStyle(theme)),
+    () => (origin ? basemapStyle(origin, theme) : emptyBasemapStyle(theme)),
     [origin, theme],
   )
 
-  // Where the map opens: the current source, else the hub default. Decided once; later movement
-  // leaves the map still, while the first position to arrive centres it once.
-  const [opening] = useState<LatLon>(() =>
-    latitude !== undefined && longitude !== undefined ? [latitude, longitude] : DEFAULT_CENTRE,
+  // Where the map opens, decided once (`mapOpening`): the van, else this phone for a van with no
+  // GPS at all, else the map file's own centre. Later movement leaves the map still; the van's
+  // first appearance, or the file's centre once read, centres it once.
+  const [opening] = useState(() =>
+    mapOpening({
+      van: hasVan ? { latitude: vanLatitude, longitude: vanLongitude } : null,
+      vanHasGps,
+      phone,
+      fileCentre: null,
+    }),
   )
-  const openedWithPosition = useRef(position !== null)
+  const fileCentre = usePmtilesCentre(origin, opening.on === 'default' && !hasVan)
+  const onVan = useRef(opening.on === 'van')
+  const onFile = useRef(false)
+  const onPhone = useRef(opening.on === 'phone')
+  const phoneLatitude = phone?.latitude
+  const phoneLongitude = phone?.longitude
   useEffect(() => {
-    if (openedWithPosition.current || latitude === undefined || longitude === undefined) return
-    openedWithPosition.current = true
-    cameraRef.current?.easeTo({ center: [longitude, latitude], zoom: ZOOM, duration: 600 })
-  }, [latitude, longitude])
+    if (onVan.current) return
+    if (vanLatitude !== undefined && vanLongitude !== undefined) {
+      onVan.current = true
+      cameraRef.current?.easeTo({ center: [vanLongitude, vanLatitude], zoom: ZOOM, duration: 600 })
+    } else if (
+      // A van with no GPS at all: the phone's first position, which usually arrives after opening.
+      !vanHasGps &&
+      !onPhone.current &&
+      phoneLatitude !== undefined &&
+      phoneLongitude !== undefined
+    ) {
+      onPhone.current = true
+      cameraRef.current?.easeTo({
+        center: [phoneLongitude, phoneLatitude],
+        zoom: ZOOM,
+        duration: 600,
+      })
+    } else if (fileCentre && opening.on === 'default' && !onFile.current) {
+      onFile.current = true
+      cameraRef.current?.easeTo({
+        center: [fileCentre.longitude, fileCentre.latitude],
+        zoom: ZOOM,
+        duration: 600,
+      })
+    }
+  }, [vanLatitude, vanLongitude, vanHasGps, phoneLatitude, phoneLongitude, fileCentre, opening.on])
+  // The centre button returns to the van; only a van with no position at all hands it the phone.
+  const target = hasVan ? { latitude: vanLatitude, longitude: vanLongitude } : (phone ?? null)
 
   const [failed, setFailed] = useState(false)
   const [creditsOpen, setCreditsOpen] = useState(false)
@@ -421,10 +514,12 @@ const VanMapView = memo(function VanMapView({
         mapStyle={style}
         isCard={isCard}
         onFailed={setFailed}
-        latitude={latitude}
-        longitude={longitude}
-        accuracy={position?.accuracy ?? null}
-        source={source}
+        vanLatitude={vanLatitude}
+        vanLongitude={vanLongitude}
+        stale={!live}
+        phoneLatitude={phone?.latitude}
+        phoneLongitude={phone?.longitude}
+        accuracy={phone?.accuracy ?? null}
         heading={heading}
         pitch={pitch}
         vanColor={vanColor}
@@ -457,11 +552,15 @@ const VanMapView = memo(function VanMapView({
       <View style={[styles.topLeft, { top: 12 + topInset }]}>
         <MapButton
           icon={LocateFixed}
-          label={source === 'phone' ? 'Centre on your phone' : 'Centre on van'}
-          disabled={latitude === undefined || longitude === undefined}
+          label={hasVan || target === null ? 'Centre on van' : 'Centre on your phone'}
+          disabled={target === null}
           onPress={() => {
-            if (latitude === undefined || longitude === undefined) return
-            cameraRef.current?.easeTo({ center: [longitude, latitude], zoom: ZOOM, duration: 500 })
+            if (target === null) return
+            cameraRef.current?.easeTo({
+              center: [target.longitude, target.latitude],
+              zoom: ZOOM,
+              duration: 500,
+            })
           }}
         />
         {isCard && onExpand && (
@@ -484,24 +583,22 @@ const VanMapView = memo(function VanMapView({
             <View className="mb-5 gap-1.5">
               <Dialog.Title>Map credits</Dialog.Title>
               <Dialog.Description>
-                © OpenStreetMap contributors, under the Open Database Licence. Tiles by Protomaps.
+                {MAP_CREDITS.map((credit) => `${credit.name} (${credit.licence})`).join(', ')}.
               </Dialog.Description>
             </View>
             <View className="flex-row flex-wrap justify-end gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={() => void Linking.openURL('https://openstreetmap.org/copyright')}
-              >
-                OpenStreetMap
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={() => void Linking.openURL('https://protomaps.com')}
-              >
-                Protomaps
-              </Button>
+              {MAP_CREDITS.map(({ name, url }) =>
+                url === undefined ? null : (
+                  <Button
+                    key={name}
+                    variant="outline"
+                    size="sm"
+                    onPress={() => void Linking.openURL(url)}
+                  >
+                    {creditLinkLabel(url)}
+                  </Button>
+                ),
+              )}
               <Button size="sm" onPress={() => setCreditsOpen(false)}>
                 Close
               </Button>
@@ -511,16 +608,26 @@ const VanMapView = memo(function VanMapView({
       </Dialog>
 
       <View style={[styles.bottom, { bottom: 10 + bottomInset }]} pointerEvents="box-none">
-        {record && source === 'van' ? (
-          <Readout record={record} heading={heading} />
-        ) : source === 'none' ? (
-          <PositionNotice status={status} requestPermission={requestPermission} record={record} />
-        ) : null}
+        {vanLatitude !== undefined && vanLongitude !== undefined ? (
+          <Readout
+            latitude={vanLatitude}
+            longitude={vanLongitude}
+            record={live ? record : undefined}
+            heading={heading}
+            lastSeen={lastSeen}
+          />
+        ) : (
+          <PositionNotice
+            status={status}
+            requestPermission={requestPermission}
+            record={record}
+            phone={phone}
+          />
+        )}
       </View>
     </View>
   )
 })
-
 /**
  * MapLibre's view and the van on it. Memoised apart from the overlays: each render diffs the
  * native view's props, so it redraws only when the van moves, turns or pitches.
@@ -532,24 +639,30 @@ const MapCanvas = memo(function MapCanvas({
   mapStyle,
   isCard,
   onFailed,
-  latitude,
-  longitude,
+  vanLatitude,
+  vanLongitude,
+  stale,
+  phoneLatitude,
+  phoneLongitude,
   accuracy,
-  source,
   heading,
   pitch,
   vanColor,
 }: {
   mapRef: RefObject<MapRef | null>
   cameraRef: RefObject<CameraRef | null>
-  opening: LatLon
+  opening: LatLng
   mapStyle: ComponentProps<typeof MapView>['mapStyle']
   isCard: boolean
   onFailed: (failed: boolean) => void
-  latitude: number | undefined
-  longitude: number | undefined
+  vanLatitude: number | undefined
+  vanLongitude: number | undefined
+  /** A last known position, not a live fix: the van is drawn greyed. */
+  stale: boolean
+  phoneLatitude: number | undefined
+  phoneLongitude: number | undefined
+  /** The phone position's accuracy, in metres. */
   accuracy: number | null
-  source: PositionSource
   heading: number | null
   pitch: number | null
   vanColor: string
@@ -557,7 +670,9 @@ const MapCanvas = memo(function MapCanvas({
   const accuracyStyle: CircleLayerStyle = {
     // MapLibre circles are screen pixels: the radius is interpolated over zoom to stay in metres.
     circleRadius:
-      accuracy === null || latitude === undefined ? 0 : accuracyRadius(accuracy, latitude),
+      accuracy === null || phoneLatitude === undefined
+        ? 0
+        : accuracyRadius(accuracy, phoneLatitude),
     circleColor: '#0485f7',
     circleOpacity: 0.15,
     circleStrokeColor: '#0485f7',
@@ -583,14 +698,11 @@ const MapCanvas = memo(function MapCanvas({
       onDidFailLoadingMap={() => onFailed(true)}
       onDidFinishLoadingStyle={() => onFailed(false)}
     >
-      <Camera ref={cameraRef} initialViewState={{ center: [opening[1], opening[0]], zoom: ZOOM }} />
-      {source === 'van' && latitude !== undefined && longitude !== undefined && (
-        // Wheels on the ground at the position: bottom-centre.
-        <Marker id="van" lngLat={[longitude, latitude]} anchor="bottom">
-          <VanArt heading={heading} pitch={pitch} color={vanColor} />
-        </Marker>
-      )}
-      {source === 'phone' && latitude !== undefined && longitude !== undefined && (
+      <Camera
+        ref={cameraRef}
+        initialViewState={{ center: [opening.longitude, opening.latitude], zoom: ZOOM }}
+      />
+      {phoneLatitude !== undefined && phoneLongitude !== undefined && (
         <>
           {accuracy !== null && (
             <GeoJSONSource
@@ -598,19 +710,25 @@ const MapCanvas = memo(function MapCanvas({
               data={{
                 type: 'Feature',
                 properties: {},
-                geometry: { type: 'Point', coordinates: [longitude, latitude] },
+                geometry: { type: 'Point', coordinates: [phoneLongitude, phoneLatitude] },
               }}
             >
               <Layer id="phone-accuracy-ring" type="circle" style={accuracyStyle} />
             </GeoJSONSource>
           )}
-          <Marker id="phone" lngLat={[longitude, latitude]} anchor="top">
+          <Marker id="phone" lngLat={[phoneLongitude, phoneLatitude]} anchor="top">
             <View style={styles.phoneMarker}>
               <View style={styles.phoneDot} />
               <Text style={styles.phoneLabel}>Your phone</Text>
             </View>
           </Marker>
         </>
+      )}
+      {vanLatitude !== undefined && vanLongitude !== undefined && (
+        // Wheels on the ground at the position: bottom-centre. Drawn after the phone, on top of it.
+        <Marker id="van" lngLat={[vanLongitude, vanLatitude]} anchor="bottom">
+          <VanArt heading={heading} pitch={pitch} color={vanColor} stale={stale} />
+        </Marker>
       )}
     </MapView>
   )

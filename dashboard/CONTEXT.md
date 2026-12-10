@@ -60,8 +60,11 @@ _Avoid_: Internet connection, WAN, network status, signal strength (alone —
 it's the whole connection state, including connected/offline/no-service)
 
 **Map page**:
-The `map` page (`MapPage`): a full-bleed MapLibre map of where the hub's GPS fix is, with the van drawn
-on it and a readout of fix quality, satellites, speed and heading. It is a live view, not a
+The `map` page (`MapPage`): a full-bleed MapLibre map with the van as its subject: its live GPS fix,
+with a readout of the place, fix quality, satellites, speed and heading; else its **last known
+position** (the hub keeps it retained after a lost fix, hub ADR 0038; this browser's cache stands in
+while the hub is out of reach), drawn greyed with "Last seen 3 h ago". A fix is live for 2 minutes
+after its `fix_time` and while its Driver is online (`vanPosition`, `@renewvan/core/sensors`). It is a live view, not a
 navigator: it centres once, so the van moves on a still map and the view re-centres only when the
 page remounts. The basemap is **offline**: Protomaps vector tiles read from one regional
 `basemap.pmtiles` on the dashboard's own origin (`/maps/`), with fonts and sprites baked into the
@@ -120,11 +123,11 @@ The Settings → General → System → Demo mode switch (a toggle inline in Gen
 _Avoid_: Simulation mode, test mode, demo data (the mode is the toggle; the data is the simulated van)
 
 **About**:
-Settings → General → System → About (`AboutView`, `?view=about`), a read-only page beside Firmware with no drill-in and no versions (those stay under **Firmware**), in three short blocks: the data credits of the map (© OpenStreetMap contributors under the ODbL, Protomaps, Natural Earth, and ESA WorldCover as a data source of the map file), the licences of the software that ships in the dashboard (each distinct licence text once, with its packages, from the lazily loaded generated notices) and the asset credits (Noto Sans, the map sprites). It loads its texts only when opened, so it works offline. The Map page's on-screen attribution control is unchanged.
+Settings → Advanced → About (`AboutView`, `?view=about`), as the mobile app's: the app, its version (`v` plus the build's own), licence (MIT), a Data credits row (its chevron alone) and the source. No update check: the dashboard has no OTA, a new build only comes with a hub deploy. The Data credits row opens its own page (`CreditsView`, `?view=credits`): the map's data credits (© OpenStreetMap contributors under the ODbL with a link to its copyright page, Protomaps, Natural Earth, ESA WorldCover), one list in `@renewvan/core/map` (`MAP_CREDITS`) that the mobile app shows too. No software licences. The Map page's on-screen attribution control is unchanged.
 _Avoid_: Credits page, Licences page (the page is About; credits and licences are what it holds)
 
 **Van**:
-Settings → My Van → Van (`VanView`, `?view=van`), opened from the top list's My Van group (last, below Hub and Advanced, as in the mobile app), where the owner types the van's Name, Brand, Model, Kms and Plate. All five are free text, kept as typed (Kms is not a number: nothing computes with it), empty until filled in. **Browser-local**: stored in this browser's `localStorage` (`useVan`) with no bus topic or hub schema behind it yet, so the Kiosk and each laptop or phone have their own. A field saves on Enter or on leaving it (trimmed), not per keystroke, and Escape drops the edit. Not a **Driver** (the software that publishes on the bus); it describes the vehicle itself.
+Settings → Profile → Van (`VanView`, `?view=van`), opened from the top list's Profile group (last, below Hub and Advanced, as in the mobile app), where the owner types the van's Name, Brand, Model, Kms and Plate. All five are free text, kept as typed (Kms is not a number: nothing computes with it), empty until filled in. **Browser-local**: stored in this browser's `localStorage` (`useVan`) with no bus topic or hub schema behind it yet, so the Kiosk and each laptop or phone have their own. A field saves on Enter or on leaving it (trimmed), not per keystroke, and Escape drops the edit. Not a **Driver** (the software that publishes on the bus); it describes the vehicle itself.
 _Avoid_: Vehicle page, Vehicle info (the page and term are Van), Driver (that is software that publishes on the bus)
 
 **Settings subpage**:

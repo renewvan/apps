@@ -50,7 +50,8 @@ import type { Trust } from '@renewvan/core/van'
 import { useStableCallback } from '@/hooks/useStable'
 import { useHeaderHeightVar, useShellLayout } from '@/hooks/useShellLayout'
 import { BottomNavBar, type NavItem } from '@/components/BottomNavBar'
-import { resolveMapIsDark, useMapTheme } from '@/hooks/useMapTheme'
+import { useMapTheme } from '@/hooks/useMapTheme'
+import { resolveMapTheme } from '@renewvan/core/map'
 import { useResolvedTheme, useTheme } from '@/hooks/useTheme'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
@@ -361,7 +362,7 @@ function App() {
             view={startView}
             tiles={startTiles}
             isDark={resolvedTheme === 'dark'}
-            mapIsDark={resolveMapIsDark(mapTheme, resolvedTheme === 'dark')}
+            mapIsDark={resolveMapTheme(mapTheme, resolvedTheme === 'dark') === 'dark'}
             vanColor={van.color}
             onConfigureTank={openTankSettings}
             onOpenInstance={openInstanceSettings}
@@ -385,7 +386,7 @@ function App() {
         return (
           <Suspense fallback={<MapLoading />}>
             <MapPage
-              isDark={resolveMapIsDark(mapTheme, resolvedTheme === 'dark')}
+              isDark={resolveMapTheme(mapTheme, resolvedTheme === 'dark') === 'dark'}
               vanColor={van.color}
             />
           </Suspense>

@@ -167,8 +167,12 @@ export interface LiveVan {
    * `status` is ok (`temperatureReading`). A list of every probe reads `instances.temperature`.
    */
   temperatures: Record<string, TemperatureProbe>
-  /** The first complete GPS record (one GPS per van); it may have no position (`hasGpsFix`). */
-  gps: { id: string; record: Gps } | undefined
+  /**
+   * The first complete GPS record (one GPS per van); it may have no live fix (`hasGpsFix`) and still
+   * hold the last known position (hub ADR 0038, `vanPosition`). Kept while its Driver is offline,
+   * flagged, because the last position is what a tracker needs then.
+   */
+  gps: { id: string; record: Gps; driverOffline: boolean } | undefined
   /**
    * The van's tilt: the first record, absent while there is none or while a tilt Driver reports
    * offline, because a dead driver's last `ok` and angles stay retained and read as a live level.
@@ -412,7 +416,14 @@ export function liveVan(input: LiveVanInput, previous?: LiveVan): LiveVan {
     firstSolar: solarId === undefined ? undefined : { id: solarId, solar: solar[solarId] },
     chargers,
     temperatures: reporting.temperatures,
-    gps: gpsId === undefined ? undefined : { id: gpsId, record: gps[gpsId] },
+    gps:
+      gpsId === undefined
+        ? undefined
+        : {
+            id: gpsId,
+            record: gps[gpsId],
+            driverOffline: instanceDriverHealth(state, 'gps', gps[gpsId]) === 'offline',
+          },
     tilt: {
       record: tiltOffline ? undefined : Object.values(state.tilt)[0],
       driverOffline: tiltOffline,

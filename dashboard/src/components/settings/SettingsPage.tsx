@@ -1,6 +1,6 @@
 import { memo, useCallback, type ReactNode } from 'react'
 import { ScrollShadow } from '@heroui/react'
-import { Bell, Map as MapIcon, Monitor, Settings2, Van, Wifi, Workflow } from 'lucide-react'
+import { Bell, Info, Map as MapIcon, Monitor, Settings2, Van, Wifi, Workflow } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useUrlParam } from '@/hooks/useUrlParam'
@@ -30,7 +30,7 @@ import { DashboardView } from './hub/DashboardView'
 import { AppearanceView } from './general/AppearanceView'
 import { pageTitle } from './general/pageRows'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
-import { AboutView } from './general/system/AboutView'
+import { AboutView, CreditsView } from './general/system/AboutView'
 import { FirmwareView } from './general/system/FirmwareView'
 import { GeneralView } from './general/GeneralView'
 import { Group } from './shared/Group'
@@ -99,7 +99,8 @@ const VIEWS: Record<SettingsSubView, { title: string; parent: SettingsView }> = 
   'instance-history': { title: 'History', parent: 'instance' },
   general: { title: 'General', parent: 'list' },
   firmware: { title: 'Firmware', parent: 'general' },
-  about: { title: 'About', parent: 'general' },
+  about: { title: 'About', parent: 'list' },
+  credits: { title: 'Data credits', parent: 'about' },
   alerts: { title: 'Alerts', parent: 'list' },
   kiosk: { title: 'Dashboard', parent: 'list' },
   appearance: { title: 'Appearance', parent: 'general' },
@@ -381,7 +382,9 @@ export const SettingsPage = memo(function SettingsPage({
       case 'firmware':
         return <FirmwareView />
       case 'about':
-        return <AboutView />
+        return <AboutView onOpen={setView} />
+      case 'credits':
+        return <CreditsView />
       case 'alerts':
         return <AlertsView />
       case 'kiosk':
@@ -453,7 +456,7 @@ export const SettingsPage = memo(function SettingsPage({
   }
 
   // The top list, as the mobile app's: Devices and General at the root, then the Hub's screens,
-  // Advanced and My Van.
+  // Advanced (About, and a phone's Map) and Profile.
   const topList = (
     <>
       {exit === undefined && <h1 className="px-1 text-base font-medium">Settings</h1>}
@@ -490,18 +493,24 @@ export const SettingsPage = memo(function SettingsPage({
             onOpen={() => setView('connectivity')}
           />
         </Group>
-        {/* The Map is a tab on the kiosk; only a phone, where it is none, opens it from here. */}
-        {onOpenMap && (
-          <Group title="Advanced">
+        <Group title="Advanced">
+          {/* The Map is a tab on the kiosk; only a phone, where it is none, opens it from here. */}
+          {onOpenMap && (
             <GroupRow
               icon={<MapIcon />}
               label="Map"
               description={gpsSummary(Object.values(gps).find(isCompleteGps))}
               onOpen={onOpenMap}
             />
-          </Group>
-        )}
-        <Group title="My Van">
+          )}
+          <GroupRow
+            icon={<Info />}
+            label="About"
+            description="Version, licence, data credits"
+            onOpen={() => setView('about')}
+          />
+        </Group>
+        <Group title="Profile">
           <GroupRow
             icon={<Van />}
             label="Van"

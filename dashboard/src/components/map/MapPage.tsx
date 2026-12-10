@@ -2,13 +2,28 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Map as MapView, useMap } from 'react-map-gl/maplibre'
 import { useIsMobile } from '@/hooks/use-media-query'
-import { basemapStyle } from '@renewvan/core/map'
-import { headingDeg, tiltReading } from '@renewvan/core/sensors'
-import { hasGpsFix, type Gps, type Tilt } from '@/types'
+import {
+  VAN_ZOOM as ZOOM,
+  basemapStyle,
+  mapOpening,
+  type LatLng,
+  type MapOpening,
+} from '@renewvan/core/map'
+import {
+  headingDeg,
+  lastSeenText,
+  mapVan,
+  tiltReading,
+  vanPosition,
+  type VanPosition,
+} from '@renewvan/core/sensors'
+import type { Gps, Tilt } from '@/types'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { BasemapNotice } from './BasemapNotice'
 import { GpsStatusNotice } from './GpsStatusNotice'
-import { readLastPosition, useRememberPosition, type LatLon } from './useLastPosition'
+import { useVanPositionCache } from './useVanPositionCache'
+import { usePmtilesCentre } from './usePmtilesCentre'
+import { useNow } from '@/hooks/useNow'
 import { useAttributionOpen } from './useAttributionOpen'
 import { MapReadout } from './MapReadout'
 import { VanMarker } from './VanMarker'
@@ -32,8 +47,6 @@ export interface MapPageProps {
   vanColor?: string
 }
 
-/** Close enough to read streets, for a van that has a position. */
-const ZOOM = 15
 /**
  * DEBUG: draw the van on the opening view's centre while there is no position, so the marker can be
  * seen without a GPS fix. Set to `false` (or delete it and the branch that reads it) to draw the van
@@ -41,34 +54,31 @@ const ZOOM = 15
  */
 export const SHOW_VAN_WITHOUT_FIX = false
 
-/**
- * Where the map opens for a van that has never had a position: Freiburg Münster, the middle of the
- * region the basemap extract currently covers.
- */
-const DEFAULT_VIEW = { longitude: 7.8528, latitude: 47.9958, zoom: ZOOM }
+/** How often the van's age is re-read with no bus traffic: often enough for the 2-minute threshold. */
+const AGE_TICK_MS = 15_000
 
 /**
- * Full-bleed MapLibre map, always drawn: with no hub data or no GPS fix it opens on the van's last
- * known position (or Freiburg Münster if it never had one) with a status notice instead of the van
- * and readout. With a fix it is centred on the hub's position, with the van drawn on it and a
- * fix / satellites / speed / heading readout over its bottom-left corner. The van faces the way
- * it is travelling (GPS course, only while moving) and pitches with the tilt device. The map is a
- * live view, not a navigator: it re-centres only when the page remounts, or once when the first
- * fix arrives on a map that opened without one.
+ * Full-bleed MapLibre map, always drawn, with the van as its subject: its live fix, else its last
+ * known position (hub ADR 0038; this browser's cache while the hub is unreachable), drawn greyed with
+ * how long ago it was seen. With no position at all it opens on the map file's own centre (or the
+ * built-in one) with a status notice instead. A live van faces the way it is travelling (GPS course,
+ * only while moving) and pitches with the tilt device. The map is a live view, not a navigator: it
+ * re-centres only when the page remounts, or once when the van first appears on a map that opened
+ * without it.
  */
 export function MapPage({ isDark = true, variant = 'page', vanColor }: MapPageProps) {
   // The first complete GPS record (a single GPS device per hub), and the tilt unless its Driver is
   // offline, when the van stays level.
   const { gps, tilt } = useLiveVan()
-  const record = gps?.record
-  // `no_fix` is a complete, valid state with no coordinates to plot.
-  const position: LatLon | null =
-    record && hasGpsFix(record) ? [record.latitude as number, record.longitude as number] : null
-
+  const now = useNow(AGE_TICK_MS)
+  const bus = vanPosition(gps, now)
+  const cached = useVanPositionCache(bus)
   return (
     <MapScene
-      record={record}
-      position={position}
+      record={gps?.record}
+      van={mapVan(bus, cached)}
+      vanHasGps={gps !== undefined || cached !== null}
+      now={now}
       tilt={tilt.record}
       isDark={isDark}
       variant={variant}
@@ -77,63 +87,74 @@ export function MapPage({ isDark = true, variant = 'page', vanColor }: MapPagePr
   )
 }
 
-/** Moves the map to the first fix when it opened without one. Renders nothing; lives inside `<Map>`. */
-function RecentreOnFirstFix({
-  position,
-  openedWithPosition,
+/**
+ * Moves the map once: to the van when it first appears on a map that opened without it, and before
+ * that to the map file's centre once it is known, for a map that opened on the built-in one.
+ * Renders nothing; lives inside `<Map>`.
+ */
+function Recentre({
+  van,
+  fileCentre,
+  openedOn,
 }: {
-  position: LatLon | null
-  openedWithPosition: boolean
+  van: LatLng | null
+  fileCentre: LatLng | null
+  openedOn: MapOpening['on']
 }) {
   const { current: map } = useMap()
-  const done = useRef(openedWithPosition)
-  const latitude = position?.[0]
-  const longitude = position?.[1]
+  const onVan = useRef(openedOn === 'van')
+  const onFile = useRef(false)
+  const latitude = van?.latitude
+  const longitude = van?.longitude
   useEffect(() => {
-    if (done.current || !map || latitude === undefined || longitude === undefined) return
-    done.current = true
-    map.jumpTo({ center: [longitude, latitude], zoom: ZOOM })
-  }, [map, latitude, longitude])
+    if (!map || onVan.current) return
+    if (latitude !== undefined && longitude !== undefined) {
+      onVan.current = true
+      map.jumpTo({ center: [longitude, latitude], zoom: ZOOM })
+    } else if (fileCentre && openedOn === 'default' && !onFile.current) {
+      onFile.current = true
+      map.jumpTo({ center: [fileCentre.longitude, fileCentre.latitude], zoom: ZOOM })
+    }
+  }, [map, latitude, longitude, fileCentre, openedOn])
   return null
 }
 
 function MapScene({
   record,
-  position,
+  van,
+  vanHasGps,
+  now,
   tilt,
   isDark,
   variant,
   vanColor,
 }: {
   record: Gps | undefined
-  position: LatLon | null
+  van: VanPosition | null
+  vanHasGps: boolean
+  now: number
   tilt: Partial<Tilt> | undefined
   isDark: boolean
   variant: 'page' | 'card'
   vanColor?: string
 }) {
   const isCard = variant === 'card'
-  const heading = record ? headingDeg(record.course_deg, record.speed_kmh) : null
-  const { pitch } = tiltReading(tilt)
-  const latitude = position?.[0]
-  const longitude = position?.[1]
+  const live = van !== null && !van.stale
+  // Course, speed and pitch describe the van now: a last known position has none of them.
+  const heading = live && record ? headingDeg(record.course_deg, record.speed_kmh) : null
+  const { pitch } = tiltReading(live ? tilt : undefined)
+  const latitude = van?.latitude
+  const longitude = van?.longitude
   const placeName = useLocationName(latitude, longitude)
-  useRememberPosition(position)
-  // Read once, when the page mounts: `initialViewState` centres only once, and the stored value
-  // changes underneath as fixes arrive.
-  const [initialView] = useState(() => {
-    if (position) return { longitude: position[1], latitude: position[0], zoom: ZOOM }
-    const last = readLastPosition()
-    return last ? { longitude: last[1], latitude: last[0], zoom: ZOOM } : DEFAULT_VIEW
-  })
-  const [openedWithPosition] = useState(position !== null)
+  // Decided once, when the page mounts: `initialViewState` centres only once.
+  const [opening] = useState(() => mapOpening({ van, vanHasGps, phone: null, fileCentre: null }))
+  const origin = window.location.origin
+  const fileCentre = usePmtilesCentre(origin, opening.on === 'default' && van === null)
+  const initialView = { latitude: opening.latitude, longitude: opening.longitude, zoom: ZOOM }
   // The basemap is the dashboard's own origin (offline), so the style needs the page's origin. It
   // is memoised: built per render, MapLibre would reload the style on every GPS message. It
   // changes only with the theme, which is the one time the map should repaint in other colours.
-  const style = useMemo(
-    () => basemapStyle(window.location.origin, isDark ? 'dark' : 'light'),
-    [isDark],
-  )
+  const style = useMemo(() => basemapStyle(origin, isDark ? 'dark' : 'light'), [origin, isDark])
   useMapLibreSetup()
   const { unavailable, onError, onSourceData } = useBasemapUnavailable()
   const isMobile = useIsMobile()
@@ -174,6 +195,7 @@ function MapScene({
             heading={heading}
             pitch={pitch}
             color={vanColor}
+            stale={!live}
           />
         ) : (
           SHOW_VAN_WITHOUT_FIX && (
@@ -186,9 +208,9 @@ function MapScene({
             />
           )
         )}
-        <RecentreOnFirstFix position={position} openedWithPosition={openedWithPosition} />
+        <Recentre van={van} fileCentre={fileCentre} openedOn={opening.on} />
         <RecenterButton
-          position={position}
+          position={van && [van.latitude, van.longitude]}
           zoom={ZOOM}
           className={isCard ? 'top-3 left-3' : undefined}
         />
@@ -197,11 +219,12 @@ function MapScene({
       {unavailable && <BasemapNotice />}
       {/* Bottom-left, where it always was. MapLibre's (i) is bottom-right; on a phone, opening it
           would run its credit under a whole readout, so the readout shrinks to its GPS badge then. */}
-      {record && position ? (
+      {van ? (
         <MapReadout
-          record={record}
+          record={live ? record : undefined}
           heading={heading}
           placeName={placeName ?? undefined}
+          lastSeen={live ? undefined : lastSeenText(van.fixedAt, now)}
           compact={isMobile && creditsOpen}
           className="absolute bottom-2.5 left-2.5"
         />

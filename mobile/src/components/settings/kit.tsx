@@ -453,7 +453,8 @@ export function DetailRow({
   onPress,
 }: {
   label: string
-  value: string | null
+  /** Left out, the row shows no value: a link row with its chevron alone. */
+  value?: string | null
   /** A status dot before the value. */
   tone?: StatusTone
   /** Makes the row a link to where the value comes from. */
@@ -465,9 +466,11 @@ export function DetailRow({
       <Text style={[styles.detailLabel, { color: colors.muted }]}>{label}</Text>
       <View style={styles.detailValue}>
         {tone ? <Dot tone={tone} /> : null}
-        <Text selectable style={[styles.detailText, { color: colors.foreground }]}>
-          {value ?? '—'}
-        </Text>
+        {value === undefined ? null : (
+          <Text selectable style={[styles.detailText, { color: colors.foreground }]}>
+            {value ?? '—'}
+          </Text>
+        )}
         {onPress ? <ChevronRight size={16} color={colors.muted} /> : null}
       </View>
     </>
