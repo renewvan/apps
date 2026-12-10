@@ -172,24 +172,28 @@ export function HeaterCard({ id, heater, frozen, commands, variant = 'page' }: H
     <CardHeader
       icon={<HeaterIcon size={16} color={colors.muted} />}
       title={label}
+      // No commands switch on the Home widget: it is turned on or off on Climate or in Settings
+      // (ADR 0009).
       right={
-        <View style={styles.headerRight}>
-          <NativeSwitch
-            label={`${label} controls`}
-            value={commandsOn}
-            // Frozen or not reporting: nothing would answer the change.
-            disabled={frozen || !reporting}
-            onChange={(on) => commands.setHeaterCommandsEnabled(id, on)}
-          />
-          {/* The switch's own state in words; the dial and the info line say what the heater does. */}
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-            style={[styles.switchState, { color: colors.muted }]}
-          >
-            {commandsOn ? 'Enabled' : 'Disabled'}
-          </Text>
-        </View>
+        variant === 'widget' ? undefined : (
+          <View style={styles.headerRight}>
+            <NativeSwitch
+              label={`${label} controls`}
+              value={commandsOn}
+              // Frozen or not reporting: nothing would answer the change.
+              disabled={frozen || !reporting}
+              onChange={(on) => commands.setHeaterCommandsEnabled(id, on)}
+            />
+            {/* The switch's own state in words; the dial and the info line say what the heater does. */}
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              style={[styles.switchState, { color: colors.muted }]}
+            >
+              {commandsOn ? 'Enabled' : 'Disabled'}
+            </Text>
+          </View>
+        )
       }
     />
   )

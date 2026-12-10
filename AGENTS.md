@@ -32,6 +32,9 @@ the formatting-only commits listed there.
   `useLiveVan()`, never the raw retained records: a rule about what a screen may trust (complete
   entities, the Primary battery, an offline Driver's entity reading unknown) is `liveVan`'s, tested
   once in core. Only Settings › Devices and its diagnostics read the raw records.
+- Home widgets (the app's Home tab, the dashboard's phone Start page) never enable, disable or
+  choose a feature: no Primary battery choice on Energy, no commands switch on Heater. That is done
+  on the feature's own page or in Settings ([mobile ADR 0009](mobile/docs/adr/0009-home-widgets-toggle-nothing.md)).
 - Brand colours, `--radius`, the logo and the app icons live in `packages/brand`: edit its
   `src/tokens.ts` or `svg/` and run `pnpm --filter @renewvan/brand generate`; never edit a generated
   output (listed in its README) or copy a token into an app.
