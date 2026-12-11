@@ -164,7 +164,7 @@ describe('Router with its driver installed', () => {
     expect(screen.getByRole('heading', { name: 'RUT-360' })).toBeInTheDocument()
   })
 
-  it('shows the driver itself above the radio readings: product, status and firmware', async () => {
+  it('shows the driver itself above the radio readings: product, status and version', async () => {
     const { user } = renderSettings({}, installed)
 
     await open(user, 'Connectivity', 'RUT-360')
@@ -172,7 +172,7 @@ describe('Router with its driver installed', () => {
     expect(blockRows('Router driver')).toEqual([
       ['Product', 'Teltonika RUT-360 router'],
       ['Status', 'Online'],
-      ['Firmware', 'v0.2.0'],
+      ['Version', 'v0.2.0'],
     ])
   })
 
@@ -187,7 +187,7 @@ describe('Router with its driver installed', () => {
     expect(blockRows('Router driver')).toEqual([
       ['Product', 'Teltonika RUT-360 router'],
       ['Status', 'Offline'],
-      ['Firmware', 'offline, last seen v0.2.0'],
+      ['Version', 'offline, last seen v0.2.0'],
     ])
     expect(blockRows('RUT-360')[0]).toEqual(['Operator', 'O2'])
   })

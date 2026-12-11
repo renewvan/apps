@@ -504,11 +504,11 @@ export type DriverHealth = 'online' | 'offline'
 export interface DriverInfo {
   driver: string
   product: string
+  /** Where the Driver's code lives: an http(s) URL, normally its repo. */
   source: string
   version: string
   publishes?: string[]
   manufacturer?: string
-  homepage?: string
   board_serial?: string
   /** The Board's own IPv4 address as of the Driver's last connect; only Drivers with an address of their own publish it. */
   ip?: string

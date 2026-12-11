@@ -322,15 +322,14 @@ export function DriverInfoView({ id }: { id: string }) {
     <>
       <DetailList>
         <DetailRow label="Product" value={info?.product ?? null} />
-        <DetailRow label="Source" value={info?.source ?? null} />
-        <DetailRow label="Firmware version" value={row.version} />
+        <DetailRow label="Version" value={row.version} />
         <DetailRow label="Board serial" value={info?.board_serial ?? null} />
         {info?.ip !== undefined && <DetailRow label="IP address" value={info.ip} />}
         <DetailRow
           label="Manufacturer"
           value={info === undefined ? null : (info.manufacturer ?? 'Renewvan')}
         />
-        <DetailRow label="Homepage" value={info?.homepage ?? null} />
+        <DetailRow label="Source" value={info?.source ?? null} />
       </DetailList>
       {info === undefined && (
         <Note>This driver publishes no info. Update it to see its product and version here.</Note>

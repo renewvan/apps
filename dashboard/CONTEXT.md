@@ -80,7 +80,7 @@ The first row of Settings → Connectivity (`ConnectivityView`, page `CellularVi
 the one whose retained info `publishes` `router` (`routerDriver`, `@renewvan/core/drivers`),
 shown by its model, `RUT-360`, read out of the Driver's `product`
 (`Teltonika RUT-360 router`), or by the whole product when it names no model. The page shows that
-Driver (product, status, firmware) above the radio readings. With no router Driver and no router
+Driver (product, status, version) above the radio readings. With no router Driver and no router
 data the row reads **Not installed**, not "Checking…"; router data with no Driver behind it
 (a driver that publishes no info yet) is still shown, under the plain name `Router`.
 _Avoid_: Cellular (the old name; it described the radio, not the hardware or the driver)
@@ -184,7 +184,7 @@ The Primary battery's active `protections`, surfaced where a driver glances rath
 _Avoid_: BMS warning, battery fault
 
 **Driver info page**:
-The Venus-style Settings subpage behind a **Driver page**'s Driver row (`?page=settings&view=driver-info&driver=<key>`, titled Driver): the **Driver info** of that Driver. Rows are always Product, Source, Firmware version, Board serial, Manufacturer, Homepage, with `—` for a missing value — plus an IP address row only for a Driver that reports an address of its own (`ip`), never a `—`. Manufacturer reads `renewvan` only when info exists without one, and the Board serial is shown in full here and nowhere else. A Driver with no info shows a muted note.
+The Venus-style Settings subpage behind a **Driver page**'s Driver row (`?page=settings&view=driver-info&driver=<key>`, titled Driver): the **Driver info** of that Driver. Rows are always Product, Version, Host, Manufacturer, Source (the Driver's repo URL), with `—` for a missing value. Host is the Pi's hostname (from `renewvan/hub/status`); a Driver that reports an address of its own (`ip`, an ESP32 board) shows an IP address row in its place instead. Manufacturer reads `renewvan` only when info exists without one. The Board serial is not shown. A Driver with no info shows a muted note.
 _Avoid_: Driver details page
 
 **Tank settings**:
