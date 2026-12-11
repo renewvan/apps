@@ -358,10 +358,9 @@ describe('drivers', () => {
     const info = {
       driver: 'relay',
       product: 'Relay driver',
-      source: 'ESPHome GPIO',
+      source: 'https://example.com/relay',
       version: 'dev',
       manufacturer: 'acme',
-      homepage: 'https://example.com/relay',
       board_serial: 'AA:BB:CC:DD:EE:FF',
     }
     expect(real([['renewvan/driver/relay/info', JSON.stringify(info)]]).drivers).toEqual({
@@ -383,7 +382,6 @@ describe('drivers', () => {
     const payload = JSON.stringify({
       ...validInfo,
       manufacturer: 7,
-      homepage: { a: 1 },
       board_serial: ['x'],
     })
     expect(real([['renewvan/driver/tank/info', payload]]).drivers).toEqual({

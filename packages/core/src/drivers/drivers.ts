@@ -59,7 +59,7 @@ export interface DriverRow {
   name: string
   tone: DriverTone
   status: DriverStatus
-  /** What the Firmware version row shows; the same wording on the Drivers and Firmware pages. */
+  /** What the Version row shows; the same wording on the Drivers and Firmware pages. */
   version: string
   /** The Driver's retained info, absent for a Driver with none and for every fallback row. */
   info: DriverInfo | undefined

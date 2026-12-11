@@ -130,7 +130,7 @@ function optionalIpv4(value: unknown): string | undefined {
 /**
  * A light structural check of a Driver info payload (no schema library): a JSON object with string
  * `driver`, `product`, `source` and `version`, and `publishes` a list of strings if present.
- * Anything else reads as no info. The optional `manufacturer`, `homepage`, `board_serial` and `ip`
+ * Anything else reads as no info. The optional `manufacturer`, `board_serial` and `ip`
  * are kept only when they are valid (a string; an IPv4 dotted quad for `ip`), and no other key is
  * carried into state.
  */
@@ -157,7 +157,6 @@ function parseDriverInfo(payload: string): DriverInfo | undefined {
   }
   if (o.publishes !== undefined) info.publishes = o.publishes
   if (typeof o.manufacturer === 'string') info.manufacturer = o.manufacturer
-  if (typeof o.homepage === 'string') info.homepage = o.homepage
   if (typeof o.board_serial === 'string') info.board_serial = o.board_serial
   const ip = optionalIpv4(o.ip)
   if (ip !== undefined) info.ip = ip

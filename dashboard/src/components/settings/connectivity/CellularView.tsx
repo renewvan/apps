@@ -6,7 +6,7 @@ import { useLiveVan } from '@/hooks/useLiveVan'
 import { DRIVER_TONE } from '../drivers/driverTone'
 
 /**
- * The router's page: first the Driver that feeds it (its product, status and firmware, shown only
+ * The router's page: first the Driver that feeds it (its product, status and version, shown only
  * while a router driver has reported), then every field the router reports. The router fills in one
  * property at a time, so each row degrades to a dash on its own.
  */
@@ -21,7 +21,7 @@ export function CellularView() {
         <DetailList label="Router driver" heading="Driver">
           <DetailRow label="Product" value={driver.info?.product ?? null} />
           <StatusRow label="Status" tone={DRIVER_TONE[driver.tone]} text={driver.status} />
-          <DetailRow label="Firmware" value={driver.version} />
+          <DetailRow label="Version" value={driver.version} />
         </DetailList>
       )}
       <DetailList label={routerName(driver)} heading="Signal">

@@ -33,7 +33,7 @@ const ENTITY_VIEW: Partial<Record<EntityType, SettingsSubView>> = {
 
 /**
  * One Driver's page, titled by the Driver's name: a card with its Status and a Driver row (product,
- * firmware… on its own subpage), then what the Driver publishes. The whole page greys while the
+ * version… on its own subpage), then what the Driver publishes. The whole page greys while the
  * Driver is offline.
  */
 export function DriverView({

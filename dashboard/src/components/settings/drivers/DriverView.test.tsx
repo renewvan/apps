@@ -9,10 +9,9 @@ const PI = '10000000a1b2c3d4'
 const tankInfo: DriverInfo = {
   driver: 'tank',
   product: 'Tank driver',
-  source: 'ADS1115 (I2C)',
+  source: 'https://github.com/renewvan/driver-tank',
   publishes: ['tank'],
   version: 'v0.8.0',
-  homepage: 'https://github.com/renewvan/driver-tank',
   board_serial: PI,
 }
 
@@ -164,8 +163,8 @@ function driverStatus() {
   }
 }
 
-/** The Driver page's Firmware version value. */
-const firmwareVersion = () => Object.fromEntries(driverRows())['Firmware version']
+/** The Driver page's Version value. */
+const driverVersion = () => Object.fromEntries(driverRows())['Version']
 
 describe('Settings Driver page: the five states', () => {
   it('online with info: green dot, Online, nothing muted', async () => {
@@ -185,11 +184,10 @@ describe('Settings Driver page: the five states', () => {
     await user.click(screen.getByRole('button', { name: 'Driver' }))
     expect(driverRows()).toEqual([
       ['Product', '—'],
-      ['Source', '—'],
-      ['Firmware version', 'Unknown'],
-      ['Board serial', '—'],
+      ['Version', 'Unknown'],
+      ['Host', '—'],
       ['Manufacturer', '—'],
-      ['Homepage', '—'],
+      ['Source', '—'],
     ])
     expect(screen.getByText(/no info/i)).toBeInTheDocument()
     expect(pageOf().closest('.opacity-60')).toBeNull()
@@ -206,10 +204,9 @@ describe('Settings Driver page: the five states', () => {
     expect(screen.getByRole('button', { name: 'Driver' }).closest('.opacity-60')).not.toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Driver' }))
-    expect(driverRows().slice(0, 3)).toEqual([
+    expect(driverRows().slice(0, 2)).toEqual([
       ['Product', 'Tank driver'],
-      ['Source', 'ADS1115 (I2C)'],
-      ['Firmware version', 'offline, last seen v0.1.0'],
+      ['Version', 'offline, last seen v0.1.0'],
     ])
     expect(pageOf().closest('.opacity-60')).not.toBeNull()
   })
@@ -221,7 +218,7 @@ describe('Settings Driver page: the five states', () => {
     expect(driverStatus().dot).toHaveClass('bg-success')
 
     await user.click(screen.getByRole('button', { name: 'Driver' }))
-    expect(firmwareVersion()).toBe('dev')
+    expect(driverVersion()).toBe('dev')
   })
 
   it('info with no health: grey dot, Unknown, the version as published, not dimmed', async () => {
@@ -232,30 +229,29 @@ describe('Settings Driver page: the five states', () => {
     expect(screen.getByRole('button', { name: 'Driver' }).closest('.opacity-60')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Driver' }))
-    expect(firmwareVersion()).toBe('v0.8.0')
+    expect(driverVersion()).toBe('v0.8.0')
   })
 })
 
 describe('Settings Driver page: rows', () => {
-  it('always shows Product, Source, Firmware version, Board serial, Manufacturer, Homepage, in that order, and no Status', async () => {
+  it('always shows Product, Version, Host, Manufacturer, Source, in that order, and no Status', async () => {
     await openDriverInfo({ info: tankInfo, health: 'online' })
 
     expect(driverRows().map(([label]) => label)).toEqual([
       'Product',
-      'Source',
-      'Firmware version',
-      'Board serial',
+      'Version',
+      'Host',
       'Manufacturer',
-      'Homepage',
+      'Source',
     ])
   })
 
-  it('shows the Board serial in full, and the homepage', async () => {
+  it("shows the Pi's hostname as the Host, and the source URL", async () => {
     await openDriverInfo({ info: tankInfo, health: 'online' })
 
     const rows = Object.fromEntries(driverRows())
-    expect(rows['Board serial']).toBe(PI)
-    expect(rows['Homepage']).toBe('https://github.com/renewvan/driver-tank')
+    expect(rows['Host']).toBe('renewvan')
+    expect(rows['Source']).toBe('https://github.com/renewvan/driver-tank')
   })
 
   it('reads Manufacturer as renewvan only when info exists without one', async () => {
@@ -268,13 +264,16 @@ describe('Settings Driver page: rows', () => {
     expect(Object.fromEntries(driverRows())['Manufacturer']).toBe('Acme')
   })
 
-  it('shows an em dash for each optional value the Driver leaves out, never hiding the row', async () => {
-    const { homepage: _h, board_serial: _s, ...bare } = tankInfo
-    await openDriverInfo({ info: bare, health: 'online' })
+  it('shows an em dash for the Host while the Pi has not reported its hostname', async () => {
+    const rendered = renderSettings(
+      { hubStatus: null },
+      { bus: busWith({ info: tankInfo, health: 'online' }, 'tank') },
+    )
+    await openDevices(rendered.user)
+    await rendered.user.click(screen.getByRole('button', { name: /^Tank/ }))
+    await rendered.user.click(screen.getByRole('button', { name: 'Driver' }))
 
-    const rows = Object.fromEntries(driverRows())
-    expect(rows['Board serial']).toBe('—')
-    expect(rows['Homepage']).toBe('—')
+    expect(Object.fromEntries(driverRows())['Host']).toBe('—')
   })
 
   it('hides the IP address row for a Driver that reports no address of its own', async () => {
@@ -283,15 +282,16 @@ describe('Settings Driver page: rows', () => {
     expect(Object.fromEntries(driverRows())['IP address']).toBeUndefined()
   })
 
-  it('shows the IP address a Driver with an address of its own reports', async () => {
+  it('shows the IP address, not the Host, for a Driver with an address of its own', async () => {
     await openDriverInfo({ info: { ...tankInfo, ip: '192.168.10.57' }, health: 'online' })
 
-    expect(Object.fromEntries(driverRows())['IP address']).toBe('192.168.10.57')
+    const rows = Object.fromEntries(driverRows())
+    expect(rows['IP address']).toBe('192.168.10.57')
+    expect(rows['Host']).toBeUndefined()
   })
 
-  it('leaves the Board serial out of the compact Devices list', async () => {
-    const { user } = renderSettings({}, { bus: busWith({ info: tankInfo, health: 'online' }) })
-    await openDevices(user)
+  it('shows the Board serial nowhere', async () => {
+    await openDriverInfo({ info: tankInfo, health: 'online' })
 
     expect(screen.queryByText(PI)).not.toBeInTheDocument()
   })
@@ -368,7 +368,7 @@ describe('Settings Driver page: navigation', () => {
       },
     )
     expect(screen.getByRole('heading', { name: 'Driver' })).toBeInTheDocument()
-    expect(firmwareVersion()).toBe('Unknown')
+    expect(driverVersion()).toBe('Unknown')
   })
 })
 
