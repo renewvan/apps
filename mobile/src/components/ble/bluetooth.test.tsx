@@ -6,7 +6,7 @@ import type { BoardInRange } from '@/ble/boardLink'
 import { BluetoothRows } from './BluetoothRows'
 import { DirectControlView } from './DirectControlView'
 import { HubWakeView } from './HubWakeView'
-import { UnreachableBanner } from './UnreachableBanner'
+import { UNREACHABLE_AFTER_MS, UnreachableSheet } from './UnreachableSheet'
 
 // Plain stand-ins for the form controls: HeroUI Native needs native styling Jest does not have.
 jest.mock('@/components/native', () => {
@@ -62,6 +62,24 @@ jest.mock('@/components/native', () => {
         {error ? <Text>{error}</Text> : null}
       </>
     ),
+    NativeSheet: ({
+      isOpen,
+      title,
+      message,
+      children,
+    }: {
+      isOpen: boolean
+      title: string
+      message: string
+      children: import('react').ReactNode
+    }) =>
+      isOpen ? (
+        <>
+          <Text>{title}</Text>
+          <Text>{message}</Text>
+          {children}
+        </>
+      ) : null,
     Segmented: () => null,
   }
 })
@@ -70,6 +88,7 @@ jest.mock('uniwind', () => ({ useUniwind: () => ({ theme: 'light' }) }))
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
+  useIsFocused: () => true,
 }))
 const mockOpenSettings = jest.fn()
 jest.mock('@/components/settings/routes', () => ({
@@ -288,28 +307,52 @@ describe('Direct control states', () => {
   })
 })
 
-describe('the unreachable banner', () => {
+describe('the unreachable sheet', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+  const outage = () => act(async () => jest.advanceTimersByTime(UNREACHABLE_AFTER_MS))
+
+  it('waits out a reconnect blip before coming up', async () => {
+    mockMemory = EMPTY_WINTER_MEMORY
+    await render(<UnreachableSheet />)
+    await act(async () => jest.advanceTimersByTime(UNREACHABLE_AFTER_MS - 1))
+    expect(screen.queryByText(/The hub is offline/)).toBeNull()
+    await act(async () => jest.advanceTimersByTime(1))
+    expect(screen.getByText(/The hub is offline/)).toBeTruthy()
+  })
+
   it('offers Hub wake and Direct control while the phone remembers Winter mode', async () => {
-    await render(<UnreachableBanner />)
-    expect(screen.getByText(/Winter mode: the hub is powered down/)).toBeTruthy()
+    await render(<UnreachableSheet />)
+    await outage()
+    expect(screen.getByText(/Winter mode switched the hub off/)).toBeTruthy()
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Wake hub' })))
     expect(mockOpenSettings).toHaveBeenCalledWith('hub-wake')
-    expect(screen.getByRole('button', { name: 'Direct control' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Wake hub' })).toBeNull()
   })
 
   it('offers only Direct control when the phone remembers no Winter mode', async () => {
     mockMemory = EMPTY_WINTER_MEMORY
-    await render(<UnreachableBanner />)
-    expect(screen.getByText(/Not connected to the van/)).toBeTruthy()
+    await render(<UnreachableSheet />)
+    await outage()
     expect(screen.queryByRole('button', { name: 'Wake hub' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Direct control' })).toBeTruthy()
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'No, thanks' })))
+    expect(screen.queryByText(/The hub is offline/)).toBeNull()
   })
 
   it('says the hub is starting once a wake was accepted', async () => {
     mockMemory = { ...mockMemory, wakeSent: true }
-    await render(<UnreachableBanner />)
-    expect(screen.getByText(/Hub starting/)).toBeTruthy()
+    await render(<UnreachableSheet />)
+    await outage()
+    expect(screen.getByText(/The hub is starting/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Wake hub' })).toBeNull()
+  })
+
+  it('stays down while the van is reachable', async () => {
+    mockStatus = 'connected'
+    await render(<UnreachableSheet />)
+    await outage()
+    expect(screen.queryByText(/The hub is/)).toBeNull()
   })
 })
 

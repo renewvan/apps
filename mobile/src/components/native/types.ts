@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 // Props of the app's form controls (`index.tsx`, drawn by HeroUI Native).
 
 export interface NativeSwitchProps {
@@ -29,6 +31,16 @@ export interface NativeButtonProps {
   onPress: () => void
   disabled?: boolean
   variant?: 'filled' | 'danger' | 'outlined' | 'text'
+}
+
+export interface NativeSheetProps {
+  isOpen: boolean
+  /** A swipe down, a tap outside or Back. */
+  onClose: () => void
+  title: string
+  message: string
+  /** The buttons, in a row at the bottom. */
+  children: ReactNode
 }
 
 export interface NativeTextFieldProps {

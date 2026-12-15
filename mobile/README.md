@@ -46,7 +46,7 @@ the phone near the van (hub ADR 0034), is not in this version yet.
 
 Each tab keeps its own stack, so its state, scroll and pushed pages survive a tab switch; tapping the
 active tab returns to its first page. The connection is not a header icon: a dropped connection
-shows a banner on every page, and the router's signal is in Settings › Connectivity.
+brings up a bottom sheet over the tabs (once per outage, after 3 s), and the router's signal is in Settings › Connectivity.
 Not in this version: the heater timer, the solar
 history charts that read InfluxDB.
 
@@ -105,11 +105,11 @@ Near the van, the phone reaches a relay board over Bluetooth, with no WiFi, rout
 - **Hub wake** powers the hub back on after Winter mode. The phone remembers Winter mode (and which
   board powers the hub) from the hub's `true` until it reaches the bus again and the hub reports
   `false`, across restarts (`src/winterMode/`). While it remembers it and the van is out of reach,
-  every page's banner offers Wake hub; otherwise Wake hub stays quietly in Settings › Connectivity.
+  the out-of-reach sheet offers Wake hub; otherwise Wake hub stays quietly in Settings › Connectivity.
   Only the remembered board is listed (a phone that remembers none lists every board and refuses
-  one without Hub power); a tap connects, sends `on` to Hub power, and every page says the hub is
+  one without Hub power); a tap connects, sends `on` to Hub power, and the sheet says the hub is
   starting until the bus is back.
-- **Direct control**, only while the van is out of reach (the banner's Direct control button and
+- **Direct control**, only while the van is out of reach (the out-of-reach sheet's Direct control button and
   Settings › Connectivity): a board's allowed channels (its `ble_channels`) as switches, with their
   state read from the board (shown as unknown when the board did not report it). Hub power is shown, never switched. Once the bus is reachable again the
   Bluetooth link is dropped: the bus is the only path whenever it is there.
@@ -157,7 +157,7 @@ Two kinds of setting live there, and the screens say which is which:
 
 The app never claims more than the bus says. A command shows as pending until the retained state
 changes; a relay or heater whose Driver is offline reads Unknown with its controls disabled; Demo
-mode shows the simulated van and sends nothing; a dropped connection shows a banner, because every
+mode shows the simulated van and sends nothing; a dropped connection brings up a sheet saying so, because every
 bus topic is retained and the last values would otherwise look live.
 
 ## Connecting

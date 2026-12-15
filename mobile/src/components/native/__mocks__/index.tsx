@@ -2,6 +2,7 @@ import { Pressable, Switch, Text, TextInput, View } from 'react-native'
 import type {
   NativeButtonProps,
   NativeColorPickerProps,
+  NativeSheetProps,
   NativeSwitchProps,
   NativeTextFieldProps,
   SegmentedProps,
@@ -29,6 +30,17 @@ export function NativeColorPicker({ isOpen, onDone, onCancel }: NativeColorPicke
         accessibilityLabel="Done"
         onPress={() => onDone('#123abc')}
       />
+    </View>
+  )
+}
+
+export function NativeSheet({ isOpen, title, message, children }: NativeSheetProps) {
+  if (!isOpen) return null
+  return (
+    <View>
+      <Text>{title}</Text>
+      <Text>{message}</Text>
+      {children}
     </View>
   )
 }

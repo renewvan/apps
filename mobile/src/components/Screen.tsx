@@ -3,9 +3,7 @@ import { useIsFocused } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedRef, type AnimatedRef } from 'react-native-reanimated'
 import { Freeze } from 'react-freeze'
-import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { layout, useTheme } from '@/theme'
-import { UnreachableBanner } from './ble/UnreachableBanner'
 
 /** Holds the page still while a control inside it follows the finger (the heater dial). */
 export interface ScrollLock {
@@ -28,15 +26,11 @@ export function useScreenScrollRef(): AnimatedRef<Animated.ScrollView> | null {
 }
 
 /**
- * One tab's frame: the connection-lost note, and the page's cards stacked in a
- * scrolling column (the dashboard's phone layout). The tab bar sits below it.
- *
- * The note matters because every bus topic is retained: without it, a dropped connection would
- * leave the last values on screen looking live.
+ * One tab's frame: the page's cards stacked in a scrolling column (the dashboard's phone layout).
+ * The tab bar sits below it; a lost connection is told by `UnreachableSheet`, over the tabs.
  */
 export function Screen({ children }: { children: ReactNode }) {
   const { colors } = useTheme()
-  const { status } = useRenewvanBus()
   // A tab out of sight (another tab, or Settings over it) keeps its last frame and stops
   // re-rendering: every bus flush changes the van's state, and re-rendering all five tabs for each
   // one kept the JS thread busy and the screen in front slow to respond. It catches up when shown.
@@ -59,8 +53,6 @@ export function Screen({ children }: { children: ReactNode }) {
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
       >
-        {status === 'disconnected' ? <UnreachableBanner /> : null}
-
         <Freeze freeze={!focused}>
           <ScrollRefContext.Provider value={scroll}>
             <ScrollLockContext.Provider value={scrollLock}>{children}</ScrollLockContext.Provider>
