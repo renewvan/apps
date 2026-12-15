@@ -2,7 +2,7 @@
 #   docker build -f dashboard/Dockerfile .
 # `dist/` is static JS, identical for every target arch, so the build stage always runs on the
 # builder's native platform (no QEMU) and only the nginx stage is produced per-arch.
-FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.3.0 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.5.1 AS build
 
 WORKDIR /app
 # The workspace manifests first, so the install layer is cached until a dependency changes.
