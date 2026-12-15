@@ -174,3 +174,4 @@ export function NativeSlider({
 
 export { NativeColorPicker } from './ColorPicker'
 export { confirm, ConfirmHost, type ConfirmOptions } from './Confirm'
+export { NativeSheet } from './Sheet'
