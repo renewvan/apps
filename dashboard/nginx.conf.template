@@ -46,6 +46,21 @@ server {
         return 403;
     }
 
+    # Camera live view for the kiosk, which loads this container directly and not through Caddy: the
+    # same /go2rtc as the hub's Caddyfile (renewvan/hub issue #270). go2rtc has no TCP API; the hub
+    # mounts its unix socket at /run/go2rtc. The Host must stay the browser's, with its port
+    # ($http_host, not $host): go2rtc answers 403 to a WebSocket whose Origin is not that host.
+    location /go2rtc/ {
+        proxy_pass http://unix:/run/go2rtc/go2rtc.sock:/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $http_host;
+        # A live view WebSocket stays open as long as the tile is on screen.
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
     # Offline basemap (see src/lib/mapStyle.ts). The browser reads `basemap.pmtiles` with HTTP Range
     # requests (pmtiles.js), which nginx serves natively for a static file; no tile server. The
     # file is not in the image: the hub bind-mounts that single file into /usr/share/nginx/html/maps/
