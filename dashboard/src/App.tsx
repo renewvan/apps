@@ -10,6 +10,7 @@ import {
   ToggleLeft,
   Zap,
 } from 'lucide-react'
+import { CamerasPrototype } from '@/components/cameras/CamerasPrototype'
 import { Button, Tabs } from '@heroui/react'
 import lockupLight from '@renewvan/brand/svg/renewvan-lockup-light.svg'
 import lockupDark from '@renewvan/brand/svg/renewvan-lockup-dark.svg'
@@ -131,7 +132,8 @@ const PHONE_PANES: NavItem[] = [
 // Reachable via the header's `AlertsButton` + `?page=alerts` deep link
 // only — deliberately excluded from `NAV_ITEMS`/`Sidebar` per explicit
 // request, so `useUrlPage` needs its own superset of valid ids.
-const PAGE_IDS = [...NAV_ITEMS.map((item) => item.id), 'alerts']
+// PROTOTYPE (hub #225): `?page=cameras` is the throwaway Cameras page, never merged to main.
+const PAGE_IDS = [...NAV_ITEMS.map((item) => item.id), 'alerts', 'cameras']
 /** Pages renamed since a link to them may have been saved (the kiosk's URL, a bookmark). */
 const PAGE_ALIASES = { power: 'energy' }
 
@@ -437,6 +439,9 @@ function App() {
           <PageErrorBoundary name={item.id}>{renderPage(item)}</PageErrorBoundary>
         </Tabs.Panel>
       ))}
+      <Tabs.Panel id="cameras" className={panelClass}>
+        <CamerasPrototype />
+      </Tabs.Panel>
       <Tabs.Panel id="alerts" className={panelClass}>
         <PageErrorBoundary name="alerts">
           <AlertsPage

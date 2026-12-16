@@ -93,6 +93,23 @@ export default defineConfig(({ mode }) => {
       //    read-only token in `.env` as INFLUXDB_DASHBOARD_TOKEN.
       // None of these are VITE_-prefixed, so they never reach the bundle.
       proxy: {
+        // PROTOTYPE (hub #225): same-origin /go2rtc, as Caddy/nginx would serve it, to the Pi's go2rtc.
+        '/go2rtc': {
+          target: env.GO2RTC_URL ?? 'http://100.115.137.59:1984',
+          changeOrigin: true,
+          ws: true,
+          rewrite: (p) => p.replace(/^\/go2rtc/, ''),
+          // go2rtc refuses a WebSocket whose Origin is not its own host (403).
+          configure: (proxy: {
+            on: (
+              e: 'proxyReqWs',
+              fn: (r: { setHeader: (k: string, v: string) => void }) => void,
+            ) => void
+          }) =>
+            proxy.on('proxyReqWs', (r) =>
+              r.setHeader('Origin', env.GO2RTC_URL ?? 'http://100.115.137.59:1984'),
+            ),
+        },
         ...(basemapViaCaddy ? { '/maps/basemap.pmtiles': viaCaddyProxy } : {}),
         '/influx': viaCaddy
           ? viaCaddyProxy
