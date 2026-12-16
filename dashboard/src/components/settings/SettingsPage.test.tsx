@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test'
 import { storedPreference } from '@/test/preferences'
 import { useAlertsEnabled } from '@/hooks/useAlertsEnabled'
 import { dashboardVersion } from '@/version'
@@ -72,6 +72,33 @@ describe('SettingsPage top list', () => {
     expect(rowsIn('Profile')).toEqual(['VanVehicle information'])
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(headings).toEqual(['Hub', 'Advanced', 'Profile'])
+  })
+})
+
+describe('SettingsPage Detections', () => {
+  it("opens Frigate's UI in a new tab from Advanced when the hub serves it", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('0.18.4-e078001')),
+    )
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    onTestFinished(() => open.mockRestore())
+    const { user } = renderSettings()
+
+    const advanced = screen.getByRole('region', { name: 'Advanced' })
+    const row = await within(advanced).findByRole('button', { name: /^Detections/ })
+    expect(within(advanced).getAllByRole('button')[0]).toBe(row)
+    await user.click(row)
+    expect(open).toHaveBeenCalledWith('/frigate/', '_blank', 'noopener')
+  })
+
+  it('has no Detections row where /frigate is not Frigate', async () => {
+    const fetchMock = vi.fn(async () => new Response('<!doctype html>'))
+    vi.stubGlobal('fetch', fetchMock)
+    renderSettings()
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: /^Detections/ })).not.toBeInTheDocument()
   })
 })
 
