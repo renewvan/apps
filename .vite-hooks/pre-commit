@@ -39,6 +39,16 @@ if touches "$brand" || touches "$deps"; then
   pnpm --filter @renewvan/brand generate --check
 fi
 
+# The notifier (Node, Vitest): same rule as the dashboard, for the core files it uses.
+if touches '^(notifier|packages)/' || touches "$deps"; then
+  pnpm --filter notifier typecheck
+  if touches "$deps" || touches '^notifier/package\.json$'; then
+    pnpm --filter notifier test
+  else
+    (cd notifier && vp test related --run --passWithNoTests $(files '^(notifier|packages)/'))
+  fi
+fi
+
 # Vitest follows imports across the workspace, so a staged packages/ file runs the dashboard tests
 # that use it; a staged vite.config.ts or test setup file runs them all.
 if touches '^(dashboard|packages)/' || touches "$deps"; then

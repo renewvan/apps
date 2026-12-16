@@ -1,8 +1,9 @@
 name: Release
 run-name: Release ${{ inputs.version && (startsWith(inputs.version, 'v') && inputs.version || format('v{0}', inputs.version)) || format('{0} bump', inputs.bump) }}${{ inputs.prerelease && ' (pre-release)' || '' }}
 
-# Releases the dashboard (the `v*` tags and ghcr.io/renewvan/dashboard). The mobile app is not
-# released here: it ships through EAS (mobile-update.yml).
+# Releases the dashboard (the `v*` tags and ghcr.io/renewvan/dashboard) and, from the same tag, the
+# notifier (ghcr.io/renewvan/notifier). The mobile app is not released here: it ships through EAS
+# (mobile-update.yml).
 # Start a release from the Actions tab or `gh workflow run release.yml -f bump=minor`.
 # The process lives in renewvan/hub (docs/adr/0015); this file only says what this repo ships.
 on:
@@ -31,8 +32,8 @@ jobs:
     permissions:
       contents: write
       packages: write
-    # Pinned to the hub commit that added the dockerfile/package-json inputs (renewvan/hub#206).
-    uses: renewvan/hub/.github/workflows/release.yml@c451d5f3dc6d17500a83c99b6b723d19250cf1c7
+    # Pinned to the hub commit that added the `tag` output (renewvan/hub#284).
+    uses: renewvan/hub/.github/workflows/release.yml@7a4b65ec136d032f678d8333e96364b95c78d477
     with:
       kind: image
       image: dashboard
@@ -45,3 +46,45 @@ jobs:
       bump: ${{ inputs.bump }}
       version: ${{ inputs.version }}
       prerelease: ${{ inputs.prerelease }}
+
+  # The notifier image, from the tag the release cut. Its tests gate it like the dashboard's: on
+  # main for a stable release (notifier.yml), here for a pre-release.
+  notifier:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
+
+      - if: ${{ inputs.prerelease }}
+        uses: voidzero-dev/setup-vp@68f39c78aaf39be468cabd2afb09c162574c84af # v1.21.2
+        with:
+          node-version-file: .node-version
+          cache: true
+      - if: ${{ inputs.prerelease }}
+        run: cd notifier && vp test run
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: notifier/Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha,scope=notifier
+          cache-to: type=gha,mode=max,scope=notifier
+          provenance: false
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/notifier:${{ needs.release.outputs.tag }}
+            ${{ !inputs.prerelease && format('ghcr.io/{0}/notifier:latest', github.repository_owner) || '' }}

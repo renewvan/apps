@@ -11,6 +11,7 @@ for their app.
 pnpm install                       # at the root, after every pull
 pnpm --filter dashboard <script>   # dev, test, build, typecheck, lint
 pnpm --filter mobile <script>      # start, android, test, typecheck, lint
+pnpm --filter notifier <script>    # test, typecheck, build (the hub's alert pusher, Node; notifier/README.md)
 pnpm --filter @renewvan/core <script>  # test, typecheck (packages/core: pure TS, no React/MQTT/DOM/RN)
 pnpm --filter @renewvan/brand <script> # generate [--check], test, typecheck (packages/brand: logo, icons, theme tokens)
 pnpm test / pnpm check             # both apps

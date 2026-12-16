@@ -9,13 +9,15 @@
     "dashboard:build": "pnpm --filter dashboard build",
     "dashboard:test": "pnpm --filter dashboard test",
     "dashboard:check": "pnpm --filter dashboard exec vp check",
+    "notifier:test": "pnpm --filter notifier test",
+    "notifier:typecheck": "pnpm --filter notifier typecheck",
     "mobile:start": "pnpm --filter mobile start",
     "mobile:android": "pnpm --filter mobile android",
     "mobile:typecheck": "pnpm --filter mobile typecheck",
     "mobile:lint": "pnpm --filter mobile lint",
     "mobile:test": "pnpm --filter mobile test",
-    "test": "pnpm core:test && pnpm dashboard:test && pnpm mobile:test",
-    "check": "pnpm core:typecheck && pnpm dashboard:check && pnpm mobile:typecheck && pnpm mobile:lint",
+    "test": "pnpm core:test && pnpm dashboard:test && pnpm notifier:test && pnpm mobile:test",
+    "check": "pnpm core:typecheck && pnpm dashboard:check && pnpm notifier:typecheck && pnpm mobile:typecheck && pnpm mobile:lint",
     "prepare": "vp config --no-agent"
   },
   "devDependencies": {
