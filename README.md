@@ -10,6 +10,7 @@ hub, the Drivers, the logger, the website): [hub ADR 0032](https://github.com/re
 .
 ├── dashboard/         React + Vite+ web app, shipped as ghcr.io/renewvan/dashboard (v* tags)
 ├── mobile/            Expo / React Native phone app, shipped through EAS (builds and OTA updates)
+├── notifier/          Node service on the hub: runs the alert rules and pushes them to ntfy, ghcr.io/renewvan/notifier (same v* tags)
 ├── packages/core/     @renewvan/core: the bus core (topics, parsers, reducer, Commands, Demo gate) and the
 │                      domain logic both apps draw, one entry per area (`@renewvan/core/power`, ...), pure TS
 ├── packages/brand/    @renewvan/brand: logo masters, theme tokens; generates both apps' icons, CSS and palette
