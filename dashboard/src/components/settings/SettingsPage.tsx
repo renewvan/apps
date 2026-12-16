@@ -1,6 +1,16 @@
 import { memo, useCallback, type ReactNode } from 'react'
 import { ScrollShadow } from '@heroui/react'
-import { Bell, Info, Map as MapIcon, Monitor, Settings2, Van, Wifi, Workflow } from 'lucide-react'
+import {
+  Bell,
+  Cctv,
+  Info,
+  Map as MapIcon,
+  Monitor,
+  Settings2,
+  Van,
+  Wifi,
+  Workflow,
+} from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useUrlParam } from '@/hooks/useUrlParam'
@@ -65,6 +75,7 @@ import { usePowerLayout } from '@/hooks/usePowerLayout'
 import { useShowStarter } from '@/hooks/useShowStarter'
 import { useMapTheme } from '@/hooks/useMapTheme'
 import { useHiddenTemperatures } from '@/hooks/useHiddenTemperatures'
+import { FRIGATE_UI_PATH, useFrigateUi } from '@/hooks/useFrigateUi'
 import { VanView } from './advanced/VanView'
 import { TailscaleView } from './connectivity/TailscaleView'
 import { TankSettingsView } from './drivers/TankSettingsView'
@@ -196,6 +207,7 @@ export const SettingsPage = memo(function SettingsPage({
   const [mapTheme, setMapTheme] = useMapTheme()
   const [hiddenTemperatures, setHiddenTemperatures] = useHiddenTemperatures()
   const [alertsEnabled] = useAlertsEnabled()
+  const frigateUi = useFrigateUi()
   const isMobile = useIsMobile()
   // The open view lives in `?view=`; no param (or an unknown one) is the top list.
   const [viewParam, setViewParam] = useUrlParam('view', SUB_VIEWS)
@@ -498,6 +510,15 @@ export const SettingsPage = memo(function SettingsPage({
           />
         </Group>
         <Group title="Advanced">
+          {/* Frigate's own UI, in a new tab: shown only where this host serves it (never the Kiosk). */}
+          {frigateUi && (
+            <GroupRow
+              icon={<Cctv />}
+              label="Detections"
+              description="People the cameras saw, with clips (opens Frigate)"
+              onOpen={() => window.open(FRIGATE_UI_PATH, '_blank', 'noopener')}
+            />
+          )}
           {/* The Map is a tab on the kiosk; only a phone, where it is none, opens it from here. */}
           {onOpenMap && (
             <GroupRow
