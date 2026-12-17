@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyBusData, reduceBusMessage } from '../index'
-import { cameraHlsPath, cameraNames, cameraStillPath, liveCameras } from './index'
+import { cameraHlsPath, cameraMp4Path, cameraNames, cameraStillPath, liveCameras } from './index'
 
 const feed = (messages: [string, string][]) =>
   messages.reduce((data, [t, p]) => reduceBusMessage(data, t, p, 0), emptyBusData).real
@@ -96,5 +96,6 @@ describe('go2rtc paths', () => {
   it('point at the same-origin /go2rtc', () => {
     expect(cameraStillPath('ws01_sub')).toBe('/go2rtc/api/frame.jpeg?src=ws01_sub')
     expect(cameraHlsPath('ws01_main')).toBe('/go2rtc/api/stream.m3u8?src=ws01_main')
+    expect(cameraMp4Path('ws01_main')).toBe('/go2rtc/api/stream.mp4?src=ws01_main')
   })
 })
