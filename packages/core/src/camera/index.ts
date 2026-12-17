@@ -30,6 +30,11 @@ export function liveCameras(state: Pick<RenewvanBusState, 'cameras' | 'drivers'>
     }))
 }
 
+/** A Driver's cameras as its Publishes row lists them: their names, or ids where unnamed. */
+export function cameraNames(cameras: RenewvanBusState['cameras'], ids: readonly string[]): string {
+  return ids.map((id) => cameras[id]?.name ?? id).join(', ')
+}
+
 /** The hub's go2rtc, same-origin. */
 export const GO2RTC_PATH = '/go2rtc'
 

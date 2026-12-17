@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyBusData, reduceBusMessage } from '../index'
-import { cameraHlsPath, cameraStillPath, liveCameras } from './index'
+import { cameraHlsPath, cameraNames, cameraStillPath, liveCameras } from './index'
 
 const feed = (messages: [string, string][]) =>
   messages.reduce((data, [t, p]) => reduceBusMessage(data, t, p, 0), emptyBusData).real
@@ -53,6 +53,12 @@ describe('liveCameras', () => {
   it('forgets a cleared stream', () => {
     const state = feed([...ws01, ['renewvan/entity/camera/ws01/stream_sub', '']])
     expect(liveCameras(state)).toEqual([])
+  })
+})
+
+describe('cameraNames', () => {
+  it('names each camera, or gives its id', () => {
+    expect(cameraNames({ ws01: { name: 'Front' }, gp5: {} }, ['ws01', 'gp5'])).toBe('Front, gp5')
   })
 })
 

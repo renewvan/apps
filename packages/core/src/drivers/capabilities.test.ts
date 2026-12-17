@@ -13,10 +13,11 @@ function info(driver: string, publishes?: string[]): DriverInfo {
 const ABSENT = { state: 'absent', count: 0, offline: false, controllable: false }
 
 describe('capabilitiesOf', () => {
-  it('reads an empty van as absent for all ten types', () => {
+  it('reads an empty van as absent for every type', () => {
     const caps = capabilitiesOf(emptyRenewvanBusState)
     expect(Object.keys(caps).sort()).toEqual([
       'battery',
+      'camera',
       'charger',
       'gps',
       'heater',
@@ -65,6 +66,7 @@ describe('capabilitiesOf', () => {
       'temperature',
       'tilt',
       'heater',
+      'camera',
     ]
     const caps = capabilitiesOf(
       stateWith({
@@ -79,6 +81,7 @@ describe('capabilitiesOf', () => {
         temperatures: { a: {} as never },
         tilt: { a: {} as never },
         heaters: { a: {} as never },
+        cameras: { a: {} as never },
       }),
     )
     for (const cap of Object.values(caps)) {
