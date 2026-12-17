@@ -96,6 +96,8 @@ export interface BusFields {
   relayOrder: string[]
   /** The van's details as the hub shares them (`renewvan/hub/van`); null until it has. */
   van: VanDetails | null
+  /** The armed switch (`renewvan/hub/armed`); null until the hub has published it. */
+  armed: boolean | null
   /**
    * The van's router as the Live van holds it. It stays out of the bus records, so no fallback
    * Router row joins Devices, and its health reads online whether or not a router Driver is there.
@@ -169,6 +171,7 @@ const BUS_DEFAULTS: BusFields = {
   relayGroupList: null,
   relayOrder: [],
   van: null,
+  armed: null,
   router: liveRouter,
   routerHealth: 'online',
   routerUpdatedAt: Date.now(),
@@ -250,6 +253,7 @@ export function renderSettings(
       relayOrder: fields.relayOrder,
       vanDetails: fields.van,
       winterMode: null,
+      armed: fields.armed,
       entityIcons,
       publish: vi.fn(),
       commands: Object.fromEntries(
