@@ -81,6 +81,7 @@ const NAV_LABELS = [
   'Tanks',
   'Temperature',
   'Map',
+  'Cameras',
   'Controls',
   'Climate',
   'Settings',
@@ -321,6 +322,24 @@ describe('App shell navigation layout', () => {
       await user.click(bar.getByRole('button', { name: 'Levels' }))
 
       expect(window.location.search).toBe('?page=temperature')
+    })
+
+    it('opens the Cameras from Settings › Advanced, and goes back to Settings', async () => {
+      const user = userEvent.setup()
+      await renderAt(PHONE_WIDTH)
+      await user.click(screen.getByTestId('settings-button'))
+
+      await user.click(
+        within(screen.getByTestId('pane-settings')).getByRole('button', { name: /^Cameras/ }),
+      )
+
+      expect(window.location.search).toBe('?page=cameras')
+      const header = within(screen.getByRole('banner'))
+      expect(header.getByRole('heading', { level: 1, name: 'Cameras' })).toBeInTheDocument()
+
+      await user.click(header.getByRole('button', { name: 'Settings' }))
+
+      expect(window.location.search).toBe('?page=settings')
     })
 
     it('opens the Map from Settings › Advanced, and goes back to Settings', async () => {

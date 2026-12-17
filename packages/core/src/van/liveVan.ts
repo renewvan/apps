@@ -53,6 +53,7 @@ import { heaterProbes, sortedSensorIds, type TemperatureProbe } from '../sensors
 import { hubPowerOf, winterModeProblem, type HubPower } from '../winterMode'
 import { sortTankIds } from '../tank'
 import { EMPTY_VAN_DETAILS, type VanDetails } from '../vanDetails'
+import { liveCameras, type LiveCamera } from '../camera'
 
 /**
  * What the Live van is drawn from: the visible van (`visibleState`) and the shared hub settings as
@@ -200,6 +201,8 @@ export interface LiveVan {
   winterMode: { reported: boolean | null; problem: string | null; connected: boolean }
   heaters: Record<string, Heater>
   heaterTrust: Trust
+  /** The cameras, in id order (`liveCameras`). */
+  cameras: LiveCamera[]
   /** The van's router (one per hub: the first id), its Driver's health and when it last spoke. */
   router: {
     id: string | undefined
@@ -459,6 +462,7 @@ export function liveVan(input: LiveVanInput, previous?: LiveVan): LiveVan {
     },
     heaters: state.heaters,
     heaterTrust: trust(heaterDriversOnline(state), demo),
+    cameras: liveCameras(state),
     router: {
       id: routerId,
       record: routerId === undefined ? undefined : state.routers[routerId],

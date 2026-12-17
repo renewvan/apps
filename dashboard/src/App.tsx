@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  Video,
   Droplet,
   Gauge,
   Heater,
@@ -36,6 +37,7 @@ import { isLevelsPage } from '@/components/levels/levelsPages'
 import { HeaterPage, type HeaterPageProps } from '@/components/heater/HeaterPage'
 import { StartPage } from '@/components/start/StartPage'
 import { PowerPage } from '@/components/power/PowerPage'
+import { CamerasPage } from '@/components/cameras/CamerasPage'
 import { useAlertToasts } from '@/hooks/useAlertToasts'
 import { useAlertHistory } from '@/hooks/useAlertHistory'
 import { EntityIconsContext } from '@/hooks/useEntityIcon'
@@ -96,6 +98,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: <Thermometer className="size-5" />,
   },
   { id: 'map', label: 'Map', icon: <Map className="size-5" /> },
+  { id: 'cameras', label: 'Cameras', icon: <Video className="size-5" /> },
   { id: 'switches', label: 'Controls', icon: <ToggleLeft className="size-5" /> },
   { id: 'heater', label: 'Climate', icon: <Heater className="size-5" /> },
   { id: 'settings', label: 'Settings', icon: <Settings className="size-5" /> },
@@ -104,7 +107,7 @@ const NAV_ITEMS: NavItem[] = [
 // The Phone layout's bottom bar, grouped as the mobile app's tabs: Home, Energy, Controls, Levels
 // (Tanks and Temperature as sub-tabs) and Climate. Each tab is the kiosk page it shows, under the
 // mobile app's name; Levels is the only one that is not a page of its own (it shows `tanks` or
-// `temperature`). Settings, Alerts and Map are no tab here: see `PHONE_PUSHED_PAGES`.
+// `temperature`). Settings, Alerts, Map and Cameras are no tab here: see `PHONE_PUSHED_PAGES`.
 const LEVELS_TAB = 'levels'
 const PHONE_NAV_ITEMS: NavItem[] = [
   { id: 'start', label: 'Home', icon: <House className="size-5" /> },
@@ -117,10 +120,12 @@ const PHONE_NAV_ITEMS: NavItem[] = [
 /**
  * The phone's pages pushed over the tabs, as the mobile app's stack screens: no bottom bar, and a
  * navigation bar (back, title) in place of the header. Settings and Alerts open from the header's
- * gear and bell and go back to the tab they came from; the Map opens from Settings and goes back
- * there.
+ * gear and bell and go back to the tab they came from; the Map and Cameras open from Settings and
+ * go back there.
  */
-const PHONE_PUSHED_PAGES = ['settings', 'alerts', 'map']
+const PHONE_PUSHED_PAGES = ['settings', 'alerts', 'map', 'cameras']
+/** The pushed pages Settings opens, with their titles. */
+const PHONE_SETTINGS_PAGES: Record<string, string> = { map: 'Map', cameras: 'Cameras' }
 
 /** The phone's panes: Tanks and Temperature share the Levels pane; every other page has its own. */
 const PHONE_PANES: NavItem[] = [
@@ -245,6 +250,7 @@ function App() {
   // memoised Settings page keeps still.
   const leaveSettings = useStableCallback(() => goToPage(tabPage))
   const openMap = useStableCallback(() => goToPage('map'))
+  const openCameras = useStableCallback(() => goToPage('cameras'))
   const settingsExit = useMemo(
     () => (isMobile ? { label: tabLabel, onExit: leaveSettings } : undefined),
     [isMobile, tabLabel, leaveSettings],
@@ -306,13 +312,13 @@ function App() {
     ) : (
       <>
         <BackButton
-          // The Map is opened from Settings; Settings and Alerts from a tab.
-          label={pushedPage === 'map' ? 'Settings' : tabLabel}
-          onPress={() => goToPage(pushedPage === 'map' ? 'settings' : tabPage)}
+          // The Map and Cameras are opened from Settings; Settings and Alerts from a tab.
+          label={pushedPage in PHONE_SETTINGS_PAGES ? 'Settings' : tabLabel}
+          onPress={() => goToPage(pushedPage in PHONE_SETTINGS_PAGES ? 'settings' : tabPage)}
           className={cn(floatingHeader && 'text-white!')}
         />
         <h1 className={cn('truncate px-2 text-lg font-semibold', floatingHeader && 'text-white')}>
-          {pushedPage === 'map' ? 'Map' : pushedPage === 'alerts' ? 'Alerts' : 'Settings'}
+          {PHONE_SETTINGS_PAGES[pushedPage] ?? (pushedPage === 'alerts' ? 'Alerts' : 'Settings')}
         </h1>
         <div className="flex items-center justify-end gap-1.5">{demoBadge}</div>
       </>
@@ -393,6 +399,8 @@ function App() {
             />
           </Suspense>
         )
+      case 'cameras':
+        return <CamerasPage />
       case 'switches':
         return (
           <RelaysPage onSetRelay={commands.setRelay} onStartWinterMode={commands.startWinterMode} />
@@ -423,6 +431,7 @@ function App() {
             onNavPinnedChange={devNavPin ? setNavPinned : undefined}
             exit={settingsExit}
             onOpenMap={isMobile ? openMap : undefined}
+            onOpenCameras={isMobile ? openCameras : undefined}
           />
         )
       default:

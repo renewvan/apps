@@ -5,6 +5,7 @@ import {
   Cctv,
   Info,
   Map as MapIcon,
+  Video,
   Monitor,
   Settings2,
   Van,
@@ -173,6 +174,8 @@ interface SettingsPageProps {
   exit?: { label: string; onExit: () => void }
   /** Phone only: the Map, which is no bottom-bar tab there, opened from the Advanced group. */
   onOpenMap?: () => void
+  /** Phone only: the Cameras, which are no bottom-bar tab there, opened from the Advanced group. */
+  onOpenCameras?: () => void
 }
 
 /**
@@ -189,8 +192,9 @@ export const SettingsPage = memo(function SettingsPage({
   onNavPinnedChange,
   exit,
   onOpenMap,
+  onOpenCameras,
 }: SettingsPageProps) {
-  const { drivers, relayGroups, demo: demoMode, instances, vanDetails } = useLiveVan()
+  const { drivers, relayGroups, demo: demoMode, instances, vanDetails, cameras } = useLiveVan()
   // Every probe the Start page's sides can read, a heater's external probe included.
   const probes = Object.fromEntries(instances.temperature.map(({ id, record }) => [id, record]))
   const relayGroupList = relayGroups.list
@@ -472,7 +476,7 @@ export const SettingsPage = memo(function SettingsPage({
   }
 
   // The top list, as the mobile app's: Devices and General at the root, then the Hub's screens,
-  // Advanced (About, and a phone's Map) and Profile.
+  // Advanced (About, and a phone's Cameras and Map) and Profile.
   const topList = (
     <>
       {exit === undefined && <h1 className="px-1 text-base font-medium">Settings</h1>}
@@ -519,7 +523,19 @@ export const SettingsPage = memo(function SettingsPage({
               onOpen={() => window.open(FRIGATE_UI_PATH, '_blank', 'noopener')}
             />
           )}
-          {/* The Map is a tab on the kiosk; only a phone, where it is none, opens it from here. */}
+          {/* Cameras and the Map are tabs on the kiosk; only a phone, where they are none, opens them from here. */}
+          {onOpenCameras && (
+            <GroupRow
+              icon={<Video />}
+              label="Cameras"
+              description={
+                cameras.length === 0
+                  ? 'No cameras'
+                  : cameras.map((camera) => camera.name).join(', ')
+              }
+              onOpen={onOpenCameras}
+            />
+          )}
           {onOpenMap && (
             <GroupRow
               icon={<MapIcon />}

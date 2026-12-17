@@ -1,0 +1,154 @@
+import { useMemo } from 'react'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useVideoPlayer, VideoView } from 'expo-video'
+import { cameraHlsPath, cameraStillPath, type LiveCamera } from '@renewvan/core/camera'
+import { useLiveVan } from '@/bus/LiveVanProvider'
+import { useNow } from '@/hooks/useNow'
+import { useSession } from '@/session/SessionProvider'
+import { Empty } from '@/components/settings/kit'
+import { openSettings } from '@/components/settings/routes'
+import { layout, radius, useTheme } from '@/theme'
+
+/** A direct broker connection has no hub to play from. */
+const NO_HUB = "Cameras need a sign-in to the van's hub."
+
+/** How often the list fetches a fresh still. */
+const STILL_REFRESH_MS = 5_000
+
+/**
+ * The hub's origin and the session to send it, for the native image and video players, which do
+ * not share the app's cookie store. Only ever sent to that origin; null without a hub sign-in.
+ */
+function useHubMedia(): { origin: string; headers: Record<string, string> } | null {
+  const { connection } = useSession()
+  const origin = connection?.target.kind === 'hub' ? connection.target.origin : null
+  const cookie = connection?.cookie
+  return useMemo(() => {
+    if (origin === null) return null
+    const headers: Record<string, string> = cookie ? { Cookie: cookie } : {}
+    return { origin, headers }
+  }, [origin, cookie])
+}
+
+/** What covers a camera that cannot show a picture; null when it may. */
+function unavailableText(camera: LiveCamera): string | null {
+  if (camera.reachable === null) return 'Driver offline'
+  return camera.reachable ? null : 'Not reachable'
+}
+
+/** The camera's name, and what is wrong with it, over its picture. */
+function Caption({ camera }: { camera: LiveCamera }) {
+  const problem = unavailableText(camera)
+  return (
+    <>
+      {problem ? (
+        <View style={[StyleSheet.absoluteFill, styles.notice]}>
+          <Text style={styles.noticeText}>{problem}</Text>
+        </View>
+      ) : null}
+      <Text style={styles.name}>{camera.name}</Text>
+    </>
+  )
+}
+
+/**
+ * Settings › Advanced › Cameras: a still of each camera, refreshed every few seconds, so nothing
+ * plays until one is opened (hub#225).
+ */
+export function CamerasView() {
+  const { cameras } = useLiveVan()
+  const hub = useHubMedia()
+  const now = useNow(STILL_REFRESH_MS).getTime()
+  if (hub === null) return <Empty>{NO_HUB}</Empty>
+  if (cameras.length === 0) return <Empty>No cameras yet.</Empty>
+  return cameras.map((camera) => (
+    <Pressable
+      key={camera.id}
+      accessibilityRole="button"
+      accessibilityLabel={[camera.name, unavailableText(camera)].filter(Boolean).join(', ')}
+      onPress={() => openSettings('camera', camera.id)}
+      style={styles.tile}
+    >
+      {camera.reachable ? (
+        <Image
+          // A new URL per refresh: go2rtc serves a fresh frame for each request.
+          source={{
+            uri: `${hub.origin}${cameraStillPath(camera.streamSub)}&t=${now}`,
+            headers: hub.headers,
+          }}
+          testID="camera-still"
+          fadeDuration={0}
+          resizeMode="contain"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      <Caption camera={camera} />
+    </Pressable>
+  ))
+}
+
+/** One camera, live: go2rtc's HLS of its main stream in the native player. */
+export function CameraLiveView({ id }: { id: string }) {
+  const { colors } = useTheme()
+  const camera = useLiveVan().cameras.find((c) => c.id === id)
+  const hub = useHubMedia()
+  if (hub === null) return <Empty>{NO_HUB}</Empty>
+  if (camera === undefined) return <Empty>This camera is not on the bus.</Empty>
+  return (
+    <View style={[styles.live, { backgroundColor: colors.background }]}>
+      <View style={styles.liveVideo}>
+        <LivePlayer
+          uri={`${hub.origin}${cameraHlsPath(camera.streamMain)}`}
+          headers={hub.headers}
+        />
+        <Caption camera={camera} />
+      </View>
+    </View>
+  )
+}
+
+function LivePlayer({ uri, headers }: { uri: string; headers: Record<string, string> }) {
+  const source = useMemo(() => ({ uri, headers, contentType: 'hls' as const }), [uri, headers])
+  const player = useVideoPlayer(source, (p) => {
+    p.muted = true
+    p.play()
+  })
+  return (
+    <VideoView
+      player={player}
+      nativeControls={false}
+      contentFit="contain"
+      style={StyleSheet.absoluteFill}
+    />
+  )
+}
+
+const styles = StyleSheet.create({
+  tile: {
+    aspectRatio: 16 / 9,
+    borderRadius: layout.radius,
+    overflow: 'hidden',
+    backgroundColor: '#000',
+    marginBottom: layout.gap,
+  },
+  notice: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  noticeText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  name: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    color: '#fff',
+    fontSize: 14,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+  },
+  live: { flex: 1, justifyContent: 'center' },
+  liveVideo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
+})
