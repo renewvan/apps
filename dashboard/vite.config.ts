@@ -66,6 +66,9 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
           navigateFallback: '/index.html',
+          // The hub serves other apps under this origin (Frigate's UI, go2rtc's): opening one must reach
+          // Caddy, not get the dashboard's shell from the precache.
+          navigateFallbackDenylist: [/^\/frigate(\/|$)/, /^\/go2rtc(\/|$)/],
           runtimeCaching: [
             {
               // env.js is generated at container start, after the build, so it can never be in the
