@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useVideoPlayer, VideoView } from 'expo-video'
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, House } from 'lucide-react-native'
 import {
   cameraHlsPath,
+  cameraMp4Path,
   cameraStillPath,
   type CameraPtz,
   type LiveCamera,
@@ -97,7 +98,18 @@ export function CamerasView() {
   ))
 }
 
-/** One camera, live: go2rtc's HLS of its main stream in the native player. */
+/**
+ * Where the native player plays a camera live. Android's player holds HLS a few segments behind the
+ * live edge, seconds late against the kiosk's WebRTC, so it plays go2rtc's endless MP4 from a small
+ * buffer instead. iOS keeps HLS: AVPlayer does not play an endless MP4.
+ */
+function liveSource(origin: string, stream: string, headers: Record<string, string>): VideoSource {
+  return Platform.OS === 'android'
+    ? { uri: `${origin}${cameraMp4Path(stream)}`, headers, contentType: 'progressive' }
+    : { uri: `${origin}${cameraHlsPath(stream)}`, headers, contentType: 'hls' }
+}
+
+/** One camera, live: its main stream in the native player. */
 export function CameraLiveView({ id }: { id: string }) {
   const camera = useLiveVan().cameras.find((c) => c.id === id)
   const hub = useHubMedia()
@@ -106,10 +118,7 @@ export function CameraLiveView({ id }: { id: string }) {
   return (
     <>
       <View style={styles.tile}>
-        <LivePlayer
-          uri={`${hub.origin}${cameraHlsPath(camera.streamMain)}`}
-          headers={hub.headers}
-        />
+        <LivePlayer origin={hub.origin} stream={camera.streamMain} headers={hub.headers} />
         <Caption camera={camera} />
       </View>
       {camera.ptz && camera.reachable ? <PtzPad camera={camera} ptz={camera.ptz} /> : null}
@@ -161,10 +170,24 @@ function PtzPad({ camera, ptz }: { camera: LiveCamera; ptz: CameraPtz }) {
   )
 }
 
-function LivePlayer({ uri, headers }: { uri: string; headers: Record<string, string> }) {
-  const source = useMemo(() => ({ uri, headers, contentType: 'hls' as const }), [uri, headers])
+function LivePlayer({
+  origin,
+  stream,
+  headers,
+}: {
+  origin: string
+  stream: string
+  headers: Record<string, string>
+}) {
+  const source = useMemo(() => liveSource(origin, stream, headers), [origin, stream, headers])
   const player = useVideoPlayer(source, (p) => {
     p.muted = true
+    if (Platform.OS === 'android') {
+      // Start on half a second of video and keep about one ahead: live, not smooth.
+      // shortcut: a progressive stream never skips ahead, so each stall adds its length to the delay
+      // until the view is reopened; seek to the buffered end if that shows up on a weak link.
+      p.bufferOptions = { preferredForwardBufferDuration: 1, minBufferForPlayback: 0.5 }
+    }
     p.play()
   })
   return (
@@ -179,6 +202,7 @@ function LivePlayer({ uri, headers }: { uri: string; headers: Record<string, str
 
 const styles = StyleSheet.create({
   tile: {
+    width: '100%',
     aspectRatio: 16 / 9,
     borderRadius: layout.radius,
     overflow: 'hidden',
