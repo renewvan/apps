@@ -210,8 +210,7 @@ function content(view: SettingsView, id: string): ReactNode {
     case 'cameras':
       return <CamerasView />
     case 'camera':
-      // Drawn full-bleed by the screen itself, like the map.
-      return null
+      return <CameraLiveView id={id} />
     case 'automation':
       return <Empty>Automation is not available yet.</Empty>
     case 'connection':
@@ -244,13 +243,6 @@ export function SettingsViewScreen() {
     return (
       <SettingsScreen title={TITLES.map} scroll={false}>
         <VanMap variant="page" />
-      </SettingsScreen>
-    )
-  }
-  if (params.view === 'camera' && id !== undefined) {
-    return (
-      <SettingsScreen title={titleOf('camera', id, data)} scroll={false}>
-        <CameraLiveView id={id} />
       </SettingsScreen>
     )
   }

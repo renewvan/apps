@@ -99,14 +99,13 @@ export function CamerasView() {
 
 /** One camera, live: go2rtc's HLS of its main stream in the native player. */
 export function CameraLiveView({ id }: { id: string }) {
-  const { colors } = useTheme()
   const camera = useLiveVan().cameras.find((c) => c.id === id)
   const hub = useHubMedia()
   if (hub === null) return <Empty>{NO_HUB}</Empty>
   if (camera === undefined) return <Empty>This camera is not on the bus.</Empty>
   return (
-    <View style={[styles.live, { backgroundColor: colors.background }]}>
-      <View style={styles.liveVideo}>
+    <>
+      <View style={styles.tile}>
         <LivePlayer
           uri={`${hub.origin}${cameraHlsPath(camera.streamMain)}`}
           headers={hub.headers}
@@ -114,7 +113,7 @@ export function CameraLiveView({ id }: { id: string }) {
         <Caption camera={camera} />
       </View>
       {camera.ptz && camera.reachable ? <PtzPad camera={camera} ptz={camera.ptz} /> : null}
-    </View>
+    </>
   )
 }
 
@@ -204,9 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     overflow: 'hidden',
   },
-  live: { flex: 1 },
-  liveVideo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
-  ptz: { alignItems: 'center', gap: layout.gap, marginTop: layout.gap * 2 },
+  ptz: { alignItems: 'center', gap: layout.gap, marginTop: layout.gap },
   ptzRow: { flexDirection: 'row', gap: layout.gap },
   ptzButton: {
     width: 56,
