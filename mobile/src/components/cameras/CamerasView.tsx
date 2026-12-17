@@ -1,7 +1,14 @@
 import { useMemo } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { cameraHlsPath, cameraStillPath, type LiveCamera } from '@renewvan/core/camera'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, House } from 'lucide-react-native'
+import {
+  cameraHlsPath,
+  cameraStillPath,
+  type CameraPtz,
+  type LiveCamera,
+} from '@renewvan/core/camera'
+import { useCommands } from '@/bus/commands'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useNow } from '@/hooks/useNow'
 import { useSession } from '@/session/SessionProvider'
@@ -14,6 +21,9 @@ const NO_HUB = "Cameras need a sign-in to the van's hub."
 
 /** How often the list fetches a fresh still: a glance at each camera; tap one for live. */
 const STILL_REFRESH_MS = 30_000
+
+/** One arrow press moves a pan/tilt camera this far, as on the kiosk. */
+const PTZ_STEP_DEG = 15
 
 /**
  * The hub's origin and the session to send it, for the native image and video players, which do
@@ -103,6 +113,51 @@ export function CameraLiveView({ id }: { id: string }) {
         />
         <Caption camera={camera} />
       </View>
+      {camera.ptz && camera.reachable ? <PtzPad camera={camera} ptz={camera.ptz} /> : null}
+    </View>
+  )
+}
+
+/**
+ * Arrows and Home under a pan/tilt camera's picture, as on the kiosk (hub#296). Each arrow asks for
+ * the read-back position plus one step (absolute, never relative: hub#269). Right pans up the scale
+ * and up tilts up it, as the GP5 is mounted.
+ */
+function PtzPad({ camera, ptz }: { camera: LiveCamera; ptz: CameraPtz }) {
+  const { colors } = useTheme()
+  const { setCameraPan, setCameraTilt, homeCamera } = useCommands()
+  const clamp = (deg: number, max: number) => Math.min(Math.max(deg, 0), max)
+  const pan = (dir: 1 | -1) => clamp(ptz.pan + dir * PTZ_STEP_DEG, ptz.panMax)
+  const tilt = (dir: 1 | -1) => clamp(ptz.tilt + dir * PTZ_STEP_DEG, ptz.tiltMax)
+  const pad = (label: string, Icon: typeof House, onPress: () => void, disabled = false) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      android_ripple={{ color: colors.default }}
+      onPress={onPress}
+      style={[styles.ptzButton, { borderColor: colors.border, opacity: disabled ? 0.4 : 1 }]}
+    >
+      <Icon size={22} color={colors.foreground} />
+    </Pressable>
+  )
+  const arrow = (
+    label: string,
+    Icon: typeof House,
+    target: number,
+    at: number,
+    send: typeof setCameraPan,
+  ) => pad(label, Icon, () => send(camera.id, target), target === at)
+  return (
+    <View accessibilityLabel={`Move ${camera.name}`} style={styles.ptz}>
+      {arrow('Tilt up', ChevronUp, tilt(1), ptz.tilt, setCameraTilt)}
+      <View style={styles.ptzRow}>
+        {arrow('Pan left', ChevronLeft, pan(-1), ptz.pan, setCameraPan)}
+        {pad('Home', House, () => homeCamera(camera.id))}
+        {arrow('Pan right', ChevronRight, pan(1), ptz.pan, setCameraPan)}
+      </View>
+      {arrow('Tilt down', ChevronDown, tilt(-1), ptz.tilt, setCameraTilt)}
     </View>
   )
 }
@@ -151,4 +206,15 @@ const styles = StyleSheet.create({
   },
   live: { flex: 1, justifyContent: 'center' },
   liveVideo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
+  ptz: { alignItems: 'center', gap: layout.gap, marginTop: layout.gap * 2 },
+  ptzRow: { flexDirection: 'row', gap: layout.gap },
+  ptzButton: {
+    width: 56,
+    height: 56,
+    borderWidth: 1,
+    borderRadius: radius['3xl'],
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 })
