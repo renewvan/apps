@@ -5,7 +5,11 @@ import { cameraStillPath, type LiveCamera } from '@renewvan/core/camera'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useNow } from '@/hooks/useNow'
+import { MAP_GLASS } from '@/components/map/mapGlass'
 import { CameraStream } from './CameraStream'
+
+// The Map's zoom buttons: the same glass, size and corner, so overlay controls look alike.
+const OVERLAY_BUTTON = `size-11! min-h-11! min-w-11! ${MAP_GLASS}`
 
 /** How often a phone's still list fetches a fresh frame. */
 const STILL_REFRESH_MS = 5_000
@@ -69,9 +73,10 @@ export function CamerasPage() {
         <Caption camera={open} />
         <Button
           isIconOnly
+          variant="secondary"
           aria-label={`Close ${open.name}`}
           onPress={() => setOpenId(null)}
-          className="absolute top-3 right-3 bg-black/60 text-white"
+          className={`absolute top-4 right-4 z-10 ${OVERLAY_BUTTON}`}
         >
           <X aria-hidden="true" className="size-5" />
         </Button>
