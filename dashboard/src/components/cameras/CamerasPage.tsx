@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@heroui/react'
-import { Video, X } from 'lucide-react'
-import { cameraStillPath, type LiveCamera } from '@renewvan/core/camera'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, House, Video, X } from 'lucide-react'
+import { cameraStillPath, type CameraPtz, type LiveCamera } from '@renewvan/core/camera'
+import { useCommands } from '@/hooks/useCommands'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useNow } from '@/hooks/useNow'
@@ -10,6 +11,9 @@ import { CameraStream } from './CameraStream'
 
 // The Map's zoom buttons: the same glass, size and corner, so overlay controls look alike.
 const OVERLAY_BUTTON = `size-11! min-h-11! min-w-11! ${MAP_GLASS}`
+
+/** One arrow press, in degrees (hub#269). */
+const PTZ_STEP_DEG = 15
 
 /** How often a phone's still list fetches a fresh frame. */
 const STILL_REFRESH_MS = 5_000
@@ -84,6 +88,8 @@ export function CamerasPage() {
               <X aria-hidden="true" className="size-5" />
             </Button>
           </div>
+          {/* No controls on the phone in v1 (hub#269). */}
+          {!isMobile && open.ptz && open.reachable && <PtzPad camera={open} ptz={open.ptz} />}
         </CameraStream>
       </section>
     )
@@ -114,6 +120,85 @@ export function CamerasPage() {
         </button>
       ))}
     </section>
+  )
+}
+
+/**
+ * Arrows and Home over a pan/tilt camera's picture. Each arrow asks for the read-back position plus
+ * one step (absolute, never relative: hub#269). Right pans up the scale and up tilts up it, as the
+ * GP5 is mounted.
+ */
+function PtzPad({ camera, ptz }: { camera: LiveCamera; ptz: CameraPtz }) {
+  const { setCameraPan, setCameraTilt, homeCamera } = useCommands()
+  const clamp = (deg: number, max: number) => Math.min(Math.max(deg, 0), max)
+  const pan = (dir: 1 | -1) => clamp(ptz.pan + dir * PTZ_STEP_DEG, ptz.panMax)
+  const tilt = (dir: 1 | -1) => clamp(ptz.tilt + dir * PTZ_STEP_DEG, ptz.tiltMax)
+  const arrows = [
+    {
+      label: 'Tilt up',
+      Icon: ChevronUp,
+      cell: 'col-start-2 row-start-1',
+      target: tilt(1),
+      at: ptz.tilt,
+      send: setCameraTilt,
+    },
+    {
+      label: 'Pan left',
+      Icon: ChevronLeft,
+      cell: 'col-start-1 row-start-2',
+      target: pan(-1),
+      at: ptz.pan,
+      send: setCameraPan,
+    },
+    {
+      label: 'Pan right',
+      Icon: ChevronRight,
+      cell: 'col-start-3 row-start-2',
+      target: pan(1),
+      at: ptz.pan,
+      send: setCameraPan,
+    },
+    {
+      label: 'Tilt down',
+      Icon: ChevronDown,
+      cell: 'col-start-2 row-start-3',
+      target: tilt(-1),
+      at: ptz.tilt,
+      send: setCameraTilt,
+    },
+  ]
+  return (
+    <div
+      role="group"
+      aria-label={`Move ${camera.name}`}
+      className="absolute right-3 bottom-3 z-10 grid grid-cols-3 grid-rows-3 gap-2"
+    >
+      {arrows.map(({ label, Icon, cell, target, at, send }) => (
+        <div key={label} className={cell}>
+          <Button
+            isIconOnly
+            variant="secondary"
+            aria-label={label}
+            isDisabled={target === at}
+            onPress={() => send(camera.id, target)}
+            className={OVERLAY_BUTTON}
+          >
+            <Icon aria-hidden="true" className="size-5" />
+          </Button>
+        </div>
+      ))}
+      <div className="col-start-2 row-start-2">
+        <Button
+          isIconOnly
+          variant="secondary"
+          aria-label="Home"
+          onPress={() => homeCamera(camera.id)}
+          className={OVERLAY_BUTTON}
+        >
+          <House aria-hidden="true" className="size-5" />
+        </Button>
+      </div>
+    </div>
   )
 }
 

@@ -2,7 +2,7 @@
 // pictures are. Video never travels on the bus: each app plays a camera's streams through the hub's
 // same-origin go2rtc, `/go2rtc` (hub#270), behind the hub login.
 
-import { isCompleteCamera, type RenewvanBusState } from '../types'
+import { isCompleteCamera, type Camera, type RenewvanBusState } from '../types'
 import { compareInstanceIds } from '../power'
 
 /** One camera on screen. */
@@ -14,6 +14,23 @@ export interface LiveCamera {
   streamSub: string
   /** Whether the camera answers; null while its Driver is offline, whose last word is stale. */
   reachable: boolean | null
+  /** Pan/tilt, in whole degrees as read back from the camera; null when it can't be moved. */
+  ptz: CameraPtz | null
+}
+
+export interface CameraPtz {
+  pan: number
+  tilt: number
+  panMax: number
+  tiltMax: number
+}
+
+function cameraPtz(c: Camera): CameraPtz | null {
+  const { pan_deg: pan, tilt_deg: tilt, pan_max_deg: panMax, tilt_max_deg: tiltMax } = c
+  if (pan === undefined || tilt === undefined || panMax === undefined || tiltMax === undefined) {
+    return null
+  }
+  return { pan, tilt, panMax, tiltMax }
 }
 
 /** The complete cameras in id order. */
@@ -27,6 +44,7 @@ export function liveCameras(state: Pick<RenewvanBusState, 'cameras' | 'drivers'>
       streamMain: c.stream_main,
       streamSub: c.stream_sub,
       reachable: state.drivers[c.driver]?.health === 'offline' ? null : c.reachable,
+      ptz: cameraPtz(c),
     }))
 }
 

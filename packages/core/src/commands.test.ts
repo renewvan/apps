@@ -207,6 +207,20 @@ describe('buildCommands', () => {
     expect(publish).toHaveBeenCalledTimes(2)
   })
 
+  it('publishes absolute camera angles and home on the camera /set topics', () => {
+    const { publish, commands } = setup()
+
+    commands.setCameraPan('gp5', 134)
+    commands.setCameraTilt('gp5', 44)
+    commands.homeCamera('gp5')
+
+    expect(publish.mock.calls).toEqual([
+      ['renewvan/entity/camera/gp5/pan_deg/set', '134'],
+      ['renewvan/entity/camera/gp5/tilt_deg/set', '44'],
+      ['renewvan/entity/camera/gp5/home/set', 'true'],
+    ])
+  })
+
   it('publishes an entity icon as a key and a name on the hub icons topic', () => {
     const { publish, commands } = setup()
 
