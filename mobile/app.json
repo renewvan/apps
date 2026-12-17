@@ -52,6 +52,7 @@
         }
       ],
       "@maplibre/maplibre-react-native",
+      "expo-video",
       "expo-updates",
       [
         "expo-location",

@@ -6,6 +6,7 @@ import {
   Monitor,
   Repeat2,
   Settings2,
+  Video,
   Wifi,
   Workflow,
 } from 'lucide-react-native'
@@ -37,7 +38,7 @@ export function SettingsHome() {
   const { settled } = useRenewvanBus()
   const { openCount } = useAlerts()
   const { alertsEnabled } = usePreferences()
-  const { vanDetails } = useLiveVan()
+  const { vanDetails, cameras } = useLiveVan()
   const icon = { size: 22, color: colors.muted }
   return (
     <SettingsScreen title="Settings">
@@ -82,6 +83,14 @@ export function SettingsHome() {
         />
       </Group>
       <Group title="Advanced">
+        <NavRow
+          icon={<Video {...icon} />}
+          label="Cameras"
+          description={
+            cameras.length === 0 ? 'No cameras' : cameras.map((camera) => camera.name).join(', ')
+          }
+          onPress={() => openSettings('cameras')}
+        />
         <NavRow
           icon={<MapIcon {...icon} />}
           label="Map"

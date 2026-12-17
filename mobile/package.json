@@ -26,6 +26,7 @@
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
     "expo-updates": "~57.0.28",
+    "expo-video": "~57.0.5",
     "heroui-native": "^1.0.11",
     "lucide-react-native": "^1.73.0",
     "mqtt": "catalog:",

@@ -37,6 +37,7 @@ import { DirectControlView } from '@/components/ble/DirectControlView'
 import { BatteryChoiceView } from '@/components/power/BatteryChoiceView'
 import { HubWakeView } from '@/components/ble/HubWakeView'
 import { VanMap } from '@/components/map/VanMap'
+import { CameraLiveView, CamerasView } from '@/components/cameras/CamerasView'
 import { Empty, SettingsScreen } from './kit'
 import { ClimatePageView, LevelsPageView } from './pages'
 import { isSettingsView, type SettingsView } from './routes'
@@ -78,6 +79,8 @@ const TITLES: Record<SettingsView, string> = {
   tailscale: 'Tailscale',
   van: 'Van',
   map: 'Map',
+  cameras: 'Cameras',
+  camera: 'Camera',
   automation: 'Automation',
   connection: 'Connection',
   'hub-wake': 'Wake hub',
@@ -96,6 +99,7 @@ function titleOf(view: SettingsView, id: string | undefined, data: SettingsData)
       return fluid ? FLUID_LABELS[fluid] : id
     }
     if (view === 'relay-group') return id
+    if (view === 'camera') return state.cameras[id]?.name ?? id
     if (view === 'instance') {
       const instance = parseInstanceKey(id)
       if (instance === undefined) return TITLES.instance
@@ -127,6 +131,7 @@ const NEEDS_ID: readonly SettingsView[] = [
   'tank',
   'instance',
   'relay-group',
+  'camera',
 ]
 
 function content(view: SettingsView, id: string): ReactNode {
@@ -202,6 +207,11 @@ function content(view: SettingsView, id: string): ReactNode {
     case 'map':
       // Drawn full-bleed by the screen itself (see below), never inside the scrolling column.
       return null
+    case 'cameras':
+      return <CamerasView />
+    case 'camera':
+      // Drawn full-bleed by the screen itself, like the map.
+      return null
     case 'automation':
       return <Empty>Automation is not available yet.</Empty>
     case 'connection':
@@ -234,6 +244,13 @@ export function SettingsViewScreen() {
     return (
       <SettingsScreen title={TITLES.map} scroll={false}>
         <VanMap variant="page" />
+      </SettingsScreen>
+    )
+  }
+  if (params.view === 'camera' && id !== undefined) {
+    return (
+      <SettingsScreen title={titleOf('camera', id, data)} scroll={false}>
+        <CameraLiveView id={id} />
       </SettingsScreen>
     )
   }

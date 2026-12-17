@@ -40,6 +40,8 @@ export const SETTINGS_VIEWS = [
   'tailscale',
   'van',
   'map',
+  'cameras',
+  'camera',
   'automation',
   'connection',
   'hub-wake',
