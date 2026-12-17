@@ -1,11 +1,22 @@
 import { useState } from 'react'
 import { Button } from '@heroui/react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, House, Video, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  House,
+  Video,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { cameraStillPath, type CameraPtz, type LiveCamera } from '@renewvan/core/camera'
 import { useCommands } from '@/hooks/useCommands'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useLiveVan } from '@/hooks/useLiveVan'
 import { useNow } from '@/hooks/useNow'
+import { isKiosk } from '@/lib/kiosk'
 import { MAP_GLASS } from '@/components/map/mapGlass'
 import { CameraStream } from './CameraStream'
 
@@ -65,33 +76,7 @@ export function CamerasPage() {
 
   if (open) {
     return (
-      <section
-        aria-label={open.name}
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
-      >
-        <CameraStream
-          stream={open.streamMain}
-          stillStream={open.streamSub}
-          className="min-h-0 flex-1"
-        >
-          <Caption camera={open} />
-          {/* Positioned by a wrapper, as the Map's zoom buttons are: HeroUI's Button sets its own
-              `position`, which would win over `absolute`. */}
-          <div className="absolute top-3 right-3 z-10">
-            <Button
-              isIconOnly
-              variant="secondary"
-              aria-label={`Close ${open.name}`}
-              onPress={() => setOpenId(null)}
-              className={OVERLAY_BUTTON}
-            >
-              <X aria-hidden="true" className="size-5" />
-            </Button>
-          </div>
-          {/* No controls on the phone in v1 (hub#269). */}
-          {!isMobile && open.ptz && open.reachable && <PtzPad camera={open} ptz={open.ptz} />}
-        </CameraStream>
-      </section>
+      <OpenCamera key={open.id} camera={open} showPtz={!isMobile} onClose={() => setOpenId(null)} />
     )
   }
 
@@ -119,6 +104,69 @@ export function CamerasPage() {
           </CameraStream>
         </button>
       ))}
+    </section>
+  )
+}
+
+/**
+ * One camera's main stream, filling the page. It opens muted; a speaker toggle unmutes it where the
+ * stream has sound, never on the kiosk (hub#292). Only one camera is ever open, so only one plays sound.
+ */
+function OpenCamera({
+  camera,
+  showPtz,
+  onClose,
+}: {
+  camera: LiveCamera
+  showPtz: boolean
+  onClose: () => void
+}) {
+  const [muted, setMuted] = useState(true)
+  const [hasAudio, setHasAudio] = useState(false)
+  return (
+    <section
+      aria-label={camera.name}
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
+      <CameraStream
+        stream={camera.streamMain}
+        stillStream={camera.streamSub}
+        className="min-h-0 flex-1"
+        muted={muted}
+        onAudio={setHasAudio}
+      >
+        <Caption camera={camera} />
+        {/* Positioned by a wrapper, as the Map's zoom buttons are: HeroUI's Button sets its own
+            `position`, which would win over `absolute`. */}
+        <div className="absolute top-3 right-3 z-10 flex gap-2">
+          {hasAudio && !isKiosk && (
+            <Button
+              isIconOnly
+              variant="secondary"
+              aria-label={muted ? `Unmute ${camera.name}` : `Mute ${camera.name}`}
+              onPress={() => setMuted((m) => !m)}
+              className={OVERLAY_BUTTON}
+            >
+              {muted ? (
+                <VolumeX aria-hidden="true" className="size-5" />
+              ) : (
+                <Volume2 aria-hidden="true" className="size-5" />
+              )}
+            </Button>
+          )}
+          <Button
+            isIconOnly
+            variant="secondary"
+            aria-label={`Close ${camera.name}`}
+            onPress={onClose}
+            className={OVERLAY_BUTTON}
+          >
+            <X aria-hidden="true" className="size-5" />
+          </Button>
+        </div>
+        {/* No controls on the phone in v1 (hub#269). */}
+        {showPtz && camera.ptz && camera.reachable && <PtzPad camera={camera} ptz={camera.ptz} />}
+      </CameraStream>
     </section>
   )
 }
