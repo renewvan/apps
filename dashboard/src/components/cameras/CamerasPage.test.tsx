@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { CommandsContext } from '@/hooks/useCommands'
@@ -7,6 +7,21 @@ import { stubMatchMedia, type MatchMediaStub } from '@/test/matchMedia'
 import { testLiveVan } from '@/test/liveVan'
 import { LiveVanContext } from '@/hooks/useLiveVan'
 import { CamerasPage } from './CamerasPage'
+
+const kiosk = vi.hoisted(() => ({ isKiosk: false }))
+vi.mock('@/lib/kiosk', () => kiosk)
+
+type Player = HTMLElement & { mseCodecs: string; video: HTMLVideoElement }
+
+/** The open stream starts playing over MSE with go2rtc's FLAC, as WS01 and the GP5 do. */
+function playWithSound(container: HTMLElement): Player {
+  const player = container.querySelector('renewvan-camera-stream') as Player
+  player.mseCodecs = 'avc1.640029,flac'
+  act(() => {
+    player.video.dispatchEvent(new Event('playing'))
+  })
+  return player
+}
 
 const camera = (name: string, reachable: boolean) => ({
   driver: 'camera',
@@ -17,7 +32,10 @@ const camera = (name: string, reachable: boolean) => ({
 })
 
 let media: MatchMediaStub | undefined
-afterEach(() => media?.restore())
+afterEach(() => {
+  media?.restore()
+  kiosk.isKiosk = false
+})
 
 function renderAt(width: number) {
   media = stubMatchMedia(width)
@@ -83,6 +101,37 @@ describe('CamerasPage', () => {
     expect(commands.homeCamera).toHaveBeenCalledWith('gp5')
     // Already at the top of the tilt range.
     expect(screen.getByRole('button', { name: 'Tilt up' })).toBeDisabled()
+  })
+
+  it('opens muted and offers sound once the stream turns out to have it', async () => {
+    const { container } = renderAt(1280)
+    await userEvent.click(screen.getByRole('button', { name: 'Open Front' }))
+    expect(screen.queryByRole('button', { name: 'Unmute Front' })).not.toBeInTheDocument()
+
+    const player = playWithSound(container)
+    expect(player.video.muted).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Unmute Front' }))
+    expect(player.video.muted).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Mute Front' }))
+    expect(player.video.muted).toBe(true)
+  })
+
+  it('offers no sound for a stream without audio, or on the kiosk', async () => {
+    const { container, unmount } = renderAt(1280)
+    await userEvent.click(screen.getByRole('button', { name: 'Open Front' }))
+    const player = container.querySelector('renewvan-camera-stream') as Player
+    act(() => {
+      player.video.dispatchEvent(new Event('playing'))
+    })
+    expect(screen.queryByRole('button', { name: 'Unmute Front' })).not.toBeInTheDocument()
+    unmount()
+    media?.restore()
+
+    kiosk.isKiosk = true
+    const kioskView = renderAt(1280)
+    await userEvent.click(screen.getByRole('button', { name: 'Open Front' }))
+    playWithSound(kioskView.container)
+    expect(screen.queryByRole('button', { name: 'Unmute Front' })).not.toBeInTheDocument()
   })
 
   it('shows no pad for a camera that cannot be moved', async () => {
