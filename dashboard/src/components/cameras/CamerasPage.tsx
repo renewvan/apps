@@ -69,17 +69,22 @@ export function CamerasPage() {
           stream={open.streamMain}
           stillStream={open.streamSub}
           className="min-h-0 flex-1"
-        />
-        <Caption camera={open} />
-        <Button
-          isIconOnly
-          variant="secondary"
-          aria-label={`Close ${open.name}`}
-          onPress={() => setOpenId(null)}
-          className={`absolute top-4 right-4 z-10 ${OVERLAY_BUTTON}`}
         >
-          <X aria-hidden="true" className="size-5" />
-        </Button>
+          <Caption camera={open} />
+          {/* Positioned by a wrapper, as the Map's zoom buttons are: HeroUI's Button sets its own
+              `position`, which would win over `absolute`. */}
+          <div className="absolute top-3 right-3 z-10">
+            <Button
+              isIconOnly
+              variant="secondary"
+              aria-label={`Close ${open.name}`}
+              onPress={() => setOpenId(null)}
+              className={OVERLAY_BUTTON}
+            >
+              <X aria-hidden="true" className="size-5" />
+            </Button>
+          </div>
+        </CameraStream>
       </section>
     )
   }
@@ -103,8 +108,9 @@ export function CamerasPage() {
             stream={camera.streamSub}
             stillStream={camera.streamSub}
             className="size-full"
-          />
-          <Caption camera={camera} />
+          >
+            <Caption camera={camera} />
+          </CameraStream>
         </button>
       ))}
     </section>
