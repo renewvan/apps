@@ -63,14 +63,3 @@ export const cameraStillPath = (stream: string) => `${GO2RTC_PATH}/api/frame.jpe
 
 /** go2rtc's player WebSocket for the stream (WebRTC signalling or MSE). */
 export const cameraWsPath = (stream: string) => `${GO2RTC_PATH}/api/ws${src(stream)}`
-
-/** The stream as HLS, for a native player. */
-export const cameraHlsPath = (stream: string) => `${GO2RTC_PATH}/api/stream.m3u8${src(stream)}`
-
-/**
- * The stream as one endless fragmented MP4, for a native player that plays it progressively. Its
- * audio is the camera's G.711 repackaged as FLAC by go2rtc itself (`mp4=flac`, no ffmpeg): MP4 has
- * no G.711 a player takes (hub#292).
- */
-export const cameraMp4Path = (stream: string) =>
-  `${GO2RTC_PATH}/api/stream.mp4${src(stream)}&mp4=flac`
