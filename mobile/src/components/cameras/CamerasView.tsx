@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     overflow: 'hidden',
   },
-  live: { flex: 1, justifyContent: 'center' },
+  live: { flex: 1 },
   liveVideo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
   ptz: { alignItems: 'center', gap: layout.gap, marginTop: layout.gap * 2 },
   ptzRow: { flexDirection: 'row', gap: layout.gap },
