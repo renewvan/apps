@@ -1,7 +1,16 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEvent } from 'expo'
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, House } from 'lucide-react-native'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  House,
+  Volume2,
+  VolumeX,
+} from 'lucide-react-native'
 import {
   cameraHlsPath,
   cameraMp4Path,
@@ -118,7 +127,12 @@ export function CameraLiveView({ id }: { id: string }) {
   return (
     <>
       <View style={styles.tile}>
-        <LivePlayer origin={hub.origin} stream={camera.streamMain} headers={hub.headers} />
+        <LivePlayer
+          origin={hub.origin}
+          stream={camera.streamMain}
+          headers={hub.headers}
+          name={camera.name}
+        />
         <Caption camera={camera} />
       </View>
       {camera.ptz && camera.reachable ? <PtzPad camera={camera} ptz={camera.ptz} /> : null}
@@ -170,14 +184,20 @@ function PtzPad({ camera, ptz }: { camera: LiveCamera; ptz: CameraPtz }) {
   )
 }
 
+/**
+ * The native player, opened muted. A speaker toggle over the picture unmutes it once the stream
+ * turns out to have sound (hub#292); only one camera is ever open, so only one plays sound.
+ */
 function LivePlayer({
   origin,
   stream,
   headers,
+  name,
 }: {
   origin: string
   stream: string
   headers: Record<string, string>
+  name: string
 }) {
   const source = useMemo(() => liveSource(origin, stream, headers), [origin, stream, headers])
   const player = useVideoPlayer(source, (p) => {
@@ -190,13 +210,34 @@ function LivePlayer({
     }
     p.play()
   })
+  const { availableAudioTracks } = useEvent(player, 'availableAudioTracksChange', {
+    availableAudioTracks: player.availableAudioTracks,
+  })
+  const [muted, setMuted] = useState(true)
+  const toggleSound = () => {
+    player.muted = !muted
+    setMuted(!muted)
+  }
   return (
-    <VideoView
-      player={player}
-      nativeControls={false}
-      contentFit="contain"
-      style={StyleSheet.absoluteFill}
-    />
+    <>
+      <VideoView
+        player={player}
+        nativeControls={false}
+        contentFit="contain"
+        style={StyleSheet.absoluteFill}
+      />
+      {availableAudioTracks.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={muted ? `Unmute ${name}` : `Mute ${name}`}
+          onPress={toggleSound}
+          hitSlop={8}
+          style={styles.sound}
+        >
+          {muted ? <VolumeX size={22} color="#fff" /> : <Volume2 size={22} color="#fff" />}
+        </Pressable>
+      ) : null}
+    </>
   )
 }
 
@@ -226,6 +267,17 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: radius.xl,
     overflow: 'hidden',
+  },
+  sound: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 44,
+    height: 44,
+    borderRadius: radius['3xl'],
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   ptz: { alignItems: 'center', gap: layout.gap, marginTop: layout.gap },
   ptzRow: { flexDirection: 'row', gap: layout.gap },

@@ -5,7 +5,11 @@ import { CameraLiveView, CamerasView } from './CamerasView'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
 jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }))
-jest.mock('expo-video', () => ({ useVideoPlayer: jest.fn(), VideoView: () => null }))
+const mockPlayer = { muted: true, availableAudioTracks: [] as unknown[] }
+jest.mock('expo-video', () => ({ useVideoPlayer: () => mockPlayer, VideoView: () => null }))
+jest.mock('expo', () => ({
+  useEvent: (_player: unknown, _event: string, initial: unknown) => initial,
+}))
 jest.mock('@/components/native')
 jest.mock('lucide-react-native', () => new Proxy({ __esModule: true }, { get: () => () => null }))
 jest.mock('uniwind', () => ({ useUniwind: () => ({ theme: 'light' }) }))
@@ -91,6 +95,20 @@ describe('CameraLiveView', () => {
     expect(mockCommands.homeCamera).toHaveBeenCalledWith('gp5')
     // Already at the top of the tilt range.
     expect(screen.getByLabelText('Tilt up')).toBeDisabled()
+  })
+
+  it('opens muted and offers sound only for a stream that has it', async () => {
+    mockPlayer.availableAudioTracks = []
+    await renderLive(camera(true))
+    expect(screen.queryByLabelText('Unmute gp5')).toBeNull()
+
+    mockPlayer.availableAudioTracks = [{ id: '1', label: 'flac', language: 'und' }]
+    await renderLive(camera(true))
+    expect(mockPlayer.muted).toBe(true)
+    await fireEvent.press(screen.getByLabelText('Unmute gp5'))
+    expect(mockPlayer.muted).toBe(false)
+    await fireEvent.press(screen.getByLabelText('Mute gp5'))
+    expect(mockPlayer.muted).toBe(true)
   })
 
   it('shows no pad for a camera that cannot be moved, or is not reachable', async () => {
