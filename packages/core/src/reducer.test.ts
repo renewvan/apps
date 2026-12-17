@@ -842,6 +842,18 @@ describe('winter mode', () => {
   })
 })
 
+describe('armed', () => {
+  const armed = (...payloads: string[]) =>
+    feed(payloads.map((p): Message => ['renewvan/hub/armed', p])).armed
+
+  it('is unknown until the retained topic arrives, then reads a JSON boolean', () => {
+    expect(emptyBusData.armed).toBeNull()
+    expect(armed('false')).toBe(false)
+    expect(armed('false', 'true')).toBe(true)
+    expect(armed('false', '"true"')).toBeNull()
+  })
+})
+
 describe('entity icons', () => {
   const icons = (...payloads: string[]) =>
     feed(payloads.map((p): Message => ['renewvan/hub/icons', p])).entityIcons

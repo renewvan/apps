@@ -568,6 +568,26 @@ describe('SettingsPage Alerts', () => {
 
     expect(storedPreference(useAlertsEnabled)).toBe(false)
   })
+
+  it('reads an unreported armed switch as armed, as the hub does, and disarms it', async () => {
+    const setArmed = vi.fn()
+    const { user } = renderSettings({ armed: null, setArmed })
+    await openAlerts(user)
+
+    await user.click(screen.getByRole('switch', { name: /^Person alerts/ }))
+
+    expect(setArmed).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
+  it('arms a disarmed hub', async () => {
+    const setArmed = vi.fn()
+    const { user } = renderSettings({ armed: false, setArmed })
+    await openAlerts(user)
+
+    await user.click(screen.getByRole('switch', { name: /^Person alerts/ }))
+
+    expect(setArmed).toHaveBeenCalledExactlyOnceWith(true)
+  })
 })
 
 describe('SettingsPage Demo mode', () => {

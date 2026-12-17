@@ -24,6 +24,7 @@ import {
   TOPIC_PRIMARY_BATTERY,
   TOPIC_STARTER_BATTERY,
   TOPIC_WINTER_MODE,
+  TOPIC_ARMED,
   TOPIC_RELAY_GROUP_LIST,
   TOPIC_VAN_DETAILS,
   TOPIC_RELAY_GROUPS,
@@ -51,6 +52,7 @@ export const emptyBusData: BusData = {
   vanDetails: null,
   relayOrder: [],
   winterMode: null,
+  armed: null,
 }
 
 /**
@@ -261,6 +263,11 @@ function parseBatteryChoice(payload: string): string | null {
 }
 
 /** A JSON array's non-empty strings, each once, in order; anything else reads as null. */
+/** A JSON boolean; anything else reads as not known (null), never as false. */
+function parseBoolean(payload: string): boolean | null {
+  return payload === 'true' ? true : payload === 'false' ? false : null
+}
+
 function parseStringList(payload: string): string[] | null {
   const value = parseValue(payload)
   return Array.isArray(value) ? [...new Set(value.filter(isNonEmptyString))] : null
@@ -494,12 +501,9 @@ export function reduceBusMessage(
     case TOPIC_RELAY_ORDER:
       return withField(prev, 'relayOrder', parseStringList(payload) ?? [])
     case TOPIC_WINTER_MODE:
-      // A JSON boolean; anything else reads as not known (null), never as false.
-      return withField(
-        prev,
-        'winterMode',
-        payload === 'true' ? true : payload === 'false' ? false : null,
-      )
+      return withField(prev, 'winterMode', parseBoolean(payload))
+    case TOPIC_ARMED:
+      return withField(prev, 'armed', parseBoolean(payload))
   }
   const real = applyMessage(
     prev.real,

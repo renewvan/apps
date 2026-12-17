@@ -91,11 +91,20 @@ Each new alert is also a system notification (channel "Alerts"; tapping it opens
 Settings › Alerts switches that off. Muting only stops the notifications: the log still
 records. The first alert asks the phone for permission, as does switching the setting back on.
 
-These are **local** notifications: the app posts them while its process is alive and connected to
-the van (in front, or recently backgrounded). Android suspends a backgrounded app's socket, so a
-phone in a pocket for hours, or an app that was swiped away, hears nothing. Remote push (FCM) needs
-a sender on the hub watching the same topics and a registered token per phone; that does not exist
-yet.
+On Android the van's alerts are **pushed** by the hub (hub ADR 0041): its `notifier` runs the same
+rules, adds a camera unreachable and a person Detection (while Settings › Alerts › Person alerts,
+the hub's shared armed switch, is on), and sends them through the hub's own ntfy. A foreground
+service (`modules/alert-stream`, "Listening for van alerts") holds that stream at
+`http://<the host you signed in to>:2586` with the read token the hub hands over in `/env.js`, so
+alerts arrive with the app closed, over the van LAN or Tailscale, and it restarts after a reboot. It
+asks once to skip battery optimization; Settings › Alerts offers it again while Android still
+restricts the app. Each alert is one notification; a resolved alert is taken down, and tapping a
+person alert opens it in Frigate. The app itself then posts only its own link alerts and the demo
+van's. The service runs while signed in to a hub with alert notifications on.
+
+On iOS, a direct broker connection, or a hub that hands over no token, the notifications are
+**local**: the app posts every alert itself while its process is alive and connected to the van.
+iOS has no cloud-free way to wake an app, so a phone in a pocket hears nothing there.
 
 ### Hub wake and Direct control
 

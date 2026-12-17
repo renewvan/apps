@@ -14,6 +14,7 @@ import {
   TOPIC_RELAY_ORDER_SET,
   TOPIC_VAN_DETAILS_SET,
   TOPIC_WINTER_MODE_SET,
+  TOPIC_ARMED_SET,
 } from './topics'
 import type { AutoSleepTimeoutMinutes, HeaterMode, TemperatureUnit } from './types'
 import type { VanDetails } from './vanDetails'
@@ -101,6 +102,8 @@ export interface Commands {
    * ever `true`: Winter mode ends with Hub wake, never with a Command. Not sent in Demo mode.
    */
   startWinterMode: () => void
+  /** Arms (`true`) or disarms the hub's person alerts; every other alert is pushed either way. */
+  setArmed: (armed: boolean) => void
 }
 
 /** Binds every Command to `publish`. Pure: build once, share everywhere. */
@@ -141,5 +144,6 @@ export function buildCommands(publish: Publish): Commands {
     // The one bare payload: the kiosk plugin's power topic takes `on` / `off`, not JSON.
     setKioskDisplayPower: (on) => publish(TOPIC_DISPLAY_POWER_SET, on ? 'on' : 'off'),
     startWinterMode: () => send(TOPIC_WINTER_MODE_SET, true),
+    setArmed: (armed) => send(TOPIC_ARMED_SET, armed),
   }
 }

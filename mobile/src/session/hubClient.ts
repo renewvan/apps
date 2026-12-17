@@ -9,6 +9,8 @@ export interface BrokerConfig {
   url: string
   username?: string
   password?: string
+  /** The hub's ntfy read token for the pushed alerts (hub ADR 0041); a hub sign-in only. */
+  ntfyToken?: string
 }
 
 export type SignInResult =
@@ -99,6 +101,7 @@ export async function fetchBrokerConfig(origin: string): Promise<BrokerConfigRes
       url: resolveBrokerUrl(origin, env.url),
       username: env.username,
       password: env.password,
+      ntfyToken: env.ntfyToken,
     },
   }
 }

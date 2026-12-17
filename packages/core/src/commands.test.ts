@@ -15,6 +15,14 @@ describe('buildCommands', () => {
     expect(publish).toHaveBeenCalledExactlyOnceWith('renewvan/hub/winter-mode/set', 'true')
   })
 
+  it('arms and disarms with a JSON boolean on renewvan/hub/armed/set', () => {
+    const { publish, commands } = setup()
+
+    commands.setArmed(false)
+
+    expect(publish).toHaveBeenCalledExactlyOnceWith('renewvan/hub/armed/set', 'false')
+  })
+
   it('publishes brightness as a JSON number on the hyphenated /set topic', () => {
     const { publish, commands } = setup()
 
@@ -353,6 +361,10 @@ describe('commandAllowed', () => {
 
   it("lets the van's details through in Demo mode: they describe the real vehicle, which Demo does not simulate", () => {
     expect(commandAllowed(true, 'renewvan/hub/van/set')).toBe(true)
+  })
+
+  it("lets the armed switch through in Demo mode: it is the real hub's person alerts", () => {
+    expect(commandAllowed(true, 'renewvan/hub/armed/set')).toBe(true)
   })
 
   it('lets kiosk Commands, the battery choices and the Demo switch through in Demo mode', () => {

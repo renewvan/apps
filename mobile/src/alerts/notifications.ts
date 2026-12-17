@@ -5,8 +5,8 @@ import { Platform } from 'react-native'
 import type { AlertEntry } from './alertLog'
 
 // An alert as a system notification: the phone's counterpart of the dashboard's alert toast.
-// These are local notifications, posted by the app while it is running and connected to the van;
-// nothing remote sends them (see README › Alerts).
+// These are local notifications, posted by the app while it is running and connected to the van.
+// The alerts the hub pushes are posted by the native service instead (`alertStream.ts`, README › Alerts).
 
 const CHANNEL = 'alerts'
 

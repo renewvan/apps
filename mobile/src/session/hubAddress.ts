@@ -86,13 +86,15 @@ export interface BrokerEnv {
   url: string | undefined
   username: string | undefined
   password: string | undefined
+  /** The hub's ntfy read token (hub ADR 0041), for the pushed alerts; absent on an older hub. */
+  ntfyToken?: string
 }
 
 /**
  * Reads the dashboard's runtime `/env.js` (`window.__ENV__ = { VITE_MQTT_WS_URL: "...", ... }`,
- * written by dashboard `docker/generate-env-js.sh`). It is a script, not JSON, so the three values
+ * written by dashboard `docker/generate-env-js.sh`). It is a script, not JSON, so the values
  * are picked out by key; each is a JSON-escaped string. Null when none of them is there, which
- * means the answer was not an env.js at all (a login page, a proxy error).
+ * means the answer was not an env.js at all (the MQTT values decide that) (a login page, a proxy error).
  */
 export function parseEnvJs(text: string): BrokerEnv | null {
   const read = (key: string): string | undefined => {
@@ -110,5 +112,6 @@ export function parseEnvJs(text: string): BrokerEnv | null {
     url: read('VITE_MQTT_WS_URL'),
     username: read('VITE_MQTT_USERNAME'),
     password: read('VITE_MQTT_PASSWORD'),
+    ntfyToken: read('NTFY_TOKEN'),
   }
 }

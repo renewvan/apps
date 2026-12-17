@@ -13,8 +13,9 @@ import {
   Thermometer,
   Zap,
 } from 'lucide-react-native'
-import { useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AlertStream } from '../../../modules/alert-stream'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import { ensureNotificationPermission } from '@/alerts/notifications'
 import { AUTO_SLEEP_TIMEOUT_CHOICES, type AutoSleepTimeoutMinutes } from '@renewvan/core'
@@ -187,11 +188,17 @@ export function GeneralView() {
   )
 }
 
-/** Whether a new alert is posted as a notification on this phone. The Alerts screen keeps the log either way. */
+/**
+ * Whether a new alert is posted as a notification on this phone (the Alerts screen keeps the log
+ * either way), whether Android lets the pushed alerts arrive in the background, and the hub's armed
+ * switch (hub ADR 0041), shared by every client.
+ */
 export function AlertsView() {
   const { alertsEnabled, update } = usePreferences()
-  const { openCount } = useAlerts()
+  const { openCount, pushed } = useAlerts()
+  const { armed, status, commands } = useSettingsData()
   const [blocked, setBlocked] = useState(false)
+  const background = useBackgroundAllowed()
   const set = async (on: boolean) => {
     // Switching on asks the phone for permission; refused, it stays off rather than claim to notify.
     const granted = !on || (await ensureNotificationPermission().catch(() => false))
@@ -218,6 +225,29 @@ export function AlertsView() {
             then switch this on again.
           </Note>
         )}
+        {pushed && alertsEnabled && background === false && (
+          <NavRow
+            label="Allow background alerts"
+            description="Android may stop the van's alerts while Renewvan is closed"
+            attention
+            onPress={() => AlertStream?.requestIgnoreBatteryOptimizations()}
+          />
+        )}
+      </Group>
+      <Group
+        title="Van"
+        note="Shared by every phone and the dashboard. Tank and battery alerts are pushed either way."
+      >
+        <Box>
+          {/* Unreported reads armed, as the hub does. */}
+          <SwitchRow
+            label="Person alerts"
+            description="Push a camera's person detections"
+            value={armed !== false}
+            disabled={status !== 'connected'}
+            onChange={commands.setArmed}
+          />
+        </Box>
       </Group>
       <Group title="Log">
         <NavRow
@@ -229,6 +259,19 @@ export function AlertsView() {
       </Group>
     </>
   )
+}
+
+/** Whether Android exempts the app from battery optimization, read again on every return to it. */
+function useBackgroundAllowed(): boolean | null {
+  const read = () => AlertStream?.isIgnoringBatteryOptimizations() ?? null
+  const [allowed, setAllowed] = useState(read)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setAllowed(read())
+    })
+    return () => sub.remove()
+  }, [])
+  return allowed
 }
 
 export const THEME_OPTIONS: readonly { key: ThemeChoice; label: string }[] = [

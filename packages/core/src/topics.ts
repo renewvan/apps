@@ -45,6 +45,9 @@ export const TOPIC_RELAY_ORDER_SET = set(TOPIC_RELAY_ORDER)
 /** Winter mode (hub ADR 0033): the hub plugin's retained state, and Start winter mode. */
 export const TOPIC_WINTER_MODE = `${REAL_ROOT}/hub/winter-mode`
 export const TOPIC_WINTER_MODE_SET = set(TOPIC_WINTER_MODE)
+/** The armed switch (hub ADR 0041): whether the hub pushes person Detections. */
+export const TOPIC_ARMED = `${REAL_ROOT}/hub/armed`
+export const TOPIC_ARMED_SET = set(TOPIC_ARMED)
 
 /** The kiosk host plugin's namespace: a demo van still dims and sleeps the real screen. */
 export const KIOSK_PREFIX = `${REAL_ROOT}/hub/kiosk/`
@@ -92,8 +95,8 @@ export const DRIVER_PATTERN = { real: driverPattern(REAL_ROOT), demo: driverPatt
  * Whether a Command may be sent. Demo state is read-only: while the switch is on, only kiosk
  * Commands, the Primary and Starter battery choices (shared hub settings of which battery every
  * client shows, not Commands to a Driver, so they work on the simulated van too), the van's details
- * (the real vehicle, which Demo mode does not simulate; hub ADR 0036) and the Demo switch itself go
- * out, so a tap never switches the real van behind a simulated screen.
+ * (the real vehicle, which Demo mode does not simulate; hub ADR 0036), the armed switch (the real
+ * hub's person alerts; hub ADR 0041) and the Demo switch itself go out, so a tap never switches the real van behind a simulated screen.
  */
 export function commandAllowed(demoMode: boolean, topic: string): boolean {
   return (
@@ -102,6 +105,7 @@ export function commandAllowed(demoMode: boolean, topic: string): boolean {
     topic === TOPIC_PRIMARY_BATTERY_SET ||
     topic === TOPIC_STARTER_BATTERY_SET ||
     topic === TOPIC_VAN_DETAILS_SET ||
+    topic === TOPIC_ARMED_SET ||
     // The switch itself: how anyone leaves Demo mode.
     topic === TOPIC_DEMO_ENABLED_SET
   )

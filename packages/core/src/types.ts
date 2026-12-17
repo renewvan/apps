@@ -698,4 +698,9 @@ export interface BusData {
    * the winter. Null until the retained topic arrives (or while it holds anything else).
    */
   winterMode: boolean | null
+  /**
+   * The armed switch (`renewvan/hub/armed`, hub ADR 0041): whether the hub pushes person
+   * Detections. Null until the retained topic arrives; the hub reads that as armed.
+   */
+  armed: boolean | null
 }

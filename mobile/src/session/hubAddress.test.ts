@@ -65,9 +65,19 @@ describe('parseEnvJs', () => {
     expect(parseEnvJs(text)).toEqual({ url: '/mqtt', username: 'command', password: 'p"a\\ss' })
   })
 
+  it("reads the hub's ntfy read token when it hands one over", () => {
+    const text = 'window.__ENV__ = { VITE_MQTT_WS_URL: "/mqtt", NTFY_TOKEN: "tk_abc" };'
+    expect(parseEnvJs(text)?.ntfyToken).toBe('tk_abc')
+  })
+
   it('reads an empty value as not set', () => {
     const text = 'window.__ENV__ = { VITE_MQTT_WS_URL: "/mqtt", VITE_MQTT_USERNAME: "" };'
-    expect(parseEnvJs(text)).toEqual({ url: '/mqtt', username: undefined, password: undefined })
+    expect(parseEnvJs(text)).toEqual({
+      url: '/mqtt',
+      username: undefined,
+      password: undefined,
+      ntfyToken: undefined,
+    })
   })
 
   it('reads anything else as not an env.js', () => {
