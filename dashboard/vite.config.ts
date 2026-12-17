@@ -94,6 +94,26 @@ export default defineConfig(({ mode }) => {
       // None of these are VITE_-prefixed, so they never reach the bundle.
       proxy: {
         ...(basemapViaCaddy ? { '/maps/basemap.pmtiles': viaCaddyProxy } : {}),
+        // The cameras' go2rtc, through the hub's Caddy too. go2rtc refuses a WebSocket whose Origin
+        // is not its own host (403), so the player's Origin is the hub's.
+        ...(viaCaddy
+          ? {
+              '/go2rtc': {
+                ...viaCaddyProxy,
+                ws: true,
+                configure: (proxy: {
+                  on(event: 'proxyRes', fn: (res: { statusCode?: number }) => void): void
+                  on(
+                    event: 'proxyReqWs',
+                    fn: (req: { setHeader: (name: string, value: string) => void }) => void,
+                  ): void
+                }) => {
+                  viaCaddyProxy.configure(proxy)
+                  proxy.on('proxyReqWs', (req) => req.setHeader('Origin', viaCaddy))
+                },
+              },
+            }
+          : {}),
         '/influx': viaCaddy
           ? viaCaddyProxy
           : {
