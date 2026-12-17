@@ -12,8 +12,8 @@ import { layout, radius, useTheme } from '@/theme'
 /** A direct broker connection has no hub to play from. */
 const NO_HUB = "Cameras need a sign-in to the van's hub."
 
-/** How often the list fetches a fresh still. */
-const STILL_REFRESH_MS = 5_000
+/** How often the list fetches a fresh still: a glance at each camera; tap one for live. */
+const STILL_REFRESH_MS = 30_000
 
 /**
  * The hub's origin and the session to send it, for the native image and video players, which do
@@ -52,7 +52,7 @@ function Caption({ camera }: { camera: LiveCamera }) {
 }
 
 /**
- * Settings › Advanced › Cameras: a still of each camera, refreshed every few seconds, so nothing
+ * Settings › Advanced › Cameras: a still of each camera, refreshed every half minute, so nothing
  * plays until one is opened (hub#225).
  */
 export function CamerasView() {
