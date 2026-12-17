@@ -481,6 +481,11 @@ export interface Camera {
   stream_main: string
   /** go2rtc source name of the low-resolution stream (`ws01_sub`): tiles and stills. */
   stream_sub: string
+  /** Pan/tilt cameras only (the GP5): whole degrees, read back from the camera (hub#269). */
+  pan_deg?: number
+  tilt_deg?: number
+  pan_max_deg?: number
+  tilt_max_deg?: number
 }
 
 /** Whether a camera's record has everything needed to list and play it. */

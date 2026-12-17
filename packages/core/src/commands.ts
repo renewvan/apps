@@ -64,6 +64,11 @@ export interface Commands {
   /** Integer 0-9. */
   setHeaterPowerLevel: (id: string, level: number) => void
   setTemperatureName: (id: string, name: string) => void
+  /** Pan/tilt cameras: an absolute angle in degrees, never a step; the Driver clamps it (hub#269). */
+  setCameraPan: (id: string, deg: number) => void
+  setCameraTilt: (id: string, deg: number) => void
+  /** Re-homes the camera: a recalibration, so its position reads back only once it ends. */
+  homeCamera: (id: string) => void
   setTemperatureUnit: (id: string, unit: TemperatureUnit) => void
   /**
    * Picks the icon every client draws an instance with: a lucide component name. The hub plugin
@@ -117,6 +122,9 @@ export function buildCommands(publish: Publish): Commands {
     setHeaterSetpoint: (id, celsius) => send(entityTopic('heater', id, 'setpoint_c/set'), celsius),
     setHeaterPowerLevel: (id, level) => send(entityTopic('heater', id, 'power_level/set'), level),
     setTemperatureName: (id, name) => send(entityTopic('temperature', id, 'name/set'), name),
+    setCameraPan: (id, deg) => send(entityTopic('camera', id, 'pan_deg/set'), deg),
+    setCameraTilt: (id, deg) => send(entityTopic('camera', id, 'tilt_deg/set'), deg),
+    homeCamera: (id) => send(entityTopic('camera', id, 'home/set'), true),
     setTemperatureUnit: (id, unit) => send(entityTopic('temperature', id, 'unit/set'), unit),
     setEntityIcon: (entity, id, icon) =>
       send(TOPIC_ENTITY_ICONS_SET, { key: iconKey(entity, id), icon }),

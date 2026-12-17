@@ -383,9 +383,11 @@ function cameraValueOk(property: string, value: unknown): boolean {
   if (property === 'stream_main' || property === 'stream_sub') {
     return typeof value === 'string' && STREAM_NAME.test(value)
   }
+  if (CAMERA_ANGLES.has(property)) return Number.isInteger(value) && (value as number) >= 0
   return false
 }
-const CAMERA_PROPERTIES = new Set(['reachable', 'stream_main', 'stream_sub'])
+const CAMERA_ANGLES = new Set(['pan_deg', 'tilt_deg', 'pan_max_deg', 'tilt_max_deg'])
+const CAMERA_PROPERTIES = new Set(['reachable', 'stream_main', 'stream_sub', ...CAMERA_ANGLES])
 const STREAM_NAME = /^[a-z0-9][a-z0-9_-]*$/
 
 function applyMessage(

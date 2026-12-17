@@ -25,8 +25,22 @@ describe('liveCameras', () => {
       ['renewvan/entity/camera/zz/reachable', 'true'],
     ])
     expect(liveCameras(state)).toEqual([
-      { id: 'gp5', name: 'Rear', streamMain: 'gp5_main', streamSub: 'gp5_sub', reachable: false },
-      { id: 'ws01', name: 'ws01', streamMain: 'ws01_main', streamSub: 'ws01_sub', reachable: true },
+      {
+        id: 'gp5',
+        name: 'Rear',
+        streamMain: 'gp5_main',
+        streamSub: 'gp5_sub',
+        reachable: false,
+        ptz: null,
+      },
+      {
+        id: 'ws01',
+        name: 'ws01',
+        streamMain: 'ws01_main',
+        streamSub: 'ws01_sub',
+        reachable: true,
+        ptz: null,
+      },
     ])
   })
 
@@ -48,6 +62,22 @@ describe('liveCameras', () => {
       stream_main: 'ws01_main',
       stream_sub: 'ws01_sub',
     })
+  })
+
+  it('reads pan/tilt only once the position and both limits are known', () => {
+    const angles: [string, string][] = [
+      ['renewvan/entity/camera/ws01/pan_deg', '119'],
+      ['renewvan/entity/camera/ws01/tilt_deg', '29'],
+      ['renewvan/entity/camera/ws01/pan_max_deg', '355'],
+    ]
+    expect(liveCameras(feed([...ws01, ...angles]))[0].ptz).toBeNull()
+    const state = feed([
+      ...ws01,
+      ...angles,
+      ['renewvan/entity/camera/ws01/tilt_max_deg', '85'],
+      ['renewvan/entity/camera/ws01/tilt_deg', '2.5'],
+    ])
+    expect(liveCameras(state)[0].ptz).toEqual({ pan: 119, tilt: 29, panMax: 355, tiltMax: 85 })
   })
 
   it('forgets a cleared stream', () => {
