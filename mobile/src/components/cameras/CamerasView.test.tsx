@@ -5,11 +5,14 @@ import { CameraLiveView, CamerasView } from './CamerasView'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
 jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }))
-const mockPlayer = { muted: true, availableAudioTracks: [] as unknown[] }
-jest.mock('expo-video', () => ({ useVideoPlayer: () => mockPlayer, VideoView: () => null }))
-jest.mock('expo', () => ({
-  useEvent: (_player: unknown, _event: string, initial: unknown) => initial,
+jest.mock('react-native-webrtc', () => ({ RTCView: () => null }))
+const mockAudio = { enabled: true }
+let mockAudioTracks: (typeof mockAudio)[] = []
+const mockRtc = jest.fn((_url: string, _headers: unknown) => ({
+  toURL: () => 'stream-1',
+  getAudioTracks: () => mockAudioTracks,
 }))
+jest.mock('./cameraRtc', () => ({ useCameraRtc: (url: string, h: unknown) => mockRtc(url, h) }))
 jest.mock('@/components/native')
 jest.mock('lucide-react-native', () => new Proxy({ __esModule: true }, { get: () => () => null }))
 jest.mock('uniwind', () => ({ useUniwind: () => ({ theme: 'light' }) }))
@@ -44,14 +47,14 @@ async function renderWith(connection: unknown, reachable = true) {
   )
 }
 
-const hub = { kind: 'hub', origin: 'https://192.168.10.2', display: '192.168.10.2' }
+const hub = { kind: 'hub', origin: 'https://hub.test', display: 'hub.test' }
 
 describe('CamerasView', () => {
   it("fetches each still from the hub's go2rtc with the session", async () => {
     await renderWith({ target: hub, cookie: 'renewvan_session=abc' })
     const source = screen.getByTestId('camera-still').props.source
     expect(source.uri).toMatch(
-      /^https:\/\/192\.168\.10\.2\/go2rtc\/api\/frame\.jpeg\?src=ws01_sub&t=\d+$/,
+      /^https:\/\/hub\.test\/go2rtc\/api\/frame\.jpeg\?src=ws01_sub&t=\d+$/,
     )
     expect(source.headers).toEqual({ Cookie: 'renewvan_session=abc' })
   })
@@ -97,18 +100,25 @@ describe('CameraLiveView', () => {
     expect(screen.getByLabelText('Tilt up')).toBeDisabled()
   })
 
+  it("plays the main stream over the hub's go2rtc WebSocket with the session", async () => {
+    await renderLive(camera(true))
+    expect(mockRtc).toHaveBeenLastCalledWith('wss://hub.test/go2rtc/api/ws?src=ws01_main', {
+      Cookie: 'renewvan_session=abc',
+    })
+  })
+
   it('opens muted and offers sound only for a stream that has it', async () => {
-    mockPlayer.availableAudioTracks = []
+    mockAudioTracks = []
     await renderLive(camera(true))
     expect(screen.queryByLabelText('Unmute gp5')).toBeNull()
 
-    mockPlayer.availableAudioTracks = [{ id: '1', label: 'flac', language: 'und' }]
+    mockAudioTracks = [mockAudio]
     await renderLive(camera(true))
-    expect(mockPlayer.muted).toBe(true)
+    expect(mockAudio.enabled).toBe(false)
     await fireEvent.press(screen.getByLabelText('Unmute gp5'))
-    expect(mockPlayer.muted).toBe(false)
+    expect(mockAudio.enabled).toBe(true)
     await fireEvent.press(screen.getByLabelText('Mute gp5'))
-    expect(mockPlayer.muted).toBe(true)
+    expect(mockAudio.enabled).toBe(false)
   })
 
   it('shows no pad for a camera that cannot be moved, or is not reachable', async () => {

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useEvent } from 'expo'
-import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { RTCView } from 'react-native-webrtc'
 import {
   ChevronDown,
   ChevronLeft,
@@ -12,13 +11,13 @@ import {
   VolumeX,
 } from 'lucide-react-native'
 import {
-  cameraHlsPath,
-  cameraMp4Path,
   cameraStillPath,
+  cameraWsPath,
   type CameraPtz,
   type LiveCamera,
 } from '@renewvan/core/camera'
 import { useCommands } from '@/bus/commands'
+import { useCameraRtc } from './cameraRtc'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useNow } from '@/hooks/useNow'
 import { useSession } from '@/session/SessionProvider'
@@ -107,18 +106,7 @@ export function CamerasView() {
   ))
 }
 
-/**
- * Where the native player plays a camera live. Android's player holds HLS a few segments behind the
- * live edge, seconds late against the kiosk's WebRTC, so it plays go2rtc's endless MP4 from a small
- * buffer instead. iOS keeps HLS: AVPlayer does not play an endless MP4.
- */
-function liveSource(origin: string, stream: string, headers: Record<string, string>): VideoSource {
-  return Platform.OS === 'android'
-    ? { uri: `${origin}${cameraMp4Path(stream)}`, headers, contentType: 'progressive' }
-    : { uri: `${origin}${cameraHlsPath(stream)}`, headers, contentType: 'hls' }
-}
-
-/** One camera, live: its main stream in the native player. */
+/** One camera, live: its main stream over WebRTC, as the kiosk plays it. */
 export function CameraLiveView({ id }: { id: string }) {
   const camera = useLiveVan().cameras.find((c) => c.id === id)
   const hub = useHubMedia()
@@ -185,8 +173,9 @@ function PtzPad({ camera, ptz }: { camera: LiveCamera; ptz: CameraPtz }) {
 }
 
 /**
- * The native player, opened muted. A speaker toggle over the picture unmutes it once the stream
- * turns out to have sound (hub#292); only one camera is ever open, so only one plays sound.
+ * The stream over WebRTC: a fraction of a second behind the camera, like the kiosk, so the pan/tilt
+ * pad answers at once. Opened muted; a speaker toggle over the picture unmutes it once the stream
+ * turns out to have sound (hub#292). Only one camera is ever open, so only one plays sound.
  */
 function LivePlayer({
   origin,
@@ -199,38 +188,21 @@ function LivePlayer({
   headers: Record<string, string>
   name: string
 }) {
-  const source = useMemo(() => liveSource(origin, stream, headers), [origin, stream, headers])
-  const player = useVideoPlayer(source, (p) => {
-    p.muted = true
-    if (Platform.OS === 'android') {
-      // Start on half a second of video and keep about one ahead: live, not smooth.
-      // shortcut: a progressive stream never skips ahead, so each stall adds its length to the delay
-      // until the view is reopened; seek to the buffered end if that shows up on a weak link.
-      p.bufferOptions = { preferredForwardBufferDuration: 1, minBufferForPlayback: 0.5 }
-    }
-    p.play()
-  })
-  const { availableAudioTracks } = useEvent(player, 'availableAudioTracksChange', {
-    availableAudioTracks: player.availableAudioTracks,
-  })
+  const media = useCameraRtc(`${origin.replace(/^http/, 'ws')}${cameraWsPath(stream)}`, headers)
   const [muted, setMuted] = useState(true)
-  const toggleSound = () => {
-    player.muted = !muted
-    setMuted(!muted)
-  }
+  const audio = media?.getAudioTracks() ?? []
+  // A fresh stream after a reconnect starts with sound on: keep it as the toggle says.
+  for (const track of audio) track.enabled = !muted
   return (
     <>
-      <VideoView
-        player={player}
-        nativeControls={false}
-        contentFit="contain"
-        style={StyleSheet.absoluteFill}
-      />
-      {availableAudioTracks.length > 0 ? (
+      {media ? (
+        <RTCView streamURL={media.toURL()} objectFit="contain" style={StyleSheet.absoluteFill} />
+      ) : null}
+      {audio.length > 0 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={muted ? `Unmute ${name}` : `Mute ${name}`}
-          onPress={toggleSound}
+          onPress={() => setMuted(!muted)}
           hitSlop={8}
           style={styles.sound}
         >
