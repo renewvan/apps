@@ -27,7 +27,7 @@ const CONTROLLABLE: Partial<
 }
 
 /**
- * The Capability of each of the ten entity types. The bus has no snapshot-complete signal, so the
+ * The Capability of each of the entity types. The bus has no snapshot-complete signal, so the
  * caller says whether it has `settled`: until then a type with no evidence reads `loading`, not
  * `absent`. Defaults to settled, which is what a pure fixture wants.
  */

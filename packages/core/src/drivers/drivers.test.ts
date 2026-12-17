@@ -459,6 +459,15 @@ describe('unsupportedDrivers', () => {
     expect(unsupportedDrivers(stateWith({ drivers: { tank: driver(['tank']) } }))).toEqual([])
   })
 
+  it('knows driver-camera, which publishes cameras (hub ADR 0040)', () => {
+    const drivers = { camera: driver(['camera'], 'camera') }
+    expect(unsupportedDrivers(stateWith({ drivers }))).toEqual([])
+    const row = driverRows(
+      stateWith({ drivers, cameras: { ws01: { driver: 'camera' }, gp5: { driver: 'camera' } } }),
+    ).find((r) => r.key === 'camera')
+    expect(row?.entities).toEqual([{ type: 'camera', label: 'Cameras', ids: ['ws01', 'gp5'] }])
+  })
+
   it('is empty for no drivers, no info and no publishes', () => {
     expect(unsupportedDrivers(emptyRenewvanBusState)).toEqual([])
     expect(

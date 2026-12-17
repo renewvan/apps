@@ -17,6 +17,7 @@ export type EntityType =
   | 'temperature'
   | 'tilt'
   | 'heater'
+  | 'camera'
 
 type EntityField = keyof Pick<
   RenewvanBusState,
@@ -30,6 +31,7 @@ type EntityField = keyof Pick<
   | 'temperatures'
   | 'tilt'
   | 'heaters'
+  | 'cameras'
 >
 
 /** In the display order fallback rows keep (the order the Drivers list always used). */
@@ -44,6 +46,7 @@ export const ENTITY_TYPES: Array<{ type: EntityType; field: EntityField; label: 
   { type: 'temperature', field: 'temperatures', label: 'Temperature' },
   { type: 'tilt', field: 'tilt', label: 'Tilt' },
   { type: 'heater', field: 'heaters', label: 'Heater' },
+  { type: 'camera', field: 'cameras', label: 'Cameras' },
 ]
 
 const FALLBACK_PREFIX = 'domain:'
@@ -293,18 +296,18 @@ export function instanceDriverHealth(
   return 'undetermined'
 }
 
-/** A Driver this app version cannot fully read: it publishes entity types outside the known ten. */
+/** A Driver this app version cannot fully read: it publishes entity types outside the known ones. */
 export interface UnsupportedDriver {
   key: string
   name: string
   /** `unsupported`: nothing it publishes is known; `partial`: known types work, the others are not shown. */
   kind: 'unsupported' | 'partial'
-  /** The published types outside the known ten. */
+  /** The published types outside the known ones. */
   types: string[]
 }
 
 /**
- * Drivers whose info `publishes` a type outside the known ten, in the Drivers list order. That is
+ * Drivers whose info `publishes` a type outside the known ones, in the Drivers list order. That is
  * the only signal: the reducer drops unknown entity topics, so a driver with no info (or none that
  * lists its types) cannot be seen. Not an alert or a fault, and no card is drawn for it; the caller
  * shows a badge on the Drivers row and holds it back until the bus has settled.

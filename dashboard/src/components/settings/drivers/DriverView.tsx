@@ -8,6 +8,7 @@ import {
   type EntityType,
   type DriverRow,
 } from '@renewvan/core/drivers'
+import { cameraNames } from '@renewvan/core/camera'
 import { StatusRow } from '../shared/DetailList'
 import { GroupRow } from '../shared/GroupRow'
 import { useRawBus } from '@/hooks/useRawBus'
@@ -43,13 +44,14 @@ export function DriverView({
   row: DriverRow
   onOpen: (view: SettingsSubView) => void
 }) {
-  const { temperatures, gps, heaters } = useRawBus().state
+  const { temperatures, gps, heaters, cameras } = useRawBus().state
   const tankIds = useReportedTankIds()
 
   const describe = (type: EntityType, ids: string[]): string => {
     if (type === 'tank') return tankSummary(tankIds)
     if (type === 'temperature') return temperatureSummary(temperatures)
     if (type === 'gps') return gpsSummary(Object.values(gps).find(isCompleteGps))
+    if (type === 'camera') return cameraNames(cameras, ids)
     if (type === 'heater') {
       const sensors = ids.flatMap((id) => {
         const sensor = heaters[id] && heaterSensor(heaters[id])

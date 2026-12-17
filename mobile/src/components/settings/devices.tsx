@@ -97,6 +97,7 @@ import {
   type StatusTone,
 } from './kit'
 import { openSettings, type SettingsView } from './routes'
+import { cameraNames } from '@renewvan/core/camera'
 import { useSettingsData } from './useSettingsData'
 
 // Settings › Devices: every Driver on the bus and everything it publishes, with the settings the
@@ -115,6 +116,7 @@ const ENTITY_VIEW: Partial<Record<EntityType, SettingsView>> = {
   battery: 'batteries',
   solar: 'solar',
   charger: 'chargers',
+  camera: 'cameras',
 }
 
 const fixed = (digits: number) => (n: number) => n.toFixed(digits)
@@ -257,6 +259,7 @@ export function DriverView({ id }: { id: string }) {
   const describe = (type: EntityType, ids: string[]): string => {
     if (type === 'temperature') return temperatureSummary(state.temperatures)
     if (type === 'gps') return gpsSummary(Object.values(state.gps).find(isCompleteGps))
+    if (type === 'camera') return cameraNames(state.cameras, ids)
     if (type === 'heater') {
       const sensors = ids.flatMap((heaterId) => {
         const sensor = state.heaters[heaterId] && heaterSensor(state.heaters[heaterId])
