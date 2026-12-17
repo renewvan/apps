@@ -372,6 +372,22 @@ function applyRelayMessage(
   return withRecord(prev, 'relays', accumulate(prev.relays, id, property, value))
 }
 
+/**
+ * camera: only the properties the clients read, each of its schema's type; an empty payload clears
+ * it. A stream name goes into a URL, so it must match the schema's pattern.
+ */
+function cameraValueOk(property: string, value: unknown): boolean {
+  if (property === 'driver' || property === 'name') return true
+  if (value === undefined) return CAMERA_PROPERTIES.has(property)
+  if (property === 'reachable') return typeof value === 'boolean'
+  if (property === 'stream_main' || property === 'stream_sub') {
+    return typeof value === 'string' && STREAM_NAME.test(value)
+  }
+  return false
+}
+const CAMERA_PROPERTIES = new Set(['reachable', 'stream_main', 'stream_sub'])
+const STREAM_NAME = /^[a-z0-9][a-z0-9_-]*$/
+
 function applyMessage(
   prev: RenewvanBusState,
   topic: string,
@@ -423,6 +439,9 @@ function applyMessage(
       return withRecord(prev, 'solar', accumulate(prev.solar, id, property, value))
     case 'charger':
       return withRecord(prev, 'chargers', accumulate(prev.chargers, id, property, value))
+    case 'camera':
+      if (!cameraValueOk(property, value)) return prev
+      return withRecord(prev, 'cameras', accumulate(prev.cameras, id, property, value))
     default:
       return applyRelayMessage(prev, id, property, value)
   }

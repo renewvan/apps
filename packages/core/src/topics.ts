@@ -69,6 +69,7 @@ export const ENTITY_DOMAINS = [
   'temperature',
   'tilt',
   'heater',
+  'camera',
 ] as const
 export type EntityDomain = (typeof ENTITY_DOMAINS)[number]
 

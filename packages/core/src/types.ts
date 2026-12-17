@@ -467,6 +467,32 @@ export interface Heater {
   commands_enabled?: boolean
 }
 
+/**
+ * A camera per hub/schema/camera.schema.json (ADR 0040; Driver driver-camera): what the clients
+ * read to list it and play its streams through the hub's same-origin `/go2rtc`. `reachable` is the
+ * camera's own answer, kept while its Driver is offline, so only trust it with that Driver online
+ * (the Live van's `cameras`). Frigate's `person`, `motion` and `last_detection` are not read here.
+ */
+export interface Camera {
+  driver: string
+  name?: string
+  reachable: boolean
+  /** go2rtc source name of the full-resolution stream (`ws01_main`). */
+  stream_main: string
+  /** go2rtc source name of the low-resolution stream (`ws01_sub`): tiles and stills. */
+  stream_sub: string
+}
+
+/** Whether a camera's record has everything needed to list and play it. */
+export function isCompleteCamera(c: Partial<Camera>): c is Camera {
+  return (
+    typeof c.driver === 'string' &&
+    typeof c.reachable === 'boolean' &&
+    typeof c.stream_main === 'string' &&
+    typeof c.stream_sub === 'string'
+  )
+}
+
 export type NetworkType = '2g' | '3g' | 'lte' | 'nr' | 'unknown'
 
 /**
@@ -534,6 +560,7 @@ export interface RenewvanBusState {
   temperatures: Record<string, TemperatureSensor>
   tilt: Record<string, Tilt>
   heaters: Record<string, Heater>
+  cameras: Record<string, Partial<Camera>>
   /** Epoch ms of the newest router property per id — feeds the connection
    * icon's staleness rule (health offline OR older than 180 s = offline;
    * see lib/connection.ts). */
@@ -553,6 +580,7 @@ export const emptyRenewvanBusState: RenewvanBusState = {
   temperatures: {},
   tilt: {},
   heaters: {},
+  cameras: {},
   routerUpdatedAt: {},
   drivers: {},
 }
