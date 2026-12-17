@@ -66,3 +66,6 @@ export const cameraWsPath = (stream: string) => `${GO2RTC_PATH}/api/ws${src(stre
 
 /** The stream as HLS, for a native player. */
 export const cameraHlsPath = (stream: string) => `${GO2RTC_PATH}/api/stream.m3u8${src(stream)}`
+
+/** The stream as one endless fragmented MP4, for a native player that plays it progressively. */
+export const cameraMp4Path = (stream: string) => `${GO2RTC_PATH}/api/stream.mp4${src(stream)}`

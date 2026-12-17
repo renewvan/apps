@@ -1,7 +1,15 @@
 import { useMemo } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useVideoPlayer, VideoView } from 'expo-video'
-import { cameraHlsPath, cameraStillPath, type LiveCamera } from '@renewvan/core/camera'
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, House } from 'lucide-react-native'
+import {
+  cameraHlsPath,
+  cameraMp4Path,
+  cameraStillPath,
+  type CameraPtz,
+  type LiveCamera,
+} from '@renewvan/core/camera'
+import { useCommands } from '@/bus/commands'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useNow } from '@/hooks/useNow'
 import { useSession } from '@/session/SessionProvider'
@@ -14,6 +22,9 @@ const NO_HUB = "Cameras need a sign-in to the van's hub."
 
 /** How often the list fetches a fresh still: a glance at each camera; tap one for live. */
 const STILL_REFRESH_MS = 30_000
+
+/** One arrow press moves a pan/tilt camera this far, as on the kiosk. */
+const PTZ_STEP_DEG = 15
 
 /**
  * The hub's origin and the session to send it, for the native image and video players, which do
@@ -87,30 +98,96 @@ export function CamerasView() {
   ))
 }
 
-/** One camera, live: go2rtc's HLS of its main stream in the native player. */
+/**
+ * Where the native player plays a camera live. Android's player holds HLS a few segments behind the
+ * live edge, seconds late against the kiosk's WebRTC, so it plays go2rtc's endless MP4 from a small
+ * buffer instead. iOS keeps HLS: AVPlayer does not play an endless MP4.
+ */
+function liveSource(origin: string, stream: string, headers: Record<string, string>): VideoSource {
+  return Platform.OS === 'android'
+    ? { uri: `${origin}${cameraMp4Path(stream)}`, headers, contentType: 'progressive' }
+    : { uri: `${origin}${cameraHlsPath(stream)}`, headers, contentType: 'hls' }
+}
+
+/** One camera, live: its main stream in the native player. */
 export function CameraLiveView({ id }: { id: string }) {
-  const { colors } = useTheme()
   const camera = useLiveVan().cameras.find((c) => c.id === id)
   const hub = useHubMedia()
   if (hub === null) return <Empty>{NO_HUB}</Empty>
   if (camera === undefined) return <Empty>This camera is not on the bus.</Empty>
   return (
-    <View style={[styles.live, { backgroundColor: colors.background }]}>
-      <View style={styles.liveVideo}>
-        <LivePlayer
-          uri={`${hub.origin}${cameraHlsPath(camera.streamMain)}`}
-          headers={hub.headers}
-        />
+    <>
+      <View style={styles.tile}>
+        <LivePlayer origin={hub.origin} stream={camera.streamMain} headers={hub.headers} />
         <Caption camera={camera} />
       </View>
+      {camera.ptz && camera.reachable ? <PtzPad camera={camera} ptz={camera.ptz} /> : null}
+    </>
+  )
+}
+
+/**
+ * Arrows and Home under a pan/tilt camera's picture, as on the kiosk (hub#296). Each arrow asks for
+ * the read-back position plus one step (absolute, never relative: hub#269). Right pans up the scale
+ * and up tilts up it, as the GP5 is mounted.
+ */
+function PtzPad({ camera, ptz }: { camera: LiveCamera; ptz: CameraPtz }) {
+  const { colors } = useTheme()
+  const { setCameraPan, setCameraTilt, homeCamera } = useCommands()
+  const clamp = (deg: number, max: number) => Math.min(Math.max(deg, 0), max)
+  const pan = (dir: 1 | -1) => clamp(ptz.pan + dir * PTZ_STEP_DEG, ptz.panMax)
+  const tilt = (dir: 1 | -1) => clamp(ptz.tilt + dir * PTZ_STEP_DEG, ptz.tiltMax)
+  const pad = (label: string, Icon: typeof House, onPress: () => void, disabled = false) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      android_ripple={{ color: colors.default }}
+      onPress={onPress}
+      style={[styles.ptzButton, { borderColor: colors.border, opacity: disabled ? 0.4 : 1 }]}
+    >
+      <Icon size={22} color={colors.foreground} />
+    </Pressable>
+  )
+  const arrow = (
+    label: string,
+    Icon: typeof House,
+    target: number,
+    at: number,
+    send: typeof setCameraPan,
+  ) => pad(label, Icon, () => send(camera.id, target), target === at)
+  return (
+    <View accessibilityLabel={`Move ${camera.name}`} style={styles.ptz}>
+      {arrow('Tilt up', ChevronUp, tilt(1), ptz.tilt, setCameraTilt)}
+      <View style={styles.ptzRow}>
+        {arrow('Pan left', ChevronLeft, pan(-1), ptz.pan, setCameraPan)}
+        {pad('Home', House, () => homeCamera(camera.id))}
+        {arrow('Pan right', ChevronRight, pan(1), ptz.pan, setCameraPan)}
+      </View>
+      {arrow('Tilt down', ChevronDown, tilt(-1), ptz.tilt, setCameraTilt)}
     </View>
   )
 }
 
-function LivePlayer({ uri, headers }: { uri: string; headers: Record<string, string> }) {
-  const source = useMemo(() => ({ uri, headers, contentType: 'hls' as const }), [uri, headers])
+function LivePlayer({
+  origin,
+  stream,
+  headers,
+}: {
+  origin: string
+  stream: string
+  headers: Record<string, string>
+}) {
+  const source = useMemo(() => liveSource(origin, stream, headers), [origin, stream, headers])
   const player = useVideoPlayer(source, (p) => {
     p.muted = true
+    if (Platform.OS === 'android') {
+      // Start on half a second of video and keep about one ahead: live, not smooth.
+      // shortcut: a progressive stream never skips ahead, so each stall adds its length to the delay
+      // until the view is reopened; seek to the buffered end if that shows up on a weak link.
+      p.bufferOptions = { preferredForwardBufferDuration: 1, minBufferForPlayback: 0.5 }
+    }
     p.play()
   })
   return (
@@ -125,6 +202,7 @@ function LivePlayer({ uri, headers }: { uri: string; headers: Record<string, str
 
 const styles = StyleSheet.create({
   tile: {
+    width: '100%',
     aspectRatio: 16 / 9,
     borderRadius: layout.radius,
     overflow: 'hidden',
@@ -149,6 +227,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     overflow: 'hidden',
   },
-  live: { flex: 1, justifyContent: 'center' },
-  liveVideo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
+  ptz: { alignItems: 'center', gap: layout.gap, marginTop: layout.gap },
+  ptzRow: { flexDirection: 'row', gap: layout.gap },
+  ptzButton: {
+    width: 56,
+    height: 56,
+    borderWidth: 1,
+    borderRadius: radius['3xl'],
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 })
