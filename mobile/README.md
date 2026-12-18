@@ -246,8 +246,8 @@ tune the outputs here.
   `oklch(62.04% 0.195 253.83)`). The brand blue of the artwork is `#0385f7`, a hair apart from the accent.
 - `src/components/Logo.tsx` draws the symbol from the logo master (`logoSymbol`) with react-native-svg.
 - Generated into `assets/`: `icon.png` (1024, the van 72% of the width on brand blue),
-  `android-icon-foreground.png` (1024, transparent, the van 41% of the width: Android shows the middle
-  72/108 of the canvas, so that is 72% of the launcher circle's radius), `android-icon-monochrome.png`
+  `android-icon-foreground.png` (1024, transparent, the van 45% of the width: Android shows the middle
+  72/108 of the canvas, so that is about 68% of the launcher circle), `android-icon-monochrome.png`
   (432, same layout; themed icons and the notification icon) and `splash-icon.png`.
 - Generated into `app.json`: the adaptive icon's background (brand blue), the notification colour
   (the UI accent) and the splash backgrounds (the light and dark `--background`).
