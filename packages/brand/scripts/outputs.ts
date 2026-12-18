@@ -47,11 +47,11 @@ const ANY: Layout = { share: 0.72, centre: 'icon' }
 /** Maskable: 62%, so Android's circle mask never clips it. */
 const MASKABLE: Layout = { share: 0.62, centre: 'icon' }
 /**
- * Android's adaptive icon: the launcher shows the middle 72/108 of the canvas, so 41% of the width
- * (41.2%, as first exported) is 72% of the launcher circle's radius (at 55% the van nearly touched
- * the circle).
+ * Android's adaptive icon: the launcher shows the middle 72/108 of the canvas, so 45% of the width
+ * (up from the first export's 41.2%, close to the installed PWA's van) fills ~68% of the launcher
+ * circle (at 55% the van nearly touched the circle).
  */
-const ADAPTIVE: Layout = { share: 0.412, centre: 'icon' }
+const ADAPTIVE: Layout = { share: 0.45, centre: 'icon' }
 /** The splash: 80% of the width, centred on the symbol's own canvas (its viewBox), not `ICON_CENTRE`. */
 const SPLASH: Layout = { share: 0.8, centre: 'viewBox' }
 /** favicon.svg and favicon.ico: the van edge to edge, on nothing. */
