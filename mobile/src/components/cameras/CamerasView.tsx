@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { RTCView } from 'react-native-webrtc'
 import {
@@ -18,9 +18,9 @@ import {
 } from '@renewvan/core/camera'
 import { useCommands } from '@/bus/commands'
 import { useCameraRtc } from './cameraRtc'
+import { useHubMedia } from './useHubMedia'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useNow } from '@/hooks/useNow'
-import { useSession } from '@/session/SessionProvider'
 import { Empty } from '@/components/settings/kit'
 import { openSettings } from '@/components/settings/routes'
 import { layout, radius, useTheme } from '@/theme'
@@ -33,21 +33,6 @@ const STILL_REFRESH_MS = 30_000
 
 /** One arrow press moves a pan/tilt camera this far, as on the kiosk. */
 const PTZ_STEP_DEG = 15
-
-/**
- * The hub's origin and the session to send it, for the native image and video players, which do
- * not share the app's cookie store. Only ever sent to that origin; null without a hub sign-in.
- */
-function useHubMedia(): { origin: string; headers: Record<string, string> } | null {
-  const { connection } = useSession()
-  const origin = connection?.target.kind === 'hub' ? connection.target.origin : null
-  const cookie = connection?.cookie
-  return useMemo(() => {
-    if (origin === null) return null
-    const headers: Record<string, string> = cookie ? { Cookie: cookie } : {}
-    return { origin, headers }
-  }, [origin, cookie])
-}
 
 /** What covers a camera that cannot show a picture; null when it may. */
 function unavailableText(camera: LiveCamera): string | null {

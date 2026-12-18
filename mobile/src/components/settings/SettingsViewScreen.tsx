@@ -38,6 +38,7 @@ import { BatteryChoiceView } from '@/components/power/BatteryChoiceView'
 import { HubWakeView } from '@/components/ble/HubWakeView'
 import { VanMap } from '@/components/map/VanMap'
 import { CameraLiveView, CamerasView } from '@/components/cameras/CamerasView'
+import { DetectionsScreen, DetectionView } from '@/components/detections/DetectionsView'
 import { Empty, SettingsScreen } from './kit'
 import { ClimatePageView, LevelsPageView } from './pages'
 import { isSettingsView, type SettingsView } from './routes'
@@ -81,6 +82,8 @@ const TITLES: Record<SettingsView, string> = {
   map: 'Map',
   cameras: 'Cameras',
   camera: 'Camera',
+  detections: 'Detections',
+  detection: 'Detection',
   automation: 'Automation',
   connection: 'Connection',
   'hub-wake': 'Wake hub',
@@ -132,6 +135,7 @@ const NEEDS_ID: readonly SettingsView[] = [
   'instance',
   'relay-group',
   'camera',
+  'detection',
 ]
 
 function content(view: SettingsView, id: string): ReactNode {
@@ -211,6 +215,11 @@ function content(view: SettingsView, id: string): ReactNode {
       return <CamerasView />
     case 'camera':
       return <CameraLiveView id={id} />
+    case 'detections':
+      // Drawn by `SettingsViewScreen` itself: it owns the paging.
+      return null
+    case 'detection':
+      return <DetectionView id={id} />
     case 'automation':
       return <Empty>Automation is not available yet.</Empty>
     case 'connection':
@@ -246,6 +255,7 @@ export function SettingsViewScreen() {
       </SettingsScreen>
     )
   }
+  if (params.view === 'detections') return <DetectionsScreen />
   return (
     <SettingsScreen
       title={titleOf(params.view, id, data)}

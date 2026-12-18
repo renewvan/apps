@@ -129,8 +129,16 @@ class AlertStreamService : Service() {
     // ntfy priority: 1-2 is the quiet "camera unreachable / back", 4-5 the person and core alerts.
     val quiet = message.optInt("priority", 3) <= 2
     val click = message.optString("click")
+    // A person alert's link names its Detection (`…/frigate/explore?event_id=<id>`): open it in the
+    // app, not the browser (hub#297). Any other link still opens as it is.
+    val detection = Uri.parse(click).getQueryParameter("event_id")
     val tap =
-      if (click.isNotEmpty()) {
+      if (detection != null && config.openUrl.endsWith("/alerts")) {
+        openApp(
+          config.openUrl.removeSuffix("/alerts") + "/settings/detection?id=" + Uri.encode(detection),
+          tag.hashCode(),
+        )
+      } else if (click.isNotEmpty()) {
         PendingIntent.getActivity(
           this,
           tag.hashCode(),

@@ -6,6 +6,7 @@ import {
   Monitor,
   Repeat2,
   Settings2,
+  UserRound,
   Video,
   Wifi,
   Workflow,
@@ -20,6 +21,7 @@ import {
   routerName,
 } from '@renewvan/core/drivers'
 import { gpsSummary } from '@renewvan/core/sensors'
+import { useFrigateAvailable } from '@/components/detections/useDetections'
 import { usePreferences } from '@/preferences/PreferencesProvider'
 import { useTheme } from '@/theme'
 import { isCompleteGps } from '@/types'
@@ -39,6 +41,7 @@ export function SettingsHome() {
   const { openCount } = useAlerts()
   const { alertsEnabled } = usePreferences()
   const { vanDetails, cameras } = useLiveVan()
+  const frigate = useFrigateAvailable()
   const icon = { size: 22, color: colors.muted }
   return (
     <SettingsScreen title="Settings">
@@ -91,6 +94,14 @@ export function SettingsHome() {
           }
           onPress={() => openSettings('cameras')}
         />
+        {frigate ? (
+          <NavRow
+            icon={<UserRound {...icon} />}
+            label="Detections"
+            description="Person Detections, snapshots and clips"
+            onPress={() => openSettings('detections')}
+          />
+        ) : null}
         <NavRow
           icon={<MapIcon {...icon} />}
           label="Map"

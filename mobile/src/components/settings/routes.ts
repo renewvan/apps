@@ -42,6 +42,8 @@ export const SETTINGS_VIEWS = [
   'map',
   'cameras',
   'camera',
+  'detections',
+  'detection',
   'automation',
   'connection',
   'hub-wake',

@@ -20,6 +20,7 @@ export function SettingsScreen({
   children,
   scroll = true,
   banner = true,
+  onEndReached,
 }: {
   title: string
   children: ReactNode
@@ -30,6 +31,8 @@ export function SettingsScreen({
   scroll?: boolean
   /** False where the screen changes nothing on the van, so "changes will not be sent" would be wrong (the alert list). */
   banner?: boolean
+  /** Called as the column is scrolled near its end: a list that pages (the Detections). */
+  onEndReached?: () => void
 }) {
   const { colors } = useTheme()
   const { status } = useRenewvanBus()
@@ -48,6 +51,16 @@ export function SettingsScreen({
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={100}
+        onScroll={
+          onEndReached
+            ? ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+                if (contentOffset.y + layoutMeasurement.height > contentSize.height - 400) {
+                  onEndReached()
+                }
+              }
+            : undefined
+        }
         contentContainerStyle={[styles.screen, { paddingBottom: layout.gutter + 30 }]}
       >
         {banner && status === 'disconnected' ? (
