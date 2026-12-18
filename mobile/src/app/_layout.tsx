@@ -73,6 +73,8 @@ function Root() {
                 <Stack.Protected guard={signedIn}>
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="alerts" />
+                  <Stack.Screen name="levels" />
+                  <Stack.Screen name="tilt" />
                   <Stack.Screen name="settings/index" />
                   <Stack.Screen name="settings/[view]" />
                 </Stack.Protected>

@@ -83,7 +83,7 @@ export function TiltCard({
 /**
  * The van's tilt card: the Live van's tilt, no reading while a tilt Driver is offline, because a
  * dead driver's last `ok` and angles stay retained and would read as a live level. Home draws it,
- * and Levels `stacked`.
+ * and the Tilt page `stacked`.
  */
 export function VanTiltCard({ stacked = false }: { stacked?: boolean }) {
   return <TiltCard tilt={useLiveVan().tilt.record} stacked={stacked} />

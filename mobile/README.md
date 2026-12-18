@@ -18,17 +18,18 @@ design (every control has a plain React Native fallback), but iOS has not been r
 
 ## What it does
 
-Five tabs in the platform's own bottom bar (`NativeTabs`, ADR 0006). The Renewvan logo is on the
-left of each tab's header; on the right, the Alerts bell (red dot while an alert is open) and
-Settings, both opening over the tabs:
+Five tabs in the platform's own bottom bar (`NativeTabs`, ADR 0006): four pages and More, a drawer
+that rises above the bar with Levels, Tilt, Cameras, Detections, Map and Direct control (ADR 0011). The
+Renewvan logo is on the left of each tab's header; on the right, the Alerts bell (red dot while an
+alert is open) and Settings, both opening over the tabs:
 
 | Tab      | Content                                                                                                                                                                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home     | The dashboard's phone Start page: the weather (Open-Meteo forecast at the van's position, with its own inside and outside readings), the map, energy (power flow and battery), the heater, solar production, tilt, fresh and grey water                        |
 | Energy   | Solar, alternator and shore charger into the battery and out to the loads, the battery's dial (charge, state and time to go), then the starter battery and the solar controller's daily harvest; the Primary and Starter battery choices open from their cards |
 | Controls | Titled panels of Off \| On relay controls, grouped and ordered as set in the dashboard's Settings. A critical load asks first. Last, the Hub power card with Start winter mode                                                                                 |
-| Levels   | Sub-tabs: Tanks (level, litres, severity, drain or fill pace), Temperature (every sensor on a -20° to 50° scale) and Tilt                                                                                                                                      |
 | Climate  | The heater: dial, operating modes, Start/Stop, readings                                                                                                                                                                                                        |
+| More     | A drawer of rows, each opening over the tabs. Levels has sub-tabs: Tanks (level, litres, severity, drain or fill pace) and Temperature (every sensor on a -20° to 50° scale). Tilt: the van's roll and pitch                                                   |
 
 Every page edits in place, as a phone's home screen does: hold a card (a Home widget, an Energy
 card, a relay group's panel, a tank, a temperature sensor, a heater) and the page enters edit mode;
@@ -58,7 +59,7 @@ hub's offline Protomaps basemap (`/maps/basemap.pmtiles`, built by the dashboard
 with its pitch, and a readout of the place name (looked up online, as the dashboard does; the coordinates while
 it has none), the fix, satellites in use, speed and heading.
 It is a widget on Start (a still card with a button to the full map) and a full page under
-Settings › Advanced › Map. The van is always the subject (mobile ADR 0010): its live fix, else its
+More › Map. The van is always the subject (mobile ADR 0010): its live fix, else its
 last known position (kept on the hub after a lost fix, hub ADR 0038, and cached on this phone for
 when the hub is out of reach), drawn greyed with "Last seen 3 h ago". This phone's own location,
 when allowed, is a "Your phone" dot beside the van and is never published. The map opens on the van;
@@ -139,15 +140,16 @@ The dashboard's Settings tree, for a phone:
 | Screen                | What it does                                                                                                                                                                                                                                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Devices               | Every Driver and what it publishes, by driver or by entity. Tanks (readings, icon), temperature sensors (name, unit, icon), relays (name, icon, group), the heater (controls switch, sensor), batteries (leisure and starter) with BMS details, solar chargers, chargers, GPS with satellite signal, tilt (set level, reset) |
-| General               | Firmware versions, the shared Demo mode switch                                                                                                                                                                                                                                                                               |
+| General               | Each page's preferences and this phone's own settings (below)                                                                                                                                                                                                                                                                |
+| System                | Firmware versions, About, Automation, the shared Demo mode switch                                                                                                                                                                                                                                                            |
 | General › Preferences | Each page's cards on this phone (which, and in what order): Home's widgets, Energy's cards and power diagram layout (Van tiles or Van orbs), Controls' panels, Levels' tanks and temperature sensors, Climate's heaters. Controls' shared relay groups (add, rename, reorder, remove, order the relays inside one)           |
 | Alerts                | Whether a new alert is posted as a notification on this phone, and the way to the alert list                                                                                                                                                                                                                                 |
 | Dashboard             | The van's touchscreen from anywhere: sleep or wake it, brightness, auto-sleep and its timeout                                                                                                                                                                                                                                |
 | Connectivity          | The cellular router's signal and data use, the bus link and hub, Tailscale; Wake hub, and Direct control while the van is out of reach                                                                                                                                                                                       |
 | Van                   | The vehicle's details                                                                                                                                                                                                                                                                                                        |
-| About                 | Version, update check, licence, source, map data credits                                                                                                                                                                                                                                                                     |
-| Map                   | The full map: the van's position on the hub's offline basemap, with fix, satellites, speed and heading                                                                                                                                                                                                                       |
-| Automation            | A placeholder; automation is not available yet                                                                                                                                                                                                                                                                               |
+| System › About        | Version, update check, licence, source, map data credits                                                                                                                                                                                                                                                                     |
+| More › Map            | The full map: the van's position on the hub's offline basemap, with fix, satellites, speed and heading                                                                                                                                                                                                                       |
+| System › Automation   | A placeholder; automation is not available yet                                                                                                                                                                                                                                                                               |
 | General › Appearance  | This app's theme (System, Light or Dark), this phone's own                                                                                                                                                                                                                                                                   |
 | General › Connection  | Which van this phone is signed in to, and signing out (a red dot on the row while the van is out of reach)                                                                                                                                                                                                                   |
 

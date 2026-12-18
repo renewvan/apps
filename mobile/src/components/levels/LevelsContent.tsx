@@ -3,7 +3,6 @@ import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { NotReportingTankCard, TankCard } from '@/components/tanks/TankCard'
 import { TemperatureCard } from '@/components/temperature/TemperatureCard'
-import { VanTiltCard } from '@/components/start/StartCards'
 import { EditableCards, type EditMode } from '@/components/editing/EditableCards'
 import { usePageCards } from '@/components/editing/usePageCards'
 import { EmptyState } from '@/components/ui'
@@ -90,9 +89,4 @@ export function TemperatureContent({ edit }: { edit: EditMode }) {
       )}
     />
   )
-}
-
-/** The tilt sensor's card, which draws its own empty state. */
-export function TiltContent() {
-  return <VanTiltCard stacked />
 }

@@ -16,42 +16,39 @@ describe('availableLevelsPages', () => {
   it('keeps every present page in the fixed order', () => {
     const pages = availableLevelsPages(
       capabilities({
-        tilt: { van: {} as never },
-        tanks: { fresh: {} as never },
         temperatures: { outside: {} as never },
+        tanks: { fresh: {} as never },
       }),
     )
-    expect(pages.map((page) => page.id)).toEqual(['tanks', 'temperature', 'tilt'])
+    expect(pages.map((page) => page.id)).toEqual(['tanks', 'temperature'])
   })
 
   it('keeps an offline capability present', () => {
     const pages = availableLevelsPages(
       capabilities({
         drivers: {
-          tilt: {
+          tank: {
             health: 'offline',
             info: {
-              driver: 'tilt',
-              product: 'Tilt',
+              driver: 'tank',
+              product: 'Tank',
               source: 'test',
               version: 'v1',
-              publishes: ['tilt'],
+              publishes: ['tank'],
             },
           },
         },
       }),
     )
-    expect(pages.map((page) => page.id)).toEqual(['tilt'])
+    expect(pages.map((page) => page.id)).toEqual(['tanks'])
   })
 })
 
 describe('resolveLevelsPage', () => {
-  const pages = availableLevelsPages(
-    capabilities({ temperatures: { outside: {} as never }, tilt: { van: {} as never } }),
-  )
+  const pages = availableLevelsPages(capabilities({ temperatures: { outside: {} as never } }))
 
   it('keeps the chosen page when it is present', () => {
-    expect(resolveLevelsPage(pages, 'tilt')).toBe('tilt')
+    expect(resolveLevelsPage(pages, 'temperature')).toBe('temperature')
   })
 
   it('falls back to the first present page when the chosen one is absent', () => {

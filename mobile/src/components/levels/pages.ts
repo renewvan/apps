@@ -1,10 +1,9 @@
 import type { Capability, EntityType } from '@renewvan/core/drivers'
 
-/** The Levels tab's pages, as the `page` param names them. */
+/** Levels' pages, as the `page` param names them. Tilt has its own page, opened from More. */
 export const LEVELS_PAGES = [
   { id: 'tanks', label: 'Tanks', capability: 'tank' },
   { id: 'temperature', label: 'Temperature', capability: 'temperature' },
-  { id: 'tilt', label: 'Tilt', capability: 'tilt' },
 ] as const satisfies readonly { id: string; label: string; capability: EntityType }[]
 export type LevelsPage = (typeof LEVELS_PAGES)[number]['id']
 
