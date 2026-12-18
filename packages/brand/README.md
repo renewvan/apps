@@ -50,12 +50,12 @@ centres the symbol's own canvas.
 | `dashboard/public/icon-maskable-512.png`                                     | 512               | 62% (Android's circle mask never clips it) | brand blue                                         |
 | `dashboard/public/favicon.svg`, `favicon.ico`                                | 1024 / 16, 32, 48 | 100%                                       | none, blue van                                     |
 | `mobile/assets/icon.png` (iOS, legacy Android)                               | 1024              | 72%                                        | brand blue                                         |
-| `mobile/assets/android-icon-foreground.png`                                  | 1024              | 41.2%                                      | none (adaptive background: brand blue)             |
-| `mobile/assets/android-icon-monochrome.png` (themed icon, notification icon) | 432               | 41.2%                                      | none                                               |
+| `mobile/assets/android-icon-foreground.png`                                  | 1024              | 45%                                        | none (adaptive background: brand blue)             |
+| `mobile/assets/android-icon-monochrome.png` (themed icon, notification icon) | 432               | 45%                                        | none                                               |
 | `mobile/assets/splash-icon.png`                                              | 1024              | 80%, blue van                              | none (splash background: the theme's `background`) |
 
-Android's adaptive icon shows the middle 72/108 of the canvas, so 41% of the width is 72% of the
-launcher circle's radius; at 55% the van nearly touched the circle.
+Android's adaptive icon shows the middle 72/108 of the canvas, so 45% of the width is about 68% of
+the launcher circle; at 55% the van nearly touched the circle.
 
 Colours the manifests take: the PWA's theme and background are navy; the adaptive icon's background
 is brand blue; the notification colour is the UI accent (`--accent` as hex, `#0485f7`, a hair apart
