@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyBusData, reduceBusMessage } from '../index'
 import {
-  cameraNames,
+  cameraDetails,
+  cameraStatus,
+  detectionText,
+  streamFormatText,
   cameraStillPath,
   frigateClipPath,
   frigateEventsPath,
@@ -94,12 +97,6 @@ describe('liveCameras', () => {
   })
 })
 
-describe('cameraNames', () => {
-  it('names each camera, or gives its id', () => {
-    expect(cameraNames({ ws01: { name: 'Front' }, gp5: {} }, ['ws01', 'gp5'])).toBe('Front, gp5')
-  })
-})
-
 describe('go2rtc paths', () => {
   it('point at the same-origin /go2rtc', () => {
     expect(cameraStillPath('ws01_sub')).toBe('/go2rtc/api/frame.jpeg?src=ws01_sub')
@@ -139,5 +136,90 @@ describe('Frigate events', () => {
   it('knows a Frigate version from the dashboard HTML a missing route falls back to', () => {
     expect(isFrigateVersion('0.18.4-e078001\n')).toBe(true)
     expect(isFrigateVersion('<!doctype html>')).toBe(false)
+  })
+})
+
+describe('camera device page', () => {
+  const fmt = (f: object) => `${JSON.stringify(f)}`
+  it('reads the device-page properties and drops malformed ones', () => {
+    const state = feed([
+      ...ws01,
+      ['renewvan/entity/camera/ws01/ip', '"192.0.2.5"'],
+      ['renewvan/entity/camera/ws01/model', '"WS01"'],
+      ['renewvan/entity/camera/ws01/detecting', 'true'],
+      [
+        'renewvan/entity/camera/ws01/stream_main_format',
+        fmt({ video: 'H264', width: 1920, height: 1080, fps: 15, audio: 'PCMU' }),
+      ],
+      ['renewvan/entity/camera/ws01/stream_sub_format', fmt({ video: 'H264', audio: null })],
+      ['renewvan/entity/camera/ws01/model', '""'],
+    ])
+    expect(state.cameras.ws01).toMatchObject({
+      ip: '192.0.2.5',
+      model: 'WS01',
+      detecting: true,
+      stream_main_format: { width: 1920 },
+    })
+    expect(state.cameras.ws01.stream_sub_format).toBeUndefined()
+  })
+
+  it('clears a stream format with an empty payload', () => {
+    const f = fmt({ video: 'H264', width: 640, height: 360, audio: null })
+    const state = feed([
+      ...ws01,
+      ['renewvan/entity/camera/ws01/stream_sub_format', f],
+      ['renewvan/entity/camera/ws01/stream_sub_format', ''],
+    ])
+    expect(state.cameras.ws01.stream_sub_format).toBeUndefined()
+  })
+
+  it('words a stream format', () => {
+    expect(
+      streamFormatText({ video: 'H264', width: 1920, height: 1080, fps: 15, audio: 'PCMU' }),
+    ).toBe('1080p · 15 fps · H.264 · G.711 audio')
+    expect(streamFormatText({ video: 'H265', width: 640, height: 360, audio: null })).toBe(
+      '360p · H.265 · no audio',
+    )
+    expect(streamFormatText(undefined)).toBe('—')
+  })
+
+  it('lists pan/tilt and detection rows only where the camera has them', () => {
+    const base = { driver: 'camera', reachable: false, stream_main: 'a', stream_sub: 'b' }
+    expect(cameraDetails(base).map((r) => r.value)).toEqual(['—', '—', '—', '—'])
+    const rows = cameraDetails({
+      ...base,
+      pan_deg: 119,
+      tilt_deg: 29,
+      pan_max_deg: 355,
+      tilt_max_deg: 85,
+      detecting: false,
+    })
+    expect(rows.slice(4)).toEqual([
+      { label: 'Pan/tilt', value: 'Pan 119° of 355° · Tilt 29° of 85°' },
+      { label: 'Person detection', value: 'Off' },
+      { label: 'Last Detection', value: 'None yet' },
+    ])
+  })
+
+  it('marks an ongoing Detection', () => {
+    const d = {
+      id: 'e1',
+      label: 'person',
+      started_at: '2026-06-01T09:40:35+00:00',
+      ended_at: null,
+      snapshot: '/s',
+      clip: '/c',
+    }
+    expect(detectionText(d)).toMatch(/ · ongoing$/)
+    expect(detectionText({ ...d, ended_at: '2026-06-01T09:41:00+00:00' })).not.toMatch(/ongoing/)
+  })
+})
+
+describe('cameraStatus', () => {
+  it("reads the camera's reachable, unknown while its Driver is offline", () => {
+    expect(cameraStatus({ reachable: true }, false)).toEqual({ text: 'Reachable', tone: 'ok' })
+    expect(cameraStatus({ reachable: false }, false).text).toBe('Not reachable')
+    expect(cameraStatus({ reachable: true }, true).text).toBe('Driver offline')
+    expect(cameraStatus({}, false).tone).toBe('unknown')
   })
 })

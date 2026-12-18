@@ -471,21 +471,54 @@ export interface Heater {
  * A camera per hub/schema/camera.schema.json (ADR 0040; Driver driver-camera): what the clients
  * read to list it and play its streams through the hub's same-origin `/go2rtc`. `reachable` is the
  * camera's own answer, kept while its Driver is offline, so only trust it with that Driver online
- * (the Live van's `cameras`). Frigate's `person`, `motion` and `last_detection` are not read here.
+ * (the Live van's `cameras`). Frigate's `person` and `motion` are not read here. The camera's device
+ * page (hub#312) reads `ip`, `model`, the stream formats, `detecting` and `last_detection`.
  */
 export interface Camera {
   driver: string
   name?: string
+  /** Its van-LAN address, from the hub's `.env`. */
+  ip?: string
+  model?: string
   reachable: boolean
   /** go2rtc source name of the full-resolution stream (`ws01_main`). */
   stream_main: string
   /** go2rtc source name of the low-resolution stream (`ws01_sub`): tiles and stills. */
   stream_sub: string
+  /** Absent while the camera isn't reachable. */
+  stream_main_format?: StreamFormat
+  stream_sub_format?: StreamFormat
+  /** Whether Frigate's person detection is on; absent without Frigate. */
+  detecting?: boolean
+  last_detection?: CameraDetection
   /** Pan/tilt cameras only (the GP5): whole degrees, read back from the camera (hub#269). */
   pan_deg?: number
   tilt_deg?: number
   pan_max_deg?: number
   tilt_max_deg?: number
+}
+
+/** A camera stream's format (hub `camera.schema.json` stream_format): codecs in go2rtc's names. */
+export interface StreamFormat {
+  video: string
+  width: number
+  height: number
+  /** Only when the stream states it. */
+  fps?: number
+  /** Null: the stream has no audio. */
+  audio: string | null
+}
+
+/** A camera's most recent person sighting (hub CONTEXT.md "Detection"). */
+export interface CameraDetection {
+  id: string
+  label: string
+  /** UTC, ISO-8601. */
+  started_at: string
+  /** Null while it is ongoing. */
+  ended_at: string | null
+  snapshot: string
+  clip: string
 }
 
 /** Whether a camera's record has everything needed to list and play it. */
