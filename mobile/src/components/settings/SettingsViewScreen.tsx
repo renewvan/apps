@@ -5,6 +5,7 @@ import { FLUID_LABELS } from '@renewvan/core/tank'
 import { sensorLabel } from '@renewvan/core/sensors'
 import { CellularView, ConnectivityView, HubView, TailscaleView } from './connectivity'
 import {
+  CameraDeviceView,
   DevicesView,
   DriverInfoView,
   DriverView,
@@ -82,6 +83,7 @@ const TITLES: Record<SettingsView, string> = {
   map: 'Map',
   cameras: 'Cameras',
   camera: 'Camera',
+  'camera-device': 'Camera',
   detections: 'Detections',
   detection: 'Detection',
   automation: 'Automation',
@@ -102,7 +104,7 @@ function titleOf(view: SettingsView, id: string | undefined, data: SettingsData)
       return fluid ? FLUID_LABELS[fluid] : id
     }
     if (view === 'relay-group') return id
-    if (view === 'camera') return state.cameras[id]?.name ?? id
+    if (view === 'camera' || view === 'camera-device') return state.cameras[id]?.name ?? id
     if (view === 'instance') {
       const instance = parseInstanceKey(id)
       if (instance === undefined) return TITLES.instance
@@ -135,6 +137,7 @@ const NEEDS_ID: readonly SettingsView[] = [
   'instance',
   'relay-group',
   'camera',
+  'camera-device',
   'detection',
 ]
 
@@ -215,6 +218,8 @@ function content(view: SettingsView, id: string): ReactNode {
       return <CamerasView />
     case 'camera':
       return <CameraLiveView id={id} />
+    case 'camera-device':
+      return <CameraDeviceView id={id} />
     case 'detections':
       // Drawn by `SettingsViewScreen` itself: it owns the paging.
       return null
