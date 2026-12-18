@@ -7,7 +7,7 @@ import {
   resolveLevelsPage,
   type LevelsPage,
 } from '@/components/levels/pages'
-import { TanksContent, TemperatureContent, TiltContent } from '@/components/levels/LevelsContent'
+import { TanksContent, TemperatureContent } from '@/components/levels/LevelsContent'
 import { useEditMode } from '@/components/editing/EditableCards'
 import { Segmented } from '@/components/native'
 import { Screen } from '@/components/Screen'
@@ -16,10 +16,10 @@ import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useTheme } from '@/theme'
 
 /**
- * Levels: Tanks, Temperature and Tilt as sub-tabs (HeroUI's tabs, `Segmented`) over one page,
+ * Levels: Tanks and Temperature as sub-tabs (HeroUI's tabs, `Segmented`) over one page,
  * opened from the More tab over the tabs (ADR 0011).
  */
-export default function LevelsPage() {
+export default function LevelsScreen() {
   const { colors } = useTheme()
   const { capabilities } = useLiveVan()
   const pages = availableLevelsPages(capabilities)
@@ -35,7 +35,7 @@ export default function LevelsPage() {
   }
   const edit = useEditMode('Levels')
   if (pages.length === 0) {
-    const loading = [capabilities.tank, capabilities.temperature, capabilities.tilt].some(
+    const loading = [capabilities.tank, capabilities.temperature].some(
       (capability) => capability.state === 'loading',
     )
     return (
@@ -46,8 +46,8 @@ export default function LevelsPage() {
           title={loading ? 'Loading levels…' : 'No level sensors on this van.'}
           detail={
             loading
-              ? 'Looking for tanks, temperature sensors and tilt.'
-              : 'Tanks, temperature and tilt appear here when their drivers are installed.'
+              ? 'Looking for tanks and temperature sensors.'
+              : 'Tanks and temperature sensors appear here when their drivers are installed.'
           }
         />
       </Screen>
@@ -63,13 +63,7 @@ export default function LevelsPage() {
         onSelect={setChosen}
         size="navigation"
       />
-      {page === 'tanks' ? (
-        <TanksContent edit={edit} />
-      ) : page === 'temperature' ? (
-        <TemperatureContent edit={edit} />
-      ) : (
-        <TiltContent />
-      )}
+      {page === 'tanks' ? <TanksContent edit={edit} /> : <TemperatureContent edit={edit} />}
     </Screen>
   )
 }

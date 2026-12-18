@@ -4,6 +4,7 @@ import {
   Bluetooth,
   Droplet,
   Map as MapIcon,
+  Move3d,
   UserRound,
   Video,
   type LucideIcon,
@@ -25,7 +26,7 @@ interface MoreItem {
   open: () => void
 }
 
-/** What the More tab holds (ADR 0011): Levels, out of the bar, then the van's extra screens. */
+/** What the More tab holds (ADR 0011): Levels and Tilt, out of the bar, then the van's extra screens. */
 function useMoreItems(): MoreItem[] {
   const { state } = useSettingsData()
   const { cameras } = useLiveVan()
@@ -34,9 +35,16 @@ function useMoreItems(): MoreItem[] {
     {
       key: 'levels',
       label: 'Levels',
-      description: 'Tanks, temperature, tilt',
+      description: 'Tanks, temperature',
       icon: Droplet,
       open: () => router.push('/levels'),
+    },
+    {
+      key: 'tilt',
+      label: 'Tilt',
+      description: 'Roll and pitch: is the van level',
+      icon: Move3d,
+      open: () => router.push('/tilt'),
     },
     {
       key: 'cameras',
