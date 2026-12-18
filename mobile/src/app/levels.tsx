@@ -15,8 +15,11 @@ import { EmptyState } from '@/components/ui'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useTheme } from '@/theme'
 
-/** The Levels tab: Tanks, Temperature and Tilt as sub-tabs (HeroUI's tabs, `Segmented`) over one page. */
-export default function LevelsTab() {
+/**
+ * Levels: Tanks, Temperature and Tilt as sub-tabs (HeroUI's tabs, `Segmented`) over one page,
+ * opened from the More tab over the tabs (ADR 0011).
+ */
+export default function LevelsPage() {
   const { colors } = useTheme()
   const { capabilities } = useLiveVan()
   const pages = availableLevelsPages(capabilities)
@@ -30,13 +33,14 @@ export default function LevelsTab() {
     const found = LEVELS_PAGES.find((p) => p.id === asked)
     if (found) setChosen(found.id)
   }
-  const edit = useEditMode()
+  const edit = useEditMode('Levels')
   if (pages.length === 0) {
     const loading = [capabilities.tank, capabilities.temperature, capabilities.tilt].some(
       (capability) => capability.state === 'loading',
     )
     return (
       <Screen>
+        <Stack.Screen options={edit.header} />
         <EmptyState
           icon={<Droplet size={20} color={colors.muted} />}
           title={loading ? 'Loading levels…' : 'No level sensors on this van.'}

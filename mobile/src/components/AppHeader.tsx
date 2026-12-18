@@ -43,6 +43,26 @@ export function useAppHeaderOptions(onDone?: () => void) {
   }, [colors, onDone])
 }
 
+/**
+ * The options for a page opened over the tabs (Levels, from More): the platform's app bar with the
+ * page's title and a back arrow, and Done on the right while the page is in its edit mode.
+ */
+export function usePageHeaderOptions(title: string, onDone?: () => void) {
+  const { colors } = useTheme()
+  return useMemo(
+    () => ({
+      headerShown: true,
+      title,
+      headerStyle: { backgroundColor: colors.surface },
+      headerTintColor: colors.foreground,
+      headerShadowVisible: false,
+      headerBackButtonDisplayMode: 'minimal' as const,
+      headerRight: onDone ? () => <DoneButton onPress={onDone} /> : undefined,
+    }),
+    [colors, title, onDone],
+  )
+}
+
 /** Ends an edit mode, as Done does on a phone's home screen. */
 function DoneButton({ onPress }: { onPress: () => void }) {
   const { colors } = useTheme()

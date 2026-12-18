@@ -2,9 +2,12 @@ import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { router } from 'expo-router'
 import {
+  Bot,
   Check,
+  Cpu,
   Gauge,
   House,
+  Info,
   Map as MapIcon,
   MapPin,
   SlidersHorizontal,
@@ -98,7 +101,7 @@ import { useSettingsData } from './useSettingsData'
 // Settings › General and the section, kiosk, van and phone screens that share these building blocks.
 
 export function GeneralView() {
-  const { demoMode, commands, status } = useSettingsData()
+  const { status } = useSettingsData()
   const { homeLayout, theme, mapTheme } = usePreferences()
   const { connection } = useSession()
   const { status: locationStatus } = usePosition()
@@ -165,26 +168,50 @@ export function GeneralView() {
           onPress={() => openSettings('connection')}
         />
       </Group>
-      <Group title="System">
-        <NavRow
-          label="Firmware"
-          description="Hub, app and driver versions"
-          onPress={() => openSettings('firmware')}
-        />
-        <Box>
-          <SwitchRow
-            label="Demo mode"
-            description={demoMode ? 'Simulated van data' : 'Live van data'}
-            value={demoMode}
-            onChange={commands.setDemoMode}
-          />
-        </Box>
-        <Note>
-          Demo mode is one switch for the whole van: the kiosk and every phone show the simulated
-          van while it is on, and no command reaches the real one.
-        </Note>
-      </Group>
     </>
+  )
+}
+
+/**
+ * Settings › System, on the Settings root: Firmware, About, Automation and the van-wide Demo mode.
+ */
+export function SystemGroup() {
+  const { demoMode, commands } = useSettingsData()
+  const { colors } = useTheme()
+  const icon = { size: 22, color: colors.muted }
+  return (
+    <Group title="System">
+      <NavRow
+        icon={<Cpu {...icon} />}
+        label="Firmware"
+        description="Hub, app and driver versions"
+        onPress={() => openSettings('firmware')}
+      />
+      <NavRow
+        icon={<Info {...icon} />}
+        label="About"
+        description="Version, licence, data credits"
+        onPress={() => openSettings('about')}
+      />
+      <NavRow
+        icon={<Bot {...icon} />}
+        label="Automation"
+        description="Not available yet"
+        onPress={() => openSettings('automation')}
+      />
+      <Box>
+        <SwitchRow
+          label="Demo mode"
+          description={demoMode ? 'Simulated van data' : 'Live van data'}
+          value={demoMode}
+          onChange={commands.setDemoMode}
+        />
+      </Box>
+      <Note>
+        Demo mode is one switch for the whole van: the kiosk and every phone show the simulated van
+        while it is on, and no command reaches the real one.
+      </Note>
+    </Group>
   )
 }
 

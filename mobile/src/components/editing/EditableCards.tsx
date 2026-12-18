@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router'
 import { LayoutGrid } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Sortable from 'react-native-sortables'
-import { useAppHeaderOptions } from '@/components/AppHeader'
+import { useAppHeaderOptions, usePageHeaderOptions } from '@/components/AppHeader'
 import { NativeButton } from '@/components/native'
 import { useScreenScrollRef } from '@/components/Screen'
 import { openSettings, type SettingsView } from '@/components/settings/routes'
@@ -13,16 +13,18 @@ import { EditableCard } from './EditableCard'
 /**
  * A page's edit mode, as a phone's home screen has one: started by holding a card, ended by Done
  * in the header or by leaving the page. `header` is the page's header for the moment: render it as
- * `<Stack.Screen options={header} />`.
+ * `<Stack.Screen options={header} />`. A tab's first page wears the app header; a page opened over
+ * the tabs passes its `title` and wears a back arrow instead.
  */
-export function useEditMode() {
+export function useEditMode(title?: string) {
   const [editing, setEditing] = useState(false)
   const start = useCallback(() => setEditing(true), [])
   const stop = useCallback(() => setEditing(false), [])
   // Leaving for another tab or a pushed page ends it.
   useFocusEffect(useCallback(() => stop, [stop]))
-  const header = useAppHeaderOptions(editing ? stop : undefined)
-  return { editing, start, stop, header }
+  const appHeader = useAppHeaderOptions(editing ? stop : undefined)
+  const pageHeader = usePageHeaderOptions(title ?? '', editing ? stop : undefined)
+  return { editing, start, stop, header: title === undefined ? appHeader : pageHeader }
 }
 
 export type EditMode = ReturnType<typeof useEditMode>
