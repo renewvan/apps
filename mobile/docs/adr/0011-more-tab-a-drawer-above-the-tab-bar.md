@@ -11,7 +11,7 @@ were.
 Settings › Advanced is gone. Its screens are in More, except About and Automation, which joined
 Firmware and Demo mode in a System group on the Settings root (moved up from General).
 
-Three shapes were prototyped on the phone (branch `prototype/more-tab`): a menu anchored on the
+Three shapes were prototyped on the phone: a menu anchored on the
 More tab, this drawer, and More as a full page of its own. The drawer won: it shows each screen's
 summary like the page did, without taking the user away from the tab they were on, and the bar
 stays visible under it so More reads as part of the bar.
