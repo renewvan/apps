@@ -39,6 +39,7 @@ export function SettingsUnderTest({ bus, router, shell }: SettingsUnderTestProps
               onOpenAlerts={shell.openAlerts ?? (() => {})}
               navPinned={shell.navPinned}
               onNavPinnedChange={shell.setNavPinned}
+              onOpenCamera={shell.openCamera ?? (() => {})}
             />
           </EntityIconsContext.Provider>
         </LiveVanContext.Provider>

@@ -190,7 +190,14 @@ function App() {
   // A view (and the tank it shows) belongs to the Settings page: any other page change leaves
   // both behind (one entry).
   const goToPage = (id: string) =>
-    setActivePage(id, { view: null, tank: null, widget: null, instance: null, driver: null })
+    setActivePage(id, {
+      view: null,
+      tank: null,
+      widget: null,
+      instance: null,
+      driver: null,
+      camera: null,
+    })
   // One history entry for page and view together, so Back returns to the previous page.
   const openSettings = (view: SettingsSubView) =>
     setActivePage('settings', { view, tank: null, widget: null, instance: null, driver: null })
@@ -251,6 +258,10 @@ function App() {
   const leaveSettings = useStableCallback(() => goToPage(tabPage))
   const openMap = useStableCallback(() => goToPage('map'))
   const openCameras = useStableCallback(() => goToPage('cameras'))
+  // A camera's device page's Live view row: that camera, open on the Cameras page.
+  const openCamera = useStableCallback((id: string) =>
+    setActivePage('cameras', { view: null, driver: null, camera: id }),
+  )
   const settingsExit = useMemo(
     () => (isMobile ? { label: tabLabel, onExit: leaveSettings } : undefined),
     [isMobile, tabLabel, leaveSettings],
@@ -432,6 +443,7 @@ function App() {
             exit={settingsExit}
             onOpenMap={isMobile ? openMap : undefined}
             onOpenCameras={isMobile ? openCameras : undefined}
+            onOpenCamera={openCamera}
           />
         )
       default:

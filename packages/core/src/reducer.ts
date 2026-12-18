@@ -391,10 +391,51 @@ function cameraValueOk(property: string, value: unknown): boolean {
     return typeof value === 'string' && STREAM_NAME.test(value)
   }
   if (CAMERA_ANGLES.has(property)) return Number.isInteger(value) && (value as number) >= 0
+  if (property === 'ip' || property === 'model') return isNonEmptyString(value)
+  if (property === 'detecting') return typeof value === 'boolean'
+  if (property === 'stream_main_format' || property === 'stream_sub_format') {
+    return isStreamFormat(value)
+  }
+  if (property === 'last_detection') return isCameraDetection(value)
   return false
 }
 const CAMERA_ANGLES = new Set(['pan_deg', 'tilt_deg', 'pan_max_deg', 'tilt_max_deg'])
-const CAMERA_PROPERTIES = new Set(['reachable', 'stream_main', 'stream_sub', ...CAMERA_ANGLES])
+const CAMERA_PROPERTIES = new Set([
+  'reachable',
+  'stream_main',
+  'stream_sub',
+  ...CAMERA_ANGLES,
+  'ip',
+  'model',
+  'detecting',
+  'stream_main_format',
+  'stream_sub_format',
+  'last_detection',
+])
+const positiveInt = (v: unknown) => Number.isInteger(v) && (v as number) > 0
+function isStreamFormat(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null) return false
+  const f = v as Record<string, unknown>
+  return (
+    isNonEmptyString(f.video) &&
+    positiveInt(f.width) &&
+    positiveInt(f.height) &&
+    (f.fps === undefined || positiveInt(f.fps)) &&
+    (f.audio === null || isNonEmptyString(f.audio))
+  )
+}
+function isCameraDetection(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null) return false
+  const d = v as Record<string, unknown>
+  return (
+    isNonEmptyString(d.id) &&
+    isNonEmptyString(d.label) &&
+    isNonEmptyString(d.started_at) &&
+    (d.ended_at === null || isNonEmptyString(d.ended_at)) &&
+    isNonEmptyString(d.snapshot) &&
+    isNonEmptyString(d.clip)
+  )
+}
 const STREAM_NAME = /^[a-z0-9][a-z0-9_-]*$/
 
 function applyMessage(

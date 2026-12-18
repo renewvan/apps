@@ -35,6 +35,8 @@ let media: MatchMediaStub | undefined
 afterEach(() => {
   media?.restore()
   kiosk.isKiosk = false
+  // The open camera lives in `?camera=`.
+  window.history.replaceState(null, '', '/')
 })
 
 function renderAt(width: number) {
@@ -126,6 +128,7 @@ describe('CamerasPage', () => {
     expect(screen.queryByRole('button', { name: 'Unmute Front' })).not.toBeInTheDocument()
     unmount()
     media?.restore()
+    window.history.replaceState(null, '', '/')
 
     kiosk.isKiosk = true
     const kioskView = renderAt(1280)
@@ -138,5 +141,12 @@ describe('CamerasPage', () => {
     renderAt(1280)
     await userEvent.click(screen.getByRole('button', { name: 'Open Front' }))
     expect(screen.queryByRole('group', { name: 'Move Front' })).not.toBeInTheDocument()
+  })
+
+  it("opens the camera named in ?camera=, as a device page's Live view row asks", () => {
+    window.history.replaceState(null, '', '/?page=cameras&camera=a')
+    renderAt(1280)
+    expect(screen.queryByRole('button', { name: 'Open Front' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Front' })).toBeTruthy()
   })
 })

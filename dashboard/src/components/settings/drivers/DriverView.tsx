@@ -8,7 +8,7 @@ import {
   type EntityType,
   type DriverRow,
 } from '@renewvan/core/drivers'
-import { cameraNames } from '@renewvan/core/camera'
+import { cameraStatus } from '@renewvan/core/camera'
 import { StatusRow } from '../shared/DetailList'
 import { GroupRow } from '../shared/GroupRow'
 import { useRawBus } from '@/hooks/useRawBus'
@@ -40,9 +40,12 @@ const ENTITY_VIEW: Partial<Record<EntityType, SettingsSubView>> = {
 export function DriverView({
   row,
   onOpen,
+  onOpenCamera,
 }: {
   row: DriverRow
   onOpen: (view: SettingsSubView) => void
+  /** Opens one camera's device page, by id. */
+  onOpenCamera: (id: string) => void
 }) {
   const { temperatures, gps, heaters, cameras } = useRawBus().state
   const tankIds = useReportedTankIds()
@@ -51,7 +54,6 @@ export function DriverView({
     if (type === 'tank') return tankSummary(tankIds)
     if (type === 'temperature') return temperatureSummary(temperatures)
     if (type === 'gps') return gpsSummary(Object.values(gps).find(isCompleteGps))
-    if (type === 'camera') return cameraNames(cameras, ids)
     if (type === 'heater') {
       const sensors = ids.flatMap((id) => {
         const sensor = heaters[id] && heaterSensor(heaters[id])
@@ -86,6 +88,18 @@ export function DriverView({
           <h2 className="text-muted px-1 text-xs font-medium tracking-wide uppercase">Publishes</h2>
           <ul aria-label="Entities" className="flex flex-col gap-2">
             {row.entities.map(({ type, label, ids }) => {
+              // One row per camera, each opening its device page (hub#312).
+              if (type === 'camera') {
+                return ids.map((id) => (
+                  <li key={`camera:${id}`}>
+                    <GroupRow
+                      label={cameras[id]?.name ?? id}
+                      description={cameraStatus(cameras[id], row.tone === 'offline').text}
+                      onOpen={() => onOpenCamera(id)}
+                    />
+                  </li>
+                ))
+              }
               const view = ENTITY_VIEW[type]
               return (
                 <li key={type}>

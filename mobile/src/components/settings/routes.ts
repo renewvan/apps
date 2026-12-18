@@ -42,6 +42,7 @@ export const SETTINGS_VIEWS = [
   'map',
   'cameras',
   'camera',
+  'camera-device',
   'detections',
   'detection',
   'automation',

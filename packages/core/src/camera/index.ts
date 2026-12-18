@@ -2,7 +2,13 @@
 // pictures are. Video never travels on the bus: each app plays a camera's streams through the hub's
 // same-origin go2rtc, `/go2rtc` (hub#270), behind the hub login.
 
-import { isCompleteCamera, type Camera, type RenewvanBusState } from '../types'
+import {
+  isCompleteCamera,
+  type Camera,
+  type CameraDetection,
+  type RenewvanBusState,
+  type StreamFormat,
+} from '../types'
 import { compareInstanceIds } from '../power'
 
 /** One camera on screen. */
@@ -48,9 +54,73 @@ export function liveCameras(state: Pick<RenewvanBusState, 'cameras' | 'drivers'>
     }))
 }
 
-/** A Driver's cameras as its Publishes row lists them: their names, or ids where unnamed. */
-export function cameraNames(cameras: RenewvanBusState['cameras'], ids: readonly string[]): string {
-  return ids.map((id) => cameras[id]?.name ?? id).join(', ')
+// go2rtc's codec names as people read them.
+const CODEC_WORDS: Record<string, string> = {
+  H264: 'H.264',
+  H265: 'H.265',
+  PCMU: 'G.711',
+  PCMA: 'G.711',
+  OPUS: 'Opus',
+}
+const codecWord = (codec: string) => CODEC_WORDS[codec] ?? codec
+
+/** "1080p · 15 fps · H.264 · G.711 audio"; "—" when unknown (the camera isn't reachable). */
+export function streamFormatText(format: StreamFormat | undefined): string {
+  if (format === undefined) return '—'
+  return [
+    `${format.height}p`,
+    format.fps === undefined ? null : `${format.fps} fps`,
+    codecWord(format.video),
+    format.audio === null ? 'no audio' : `${codecWord(format.audio)} audio`,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
+}
+
+/** When the last Detection started, in the device's locale, and whether it is still going on. */
+export function detectionText(detection: CameraDetection | undefined): string {
+  if (detection === undefined) return 'None yet'
+  const when = new Date(detection.started_at).toLocaleString()
+  return detection.ended_at === null ? `${when} · ongoing` : when
+}
+
+/** A camera's Status on its device page: its own `reachable`, unknown while its Driver is offline. */
+export function cameraStatus(
+  camera: Partial<Camera> | undefined,
+  driverOffline: boolean,
+): { text: string; tone: 'ok' | 'offline' | 'unknown' } {
+  if (driverOffline) return { text: 'Driver offline', tone: 'offline' }
+  if (camera?.reachable === undefined) return { text: 'Unknown', tone: 'unknown' }
+  return camera.reachable
+    ? { text: 'Reachable', tone: 'ok' }
+    : { text: 'Not reachable', tone: 'offline' }
+}
+
+/**
+ * The rows of a camera's device page under its Status (hub#312), in order. Pan/tilt shows only on
+ * a camera that can move, person detection only with Frigate.
+ */
+export function cameraDetails(camera: Partial<Camera>): { label: string; value: string }[] {
+  const rows = [
+    { label: 'IP address', value: camera.ip ?? '—' },
+    { label: 'Model', value: camera.model ?? '—' },
+    { label: 'Main stream', value: streamFormatText(camera.stream_main_format) },
+    { label: 'Sub stream', value: streamFormatText(camera.stream_sub_format) },
+  ]
+  const { pan_deg: pan, tilt_deg: tilt, pan_max_deg: panMax, tilt_max_deg: tiltMax } = camera
+  if (pan !== undefined && tilt !== undefined && panMax !== undefined && tiltMax !== undefined) {
+    rows.push({
+      label: 'Pan/tilt',
+      value: `Pan ${pan}° of ${panMax}° · Tilt ${tilt}° of ${tiltMax}°`,
+    })
+  }
+  if (camera.detecting !== undefined) {
+    rows.push({ label: 'Person detection', value: camera.detecting ? 'On' : 'Off' })
+  }
+  if (camera.detecting !== undefined || camera.last_detection !== undefined) {
+    rows.push({ label: 'Last Detection', value: detectionText(camera.last_detection) })
+  }
+  return rows
 }
 
 /** The hub's go2rtc, same-origin. */

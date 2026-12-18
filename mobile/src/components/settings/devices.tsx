@@ -97,7 +97,7 @@ import {
   type StatusTone,
 } from './kit'
 import { openSettings, type SettingsView } from './routes'
-import { cameraNames } from '@renewvan/core/camera'
+import { cameraDetails, cameraStatus } from '@renewvan/core/camera'
 import { useSettingsData } from './useSettingsData'
 
 // Settings › Devices: every Driver on the bus and everything it publishes, with the settings the
@@ -116,7 +116,6 @@ const ENTITY_VIEW: Partial<Record<EntityType, SettingsView>> = {
   battery: 'batteries',
   solar: 'solar',
   charger: 'chargers',
-  camera: 'cameras',
 }
 
 const fixed = (digits: number) => (n: number) => n.toFixed(digits)
@@ -143,6 +142,7 @@ function describeDriver(row: DriverRow): string {
 function openDevice(driver: DriverRow, type: string, id: string) {
   if (type === 'tank') return openSettings('tank', id)
   if (type === 'heater') return openSettings('heater')
+  if (type === 'camera') return openSettings('camera-device', id)
   const key = instanceKey(type as InstanceType, id)
   if (parseInstanceKey(key) !== undefined) return openSettings('instance', key)
   openSettings('driver', driver.key)
@@ -171,6 +171,7 @@ export function DevicesView() {
     if (type === 'temperature') return sensorLabel(id, state.temperatures[id] ?? {})
     if (type === 'relay') return state.relays[id]?.name ?? id
     if (type === 'heater') return state.heaters[id]?.name ?? id
+    if (type === 'camera') return state.cameras[id]?.name ?? id
     const records: Record<string, Record<string, { name?: string; driver?: string }>> = {
       battery: state.batteries,
       solar: state.solar,
@@ -259,7 +260,6 @@ export function DriverView({ id }: { id: string }) {
   const describe = (type: EntityType, ids: string[]): string => {
     if (type === 'temperature') return temperatureSummary(state.temperatures)
     if (type === 'gps') return gpsSummary(Object.values(state.gps).find(isCompleteGps))
-    if (type === 'camera') return cameraNames(state.cameras, ids)
     if (type === 'heater') {
       const sensors = ids.flatMap((heaterId) => {
         const sensor = state.heaters[heaterId] && heaterSensor(state.heaters[heaterId])
@@ -292,6 +292,17 @@ export function DriverView({ id }: { id: string }) {
       {row.entities.length > 0 && (
         <Group title="Publishes">
           {row.entities.map(({ type, label, ids }) => {
+            // One row per camera, each opening its device page (hub#312).
+            if (type === 'camera') {
+              return ids.map((cameraId) => (
+                <NavRow
+                  key={`camera:${cameraId}`}
+                  label={state.cameras[cameraId]?.name ?? cameraId}
+                  description={cameraStatus(state.cameras[cameraId], row.tone === 'offline').text}
+                  onPress={() => openSettings('camera-device', cameraId)}
+                />
+              ))
+            }
             const view = ENTITY_VIEW[type]
             return view !== undefined ? (
               <NavRow
@@ -312,6 +323,31 @@ export function DriverView({ id }: { id: string }) {
           })}
         </Group>
       )}
+    </View>
+  )
+}
+
+/**
+ * One camera's device page (hub#312): its Status, address, model, stream formats, pan/tilt and
+ * person detection, then a row to its live view.
+ */
+export function CameraDeviceView({ id }: { id: string }) {
+  const { drivers, state } = useSettingsData()
+  const camera = state.cameras[id]
+  if (camera === undefined) return <Empty>This camera is not on the bus.</Empty>
+  const driver = drivers.find((row) => row.key === camera.driver)
+  const status = cameraStatus(camera, driver?.tone === 'offline')
+  return (
+    <View style={{ gap: 16, opacity: driver?.dim ? 0.6 : 1 }}>
+      <DetailList>
+        <DetailRow label="Status" value={status.text} tone={TONE[status.tone]} />
+        {cameraDetails(camera).map(({ label, value }) => (
+          <DetailRow key={label} label={label} value={value} />
+        ))}
+      </DetailList>
+      <Group>
+        <NavRow label="Live view" onPress={() => openSettings('camera', id)} />
+      </Group>
     </View>
   )
 }
