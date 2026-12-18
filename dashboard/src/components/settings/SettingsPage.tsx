@@ -49,6 +49,7 @@ import { Group } from './shared/Group'
 import { GroupRow } from './shared/GroupRow'
 import { HubView } from './connectivity/HubView'
 import { DriverInfoView } from './drivers/DriverInfoView'
+import { CameraView } from './drivers/CameraView'
 import { DriverView } from './drivers/DriverView'
 import { DriversView } from './drivers/DriversView'
 import {
@@ -109,6 +110,8 @@ const VIEWS: Record<SettingsSubView, { title: string; parent: SettingsView }> = 
   // Titled by the open instance, and its parent is its type's list: see `parentOf`.
   instance: { title: 'Device', parent: 'drivers' },
   'instance-history': { title: 'History', parent: 'instance' },
+  // Titled by the camera; steps back to its Driver while one is open (`?driver=`), else Devices.
+  camera: { title: 'Camera', parent: 'drivers' },
   general: { title: 'General', parent: 'list' },
   firmware: { title: 'Firmware', parent: 'general' },
   about: { title: 'About', parent: 'list' },
@@ -176,6 +179,8 @@ interface SettingsPageProps {
   onOpenMap?: () => void
   /** Phone only: the Cameras, which are no bottom-bar tab there, opened from the Advanced group. */
   onOpenCameras?: () => void
+  /** One camera live on the Cameras page, from its device page's Live view row. */
+  onOpenCamera: (id: string) => void
 }
 
 /**
@@ -193,13 +198,24 @@ export const SettingsPage = memo(function SettingsPage({
   exit,
   onOpenMap,
   onOpenCameras,
+  onOpenCamera,
 }: SettingsPageProps) {
   const { drivers, relayGroups, demo: demoMode, instances, vanDetails, cameras } = useLiveVan()
   // Every probe the Start page's sides can read, a heater's external probe included.
   const probes = Object.fromEntries(instances.temperature.map(({ id, record }) => [id, record]))
   const relayGroupList = relayGroups.list
   const { state, kiosk, status: busStatus, tailscale, hubStatus } = useRawBus()
-  const { tanks, batteries, solar, chargers, gps, temperatures, relays, tilt } = state
+  const {
+    tanks,
+    batteries,
+    solar,
+    chargers,
+    gps,
+    temperatures,
+    relays,
+    tilt,
+    cameras: cameraRecords,
+  } = state
   const hub = useHubAddress(hubStatus)
   const { setKioskDisplayPower, setDemoMode, setVanDetail } = useCommands()
   const [startPowerSources, setStartPowerSources] = useStartPowerSources()
@@ -248,6 +264,9 @@ export const SettingsPage = memo(function SettingsPage({
     const record = { battery: batteries, solar, charger: chargers, gps }[type][id]
     return record && instanceLabel(id, record, drivers)
   }
+  // The open camera lives in `?camera=`, valid only while it names a camera on the bus.
+  const validCameraIds = useContentStable(Object.keys(cameraRecords))
+  const [cameraParam] = useUrlParam('camera', validCameraIds)
   // The open relay group lives in `?group=`, valid only while it names a group on the shared list
   // (which holds Unassigned, the relays with none).
   const validGroupNames = useContentStable([...relayGroupList])
@@ -261,7 +280,8 @@ export const SettingsPage = memo(function SettingsPage({
         ? 'tanks'
         : (viewParam === 'driver' || viewParam === 'driver-info') && driverRow === undefined
           ? 'drivers'
-          : viewParam === 'instance' && instance === undefined
+          : (viewParam === 'instance' && instance === undefined) ||
+              (viewParam === 'camera' && cameraParam === null)
             ? 'drivers'
             : viewParam === 'instance-history' && instance?.type !== 'solar'
               ? instance === undefined
@@ -281,7 +301,9 @@ export const SettingsPage = memo(function SettingsPage({
       : (driverRow.entities.find((entity) => entity.type === type)?.ids ?? [])
   const parentOf = (id: SettingsSubView): SettingsView => {
     if (id === 'instance' && instance) return INSTANCE_LIST[instance.type]
-    if (ENTITY_LISTS.includes(id)) return driverRow === undefined ? 'drivers' : 'driver'
+    if (ENTITY_LISTS.includes(id) || id === 'camera') {
+      return driverRow === undefined ? 'drivers' : 'driver'
+    }
     // A phone opens Widgets straight from General's Home row; the kiosk from its Start page.
     if (id === 'widgets' && isMobile) return 'general'
     return VIEWS[id].parent
@@ -292,6 +314,7 @@ export const SettingsPage = memo(function SettingsPage({
     if (id === 'driver' && driverRow) return driverRow.name
     if (id === 'instance') return instanceTitle() ?? VIEWS.instance.title
     if (id === 'relay-group' && groupParam) return groupParam
+    if (id === 'camera' && cameraParam) return cameraRecords[cameraParam]?.name ?? cameraParam
     if (id === 'cellular') return routerName(routerDriver(drivers))
     return pageTitle(id, isMobile) ?? VIEWS[id].title
   }
@@ -353,14 +376,29 @@ export const SettingsPage = memo(function SettingsPage({
     pushSearchParams(params)
   }, [])
 
+  // Likewise `view` and `camera`; an open Driver stays, so Back returns to it.
+  const openCamera = useCallback((cameraId: string) => {
+    const params = new URLSearchParams(window.location.search)
+    params.set('view', 'camera')
+    params.set('camera', cameraId)
+    pushSearchParams(params)
+  }, [])
+
   const content = (id: SettingsSubView): ReactNode => {
     switch (id) {
       case 'drivers':
         return (
-          <DriversView onOpen={openDriver} onOpenInstance={openInstance} onOpenTank={openTank} />
+          <DriversView
+            onOpen={openDriver}
+            onOpenInstance={openInstance}
+            onOpenTank={openTank}
+            onOpenCamera={openCamera}
+          />
         )
       case 'driver':
-        return driverRow === undefined ? null : <DriverView row={driverRow} onOpen={setView} />
+        return driverRow === undefined ? null : (
+          <DriverView row={driverRow} onOpen={setView} onOpenCamera={openCamera} />
+        )
       case 'driver-info':
         return driverRow === undefined ? null : <DriverInfoView row={driverRow} />
       case 'tanks':
@@ -389,6 +427,10 @@ export const SettingsPage = memo(function SettingsPage({
             onOpen={setView}
             onOpenDriver={openDriverInfo}
           />
+        )
+      case 'camera':
+        return cameraParam === null ? null : (
+          <CameraView id={cameraParam} drivers={drivers} onOpenLive={onOpenCamera} />
         )
       case 'instance-history':
         return instance === undefined ? null : <SolarHistoryView id={instance.id} />

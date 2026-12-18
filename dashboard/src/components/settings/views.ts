@@ -14,6 +14,7 @@ export type SettingsView =
   | 'solar'
   | 'chargers'
   | 'instance'
+  | 'camera'
   | 'instance-history'
   | 'general'
   | 'firmware'

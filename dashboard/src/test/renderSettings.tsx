@@ -111,6 +111,7 @@ export interface BusFields {
 export interface ShellFields {
   unseenAlertCount: number
   openAlerts: () => void
+  openCamera: (id: string) => void
   navPinned: boolean
   setNavPinned: (pinned: boolean) => void
 }
@@ -226,6 +227,7 @@ export function renderSettings(
   const value = {
     ...commands,
     openAlerts: vi.fn(),
+    openCamera: vi.fn(),
     ...overrides,
   }
 

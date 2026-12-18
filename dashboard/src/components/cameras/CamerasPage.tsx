@@ -15,6 +15,8 @@ import { cameraStillPath, type CameraPtz, type LiveCamera } from '@renewvan/core
 import { useCommands } from '@/hooks/useCommands'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useLiveVan } from '@/hooks/useLiveVan'
+import { useContentStable } from '@/hooks/useStable'
+import { useUrlParam } from '@/hooks/useUrlParam'
 import { useNow } from '@/hooks/useNow'
 import { isKiosk } from '@/lib/kiosk'
 import { MAP_GLASS } from '@/components/map/mapGlass'
@@ -61,7 +63,9 @@ function Caption({ camera }: { camera: LiveCamera }) {
 export function CamerasPage() {
   const isMobile = useIsMobile()
   const { cameras } = useLiveVan()
-  const [openId, setOpenId] = useState<string | null>(null)
+  // The open camera lives in `?camera=`, so Back closes it and a device page's Live view row opens it.
+  const validIds = useContentStable(cameras.map((c) => c.id))
+  const [openId, setOpenId] = useUrlParam('camera', validIds)
   const open = cameras.find((c) => c.id === openId)
 
   if (cameras.length === 0) {

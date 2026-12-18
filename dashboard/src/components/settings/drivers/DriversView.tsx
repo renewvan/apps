@@ -82,15 +82,18 @@ export function DriversView({
   onOpen,
   onOpenInstance,
   onOpenTank,
+  onOpenCamera,
 }: {
   onOpen: (key: string) => void
   /** Opens one instance's own page, by its `instanceKey`. */
   onOpenInstance: (key: string) => void
   /** Opens one tank's own page, by tank id. */
   onOpenTank: (id: string) => void
+  /** Opens one camera's device page, by id. */
+  onOpenCamera: (id: string) => void
 }) {
   const { drivers } = useLiveVan()
-  const { batteries, solar, chargers, tanks } = useRawBus().state
+  const { batteries, solar, chargers, tanks, cameras } = useRawBus().state
   const [mode, setMode] = useDevicesSort()
   const { isCollapsed, toggle } = useDevicesCollapsed()
 
@@ -106,10 +109,12 @@ export function DriversView({
     battery: batteries,
     solar,
     charger: chargers,
+    camera: cameras,
   }
   // A device opens its own page; the types with no page of their own (router, tilt) open their Driver.
   const openDevice = (driver: DriverRow, type: string, id: string) => {
     if (type === 'tank') return onOpenTank(id)
+    if (type === 'camera') return onOpenCamera(id)
     const key = instanceKey(type as InstanceType, id)
     if (parseInstanceKey(key) !== undefined) return onOpenInstance(key)
     onOpen(driver.key)
