@@ -17,6 +17,9 @@ import { ShareLocalVanDetails } from '@/preferences/useShareLocalVanDetails'
 import { SessionProvider, useSession } from '@/session/SessionProvider'
 import { useTheme } from '@/theme'
 
+/** A link straight into a screen over the tabs (a tapped alert opens `/alerts`) keeps the tabs under it, so back goes Home (hub#311). */
+export const unstable_settings = { anchor: '(tabs)' }
+
 /**
  * The app's root: which van this phone is signed in to (`SessionProvider`), the one bus connection
  * that follows from it (`RenewvanBusProvider`), the phone's own preferences, and the places a
