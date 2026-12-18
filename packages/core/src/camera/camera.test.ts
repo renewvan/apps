@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyBusData, reduceBusMessage } from '../index'
-import { cameraNames, cameraStillPath, liveCameras } from './index'
+import {
+  cameraNames,
+  cameraStillPath,
+  frigateClipPath,
+  frigateEventsPath,
+  isFrigateVersion,
+  liveCameras,
+  parseFrigateEvents,
+} from './index'
 
 const feed = (messages: [string, string][]) =>
   messages.reduce((data, [t, p]) => reduceBusMessage(data, t, p, 0), emptyBusData).real
@@ -95,5 +103,41 @@ describe('cameraNames', () => {
 describe('go2rtc paths', () => {
   it('point at the same-origin /go2rtc', () => {
     expect(cameraStillPath('ws01_sub')).toBe('/go2rtc/api/frame.jpeg?src=ws01_sub')
+  })
+})
+
+describe('Frigate events', () => {
+  it('lists person events newest first, paged by start time', () => {
+    expect(frigateEventsPath(20)).toBe(
+      '/frigate/api/events?labels=person&include_thumbnails=0&limit=20',
+    )
+    expect(frigateEventsPath(20, 1700000000.5)).toContain('&before=1700000000.5')
+    expect(frigateClipPath('1.2-ab')).toBe('/frigate/api/events/1.2-ab/clip.mp4')
+  })
+
+  it('parses events, a recording one has no end, and drops strays', () => {
+    const rows = parseFrigateEvents([
+      { id: 'a', camera: 'ws01', start_time: 10, end_time: 20, has_clip: true, has_snapshot: true },
+      {
+        id: 'b',
+        camera: 'ws01',
+        start_time: 30,
+        end_time: null,
+        has_clip: false,
+        has_snapshot: true,
+      },
+      { id: 'c' },
+      null,
+    ])
+    expect(rows).toEqual([
+      { id: 'a', camera: 'ws01', start: 10, end: 20, hasClip: true, hasSnapshot: true },
+      { id: 'b', camera: 'ws01', start: 30, end: null, hasClip: false, hasSnapshot: true },
+    ])
+    expect(parseFrigateEvents({ error: 1 })).toEqual([])
+  })
+
+  it('knows a Frigate version from the dashboard HTML a missing route falls back to', () => {
+    expect(isFrigateVersion('0.18.4-e078001\n')).toBe(true)
+    expect(isFrigateVersion('<!doctype html>')).toBe(false)
   })
 })

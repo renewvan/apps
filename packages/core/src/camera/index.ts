@@ -63,3 +63,55 @@ export const cameraStillPath = (stream: string) => `${GO2RTC_PATH}/api/frame.jpe
 
 /** go2rtc's player WebSocket for the stream (WebRTC signalling or MSE). */
 export const cameraWsPath = (stream: string) => `${GO2RTC_PATH}/api/ws${src(stream)}`
+
+/** The hub's Frigate, same-origin behind the hub login (hub#234). */
+export const FRIGATE_PATH = '/frigate'
+
+/** Frigate's `/api/version` answers a bare version such as `0.18.4-e078001`. */
+export const isFrigateVersion = (text: string) => /^\d+\.\d+/.test(text.trim())
+
+export const FRIGATE_VERSION_PATH = `${FRIGATE_PATH}/api/version`
+
+/** A person Detection as Frigate's events API lists it. */
+export interface FrigateEvent {
+  id: string
+  camera: string
+  /** Seconds since the epoch. */
+  start: number
+  /** Null while Frigate is still recording it. */
+  end: number | null
+  hasClip: boolean
+  hasSnapshot: boolean
+}
+
+/** One page of person events, newest first; `before` is the oldest `start` of the page above. */
+export function frigateEventsPath(limit: number, before?: number): string {
+  const q = `labels=person&include_thumbnails=0&limit=${limit}`
+  return `${FRIGATE_PATH}/api/events?${q}${before === undefined ? '' : `&before=${before}`}`
+}
+
+export const frigateEventPath = (id: string) =>
+  `${FRIGATE_PATH}/api/events/${encodeURIComponent(id)}`
+export const frigateThumbnailPath = (id: string) => `${frigateEventPath(id)}/thumbnail.jpg`
+export const frigateSnapshotPath = (id: string) => `${frigateEventPath(id)}/snapshot.jpg`
+export const frigateClipPath = (id: string) => `${frigateEventPath(id)}/clip.mp4`
+
+/** One event from Frigate's JSON, or undefined when it is not one (a stray or changed payload). */
+export function parseFrigateEvent(raw: unknown): FrigateEvent | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const e = raw as Record<string, unknown>
+  if (typeof e.id !== 'string' || typeof e.camera !== 'string') return undefined
+  if (typeof e.start_time !== 'number') return undefined
+  return {
+    id: e.id,
+    camera: e.camera,
+    start: e.start_time,
+    end: typeof e.end_time === 'number' ? e.end_time : null,
+    hasClip: e.has_clip === true,
+    hasSnapshot: e.has_snapshot === true,
+  }
+}
+
+export function parseFrigateEvents(raw: unknown): FrigateEvent[] {
+  return Array.isArray(raw) ? raw.flatMap((e) => parseFrigateEvent(e) ?? []) : []
+}
