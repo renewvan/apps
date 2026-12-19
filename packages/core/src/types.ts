@@ -584,6 +584,8 @@ export interface DriverInfo {
 export interface DriverRecord {
   info?: DriverInfo
   health?: DriverHealth
+  /** When this client saw `health` turn `offline` (ms): absent while it is not offline. */
+  offlineSince?: number
 }
 
 /** Live state of the renewvan bus, keyed by entity id within each domain. */

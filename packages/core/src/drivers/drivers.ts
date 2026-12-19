@@ -72,6 +72,8 @@ export interface DriverRow {
   entityCount: number | null
   /** Offline with info: the whole page renders greyed. */
   dim: boolean
+  /** Since when its health has read `offline` (`DriverRecord`); absent otherwise. */
+  offlineSince?: number
 }
 
 /** Words in a Driver key spelled as their maker does, instead of capitalised: acronyms, brands. */
@@ -161,7 +163,7 @@ function describeDriver(
 export function driverRows(state: RenewvanBusState): DriverRow[] {
   const published = new Set<string>()
   const rows: DriverRow[] = Object.keys(state.drivers).map((key) => {
-    const { info, health } = state.drivers[key]
+    const { info, health, offlineSince } = state.drivers[key]
     const publishes = info?.publishes ?? []
     for (const type of publishes) published.add(type)
     const entities = entitiesWhere(
@@ -176,6 +178,7 @@ export function driverRows(state: RenewvanBusState): DriverRow[] {
       // Without info there is no `publishes`, so how many entities it owns is unknown, not zero.
       entityCount: info === undefined ? null : entities.reduce((sum, e) => sum + e.ids.length, 0),
       ...describeDriver(info, health),
+      ...(offlineSince === undefined ? {} : { offlineSince }),
     }
   })
 

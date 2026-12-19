@@ -93,6 +93,19 @@ describe('core alerts', () => {
     expect(run(emptyState, { bus: { ...demo, demoMode: true } }).pushes).toEqual([])
     expect(run(emptyState, { status: 'disconnected' }).pushes).toEqual([])
   })
+
+  it('pushes a Driver offline once its grace has run out, at warning priority', () => {
+    const offline = bus({
+      drivers: {
+        ...online('camera'),
+        tank: { ...online('tank').tank, health: 'offline', offlineSince: NOW },
+      },
+    })
+    expect(run(emptyState, { bus: offline }).pushes).toEqual([])
+    expect(run(emptyState, { bus: offline, now: NOW + 60_000 }).pushes).toMatchObject([
+      { kind: 'open', alert: { key: 'driver:tank', title: 'Tank driver offline' }, priority: 3 },
+    ])
+  })
 })
 
 describe('camera unreachable', () => {
@@ -119,7 +132,8 @@ describe('camera unreachable', () => {
   })
 
   it('decides nothing while driver-camera is offline (its reachable is stale)', () => {
-    const offline = bus({ drivers: { camera: { health: 'offline' } } })
+    // Just gone offline: inside its own grace, so no Driver alert either.
+    const offline = bus({ drivers: { camera: { health: 'offline', offlineSince: NOW } } })
     const opened = run(emptyState, { cameras: down, downSince: { ws01: NOW - CAMERA_DOWN_MS } })
     expect(run(emptyState, { bus: offline, cameras: down, downSince: { ws01: 0 } }).pushes).toEqual(
       [],

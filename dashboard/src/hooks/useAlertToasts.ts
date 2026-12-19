@@ -14,6 +14,7 @@ import {
   resolveAlertHistoryEntry,
 } from '@/lib/alertHistory'
 import type { ConnectionStatus, TailscaleStatus } from './useRenewvanBus'
+import { useNow } from './useNow'
 
 // The alerts as toasts, plus their persistent history (`lib/alertHistory.ts`). Which alerts are
 // open, when they open and resolve, and the Demo mode rule are core's (`@renewvan/core/alerts`):
@@ -52,6 +53,8 @@ interface AlertToastArgs {
 export function useAlertToasts({ van, status, tailscale, enabled }: AlertToastArgs): void {
   const openAlerts = useRef(new Map<string, OpenAlert>())
   const programmaticCloses = useRef(new Set<string>())
+  // Re-runs the effect with no bus traffic, so a Driver's offline alert opens once its grace has run out.
+  const tick = useNow(10_000)
 
   useEffect(() => {
     const open = openAlerts.current
@@ -61,7 +64,12 @@ export function useAlertToasts({ van, status, tailscale, enabled }: AlertToastAr
     }
 
     // The dashboard has no settle timer: the retained state counts as arrived once connected.
-    const desired = desiredAlerts(van, { status, tailscale, settled: status === 'connected' })
+    const desired = desiredAlerts(van, {
+      status,
+      tailscale,
+      settled: status === 'connected',
+      now: Date.now(),
+    })
     const current = [...open.values()].map((o) => o.alert)
     const { opened, resolved } = reconcile(current, desired, Date.now())
     for (const alert of resolved) {
@@ -103,5 +111,5 @@ export function useAlertToasts({ van, status, tailscale, enabled }: AlertToastAr
         open.set(key, { ...entry, toastId: null })
       }
     }
-  }, [van, status, tailscale, enabled])
+  }, [van, status, tailscale, enabled, tick])
 }
