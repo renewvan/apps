@@ -81,7 +81,7 @@ export function AlertsScreen() {
   const { entries, remove, clearResolved } = useAlerts()
   const anyResolved = entries.some((entry) => entry.resolvedAt !== undefined)
   return (
-    <SettingsScreen title="Alerts" banner={false}>
+    <SettingsScreen title="Alerts">
       {entries.length === 0 ? (
         <EmptyState
           icon={<Bell size={28} color={colors.muted} />}

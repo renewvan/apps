@@ -12,8 +12,8 @@ import { LogoLockup } from './Logo'
 /**
  * The options that give the tabs the platform's own header, as the dashboard's: the renewvan lockup
  * on the left, and on the right the DEMO badge while the shared Demo mode is on, the Alerts bell and
- * Settings. Worn by the first page of each tab. A lost connection is not an icon here: every page
- * says so in its own banner (`Screen`), and Connectivity is in Settings.
+ * Settings. Worn by the first page of each tab. A lost connection is not an icon here: it is an
+ * alert (`Hub connection lost`), and Connectivity is in Settings.
  *
  * With `onDone`, a page in an edit mode of its own (Home's widgets) shows Done there instead.
  */

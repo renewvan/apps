@@ -1,7 +1,7 @@
 import { Power } from 'lucide-react-native'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { confirm, Segmented } from '@/components/native'
-import { Banner, Card } from '@/components/ui'
+import { Card } from '@/components/ui'
 import { criticalRelayIds, panelsFor, type RelayPanel } from '@/config/relayPanels'
 import { EntityIcon } from '@/components/EntityIcon'
 import { iconKey } from '@renewvan/core/icons'
@@ -136,17 +136,6 @@ export function useRelayControls({
 }
 
 export type RelayControls = ReturnType<typeof useRelayControls>
-
-/** Why every relay control is disabled, when it is. */
-export function RelayBanner({ demo, driverOnline }: { demo: boolean; driverOnline: boolean }) {
-  return demo ? (
-    <Banner tone="accent">Demo mode: controls are disabled.</Banner>
-  ) : !driverOnline ? (
-    <Banner tone="warning">
-      The relay driver is not online. Every relay is unknown and its controls are disabled.
-    </Banner>
-  ) : null
-}
 
 /**
  * The panels of the Controls tab, one per relay group with a channel on the bus, in the shared

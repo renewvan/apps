@@ -1,4 +1,4 @@
-import { Info, TriangleAlert, type LucideIcon } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
 import { memo, type ReactNode } from 'react'
 import {
   StyleSheet,
@@ -11,7 +11,7 @@ import {
 import { alpha, layout, radius, useTheme, type Palette } from '@/theme'
 
 // The small building blocks every tab shares, drawn the way the dashboard's phone layout draws
-// them: a titled card, a status chip, a one-line banner and the "nothing yet" state.
+// them: a titled card, a status chip and the "nothing yet" state.
 
 export type Tone = 'accent' | 'success' | 'warning' | 'danger'
 
@@ -118,25 +118,6 @@ export function SolidChip({ label, color, fg }: { label: string; color: string; 
   )
 }
 
-/**
- * The alert above a page: why its controls are off. With a tone it is tinted and led by an icon
- * (a warning triangle for warning and danger, an info mark otherwise), as the dashboard's Alert.
- */
-export function Banner({ children, tone }: { children: string; tone?: Tone }) {
-  const { colors } = useTheme()
-  const color = tone ? toneColor(colors, tone) : undefined
-  const Icon = tone === 'warning' || tone === 'danger' ? TriangleAlert : Info
-  return (
-    <View
-      accessibilityRole="alert"
-      style={[styles.banner, { backgroundColor: color ? alpha(color, 0.14) : colors.surface }]}
-    >
-      {color ? <Icon size={16} color={color} /> : null}
-      <Text style={[styles.bannerText, { color: color ?? colors.muted }]}>{children}</Text>
-    </View>
-  )
-}
-
 /** A whole tab with nothing to show yet. */
 export function EmptyState({
   icon,
@@ -221,15 +202,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 20, gap: 16 },
   chip: { borderRadius: radius['2xl'], paddingHorizontal: 8, paddingVertical: 2 },
   chipText: { fontSize: 12, fontWeight: '600' },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: radius.xl,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  bannerText: { flex: 1, fontSize: 12 },
   empty: {
     flex: 1,
     alignItems: 'center',

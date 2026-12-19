@@ -10,6 +10,7 @@ import {
 import { liveVan, type LiveVan } from '../van'
 import {
   ALERT_KEYS,
+  DRIVER_OFFLINE_GRACE_MS,
   alertOnScreen,
   desiredAlerts,
   reconcile,
@@ -59,6 +60,7 @@ const link = (over: Partial<AlertLink> = {}): AlertLink => ({
   status: 'connected',
   tailscale: null,
   settled: true,
+  now: 0,
   ...over,
 })
 const down: TailscaleStatus = {
@@ -110,7 +112,47 @@ describe('desiredAlerts', () => {
     const partial = van({ tanks: { t1: { alarm_state: 'alarm' } as Tank } })
     expect(desiredAlerts(partial, link()).holding).toEqual({})
     const offline = van({ tanks: { t1: alarmTank }, drivers: tankDriver('offline') })
-    expect(desiredAlerts(offline, link()).holding).toEqual({})
+    expect(Object.keys(desiredAlerts(offline, link()).holding)).toEqual(['driver:tank'])
+  })
+
+  it('raises a Driver offline once its grace has run out, never an online one', () => {
+    const at = (since: number | undefined, health: DriverHealth = 'offline') =>
+      van({ drivers: { tank: { ...tankDriver(health).tank, offlineSince: since } } })
+    const offline = desiredAlerts(at(1_000), link({ now: 1_000 + DRIVER_OFFLINE_GRACE_MS }))
+    expect(offline.holding['driver:tank']).toEqual({
+      type: 'warning',
+      title: 'Tank driver offline',
+      description: 'Its readings and controls are unavailable until it is back.',
+    })
+    // Inside the grace: not raised, and an open one is kept (a restart is one alert, not two).
+    const restarting = desiredAlerts(at(1_000), link({ now: 1_000 + DRIVER_OFFLINE_GRACE_MS - 1 }))
+    expect(restarting.holding).toEqual({})
+    expect(restarting.unknown('driver:tank')).toBe(true)
+    // Offline before this client knew it: no stamp, already past the grace.
+    expect(desiredAlerts(at(undefined), link()).holding).toHaveProperty(['driver:tank'])
+    expect(desiredAlerts(at(undefined, 'online'), link()).holding).toEqual({})
+  })
+})
+
+describe('Driver offline', () => {
+  const offline = desiredAlerts(van({ drivers: tankDriver('offline') }), link())
+
+  it('resolves once the Driver is back, or removed from the bus', () => {
+    const open = reconcile([], offline, 100).opened
+    const back = desiredAlerts(van({ drivers: tankDriver('online') }), link())
+    expect(reconcile(open, back, 200).resolved).toHaveLength(1)
+    expect(reconcile(open, desiredAlerts(van(), link()), 200).resolved).toHaveLength(1)
+  })
+
+  it('keeps it open while the hub link is down: the van cannot be read', () => {
+    const open = reconcile([], offline, 100).opened
+    const unsettled = desiredAlerts(van(), link({ settled: false }))
+    expect(reconcile(open, unsettled, 200).resolved).toEqual([])
+  })
+
+  it('is a demo alert for the demo van', () => {
+    const demo = desiredAlerts(van({ drivers: tankDriver('offline') }, true), link())
+    expect(Object.keys(demo.holding)).toEqual(['demo:driver:tank'])
   })
 })
 
@@ -158,7 +200,7 @@ describe('reconcile', () => {
       van({ tanks: { t1: { ...okTank } }, drivers: tankDriver('offline') }),
       link(),
     )
-    expect(reconcile(open, dead, 200)).toEqual({ opened: [], resolved: [] })
+    expect(reconcile(open, dead, 200).resolved).toEqual([])
   })
 
   it('does not resolve a tank alarm while the tank is Silent, nor the starter alert while a battery is', () => {

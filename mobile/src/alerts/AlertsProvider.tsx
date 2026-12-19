@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, useState } f
 import type { ReactNode } from 'react'
 import { ALERT_KEYS, desiredAlerts } from '@renewvan/core/alerts'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
+import { useNow } from '@/hooks/useNow'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { usePreferences } from '@/preferences/PreferencesProvider'
 import { useSession } from '@/session/SessionProvider'
@@ -46,6 +47,8 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
   const [entries, dispatch] = useReducer(logReducer, [])
   const [loaded, setLoaded] = useState(false)
   const pushed = usePushedAlerts()
+  // Re-renders with no bus traffic, so a Driver's offline alert opens once its grace has run out.
+  useNow(10_000)
   useOpenAlertsOnTap()
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- every render, on purpose
   useEffect(() => {
     if (!loaded || connection === null) return
-    const desired = desiredAlerts(van, { status, tailscale, settled })
+    const desired = desiredAlerts(van, { status, tailscale, settled, now: Date.now() })
     const next = applyAlerts(entries, desired, Date.now())
     if (next.entries === entries) return
     dispatch({ type: 'set', entries: next.entries })

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { ControlsAlert } from '@/components/ControlsAlert'
 import { AlertDialog, Button, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { ToggleLeft, type LucideIcon } from 'lucide-react'
 import { criticalRelayIds, FALLBACK_RELAY_ICON, panelsFor, relayIcons } from '@/config/relayPanels'
@@ -130,7 +129,6 @@ export function RelaysPage({
   icons = relayIcons,
 }: RelaysPageProps) {
   const { relays, relayTrust, relayGroups, hubPower } = useLiveVan()
-  const { demo, driverOnline } = relayTrust
   const { assignments: groups, list: groupList, order } = relayGroups
   const frozen = !relayTrust.controllable
   const sharedIcons = useEntityIcons()
@@ -159,11 +157,6 @@ export function RelaysPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 max-md:pt-3">
-      <ControlsAlert
-        demo={demo}
-        driverOnline={driverOnline}
-        offline="The relay driver is not online. Every relay is unknown and its controls are disabled."
-      />
       <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-3">
         {panelsFor(ids, groups, groupList, order).map((panel) => (
           <section

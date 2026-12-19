@@ -22,11 +22,15 @@ export interface Alert extends AlertContent {
 export const ALERT_KEYS = {
   tank: (id: string) => `tank:${id}`,
   starterBattery: 'starter-battery',
+  driver: (key: string) => `driver:${key}`,
   hubLink: 'mqtt-connection',
   tailscale: 'tailscale-connection',
 } as const
 
 const DEMO_PREFIX = 'demo:'
+
+/** How long a Driver reads offline before it is an alert: a restart or redeploy is not one. */
+export const DRIVER_OFFLINE_GRACE_MS = 60_000
 
 /** What the alerts read besides the Live van: the hub link, Tailscale, and the settle flag. */
 export interface AlertLink {
@@ -35,6 +39,8 @@ export interface AlertLink {
   tailscale: TailscaleStatus | null
   /** The retained state has had time to arrive since the last (re)connect (`LiveVanInput`). */
   settled: boolean
+  /** The time now (ms): a Driver's alert waits `DRIVER_OFFLINE_GRACE_MS` from its `offlineSince`. */
+  now: number
 }
 
 /** The alerts whose condition holds now, and the ones whose condition cannot be read now. */
@@ -48,7 +54,9 @@ export interface DesiredAlerts {
 const isDemoKey = (key: string) => key.startsWith(DEMO_PREFIX)
 const isVanKey = (key: string) => {
   const real = isDemoKey(key) ? key.slice(DEMO_PREFIX.length) : key
-  return real.startsWith('tank:') || real === ALERT_KEYS.starterBattery
+  return (
+    real.startsWith('tank:') || real.startsWith('driver:') || real === ALERT_KEYS.starterBattery
+  )
 }
 
 /**
@@ -56,6 +64,9 @@ const isVanKey = (key: string) => {
  * never applied here: a tank's `alarm_state`, the starter battery's `low`. The kinds:
  * - `tank:<id>` (error): a reporting tank in alarm;
  * - `starter-battery` (warning): the starter battery reported low;
+ * - `driver:<key>` (warning): an installed Driver has read offline for `DRIVER_OFFLINE_GRACE_MS`
+ *   (a removed one is gone from the bus, so its alert resolves). Inside the grace, or with no
+ *   health at all, an open one stays open: a flapping Driver is one alert;
  * - `mqtt-connection` (warning): the hub link is down;
  * - `tailscale-connection` (warning): Tailscale reports disconnected.
  *
@@ -97,6 +108,25 @@ export function desiredAlerts(van: LiveVan, link: AlertLink): DesiredAlerts {
   } else if (van.starterBattery === undefined && starterSourceNotReporting(van)) {
     // A monitor or an alternator charger that is not reporting may be the one that reads it.
     notReporting.add(starterKey)
+  }
+
+  for (const row of van.drivers) {
+    const key = prefix + ALERT_KEYS.driver(row.key)
+    if (row.status === 'Online') continue
+    // Unknown health, or offline but inside the grace: neither raised nor resolved yet.
+    // An offline record with no stamp was offline before this client knew it: past the grace.
+    if (
+      row.status !== 'Offline' ||
+      link.now - (row.offlineSince ?? -Infinity) < DRIVER_OFFLINE_GRACE_MS
+    ) {
+      notReporting.add(key)
+      continue
+    }
+    holding[key] = {
+      type: 'warning',
+      title: `${row.name} driver offline`,
+      description: 'Its readings and controls are unavailable until it is back.',
+    }
   }
 
   if (link.status === 'disconnected') {

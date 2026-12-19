@@ -270,10 +270,9 @@ describe('HeaterPage', () => {
     ).toHaveTextContent('01:15')
   })
 
-  it('says so, with controls off, when the driver is not online', () => {
+  it('turns its controls off when the driver is not online', () => {
     setup({ cabin: RUNNING }, { driverOnline: false })
     expect(screen.queryByText('Unknown')).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('not online')
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
   })
 
@@ -587,7 +586,6 @@ describe('HeaterPage', () => {
 
   it('disables everything in demo mode and sends nothing', async () => {
     const { user } = setup({ cabin: RUNNING }, { demo: true })
-    expect(screen.getByRole('status')).toHaveTextContent('Demo mode')
     await user.click(screen.getByRole('button', { name: 'Stop' }))
     expect(commands.setHeaterRunning).not.toHaveBeenCalled()
   })

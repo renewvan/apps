@@ -308,6 +308,7 @@ function applyDriverMessage(
   key: string,
   topic: 'info' | 'health',
   payload: string,
+  now: number,
 ): RenewvanBusState {
   const { [key]: current, ...others } = prev.drivers
   const next = { ...current }
@@ -320,6 +321,9 @@ function applyDriverMessage(
   } else {
     delete next.health
   }
+  // Stamped when it turns offline, kept while it stays so (a retained replay is not a new outage).
+  if (next.health !== 'offline') delete next.offlineSince
+  else if (current?.health !== 'offline') next.offlineSince = now
   const empty = next.info === undefined && next.health === undefined
   if (empty ? current === undefined : sameValue(current, next)) return prev
   return { ...prev, drivers: empty ? others : { ...others, [key]: next } }
@@ -448,7 +452,13 @@ function applyMessage(
 ): RenewvanBusState {
   const driverMatch = driverTopicPattern.exec(topic)
   if (driverMatch) {
-    return applyDriverMessage(prev, driverMatch[1], driverMatch[2] as 'info' | 'health', payload)
+    return applyDriverMessage(
+      prev,
+      driverMatch[1],
+      driverMatch[2] as 'info' | 'health',
+      payload,
+      now,
+    )
   }
   const match = pattern.exec(topic)
   if (!match) return prev

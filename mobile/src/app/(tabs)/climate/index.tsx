@@ -6,7 +6,7 @@ import { EditableCards, useEditMode } from '@/components/editing/EditableCards'
 import { usePageCards } from '@/components/editing/usePageCards'
 import { HeaterCard } from '@/components/heater/HeaterCard'
 import { Screen } from '@/components/Screen'
-import { Banner, EmptyState, NoData, TitledCard } from '@/components/ui'
+import { EmptyState, NoData, TitledCard } from '@/components/ui'
 import { useTheme } from '@/theme'
 
 /**
@@ -19,7 +19,6 @@ export default function ClimateTab() {
   const commands = useCommands()
   const capability = capabilities.heater
   const heaterIds = Object.keys(heaters).sort()
-  const { driverOnline, demo: demoMode } = heaterTrust
   const edit = useEditMode()
   const { shown, edit: editCards } = usePageCards('climate', heaterIds)
 
@@ -43,13 +42,6 @@ export default function ClimateTab() {
   return (
     <Screen>
       <Stack.Screen options={edit.header} />
-      {demoMode ? (
-        <Banner tone="accent">Demo mode: controls are disabled.</Banner>
-      ) : !driverOnline ? (
-        <Banner tone="warning">
-          The heater driver is not online. The heater is unknown and its controls are disabled.
-        </Banner>
-      ) : null}
       {heaterIds.length === 0 ? (
         <TitledCard icon={<HeaterIcon size={16} color={colors.muted} />} title="Heater">
           <NoData icon={<HeaterIcon size={16} color={colors.muted} />} label="Heater" />

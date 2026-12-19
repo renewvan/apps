@@ -66,7 +66,10 @@ const cameraKey = (id: string) => `camera:${id}`
 const isCameraKey = (key: string) => key.startsWith('camera:')
 /** The alerts each phone raises itself about its own link (hub#232), never pushed. */
 const isPushedKey = (key: string) =>
-  key.startsWith('tank:') || key === 'starter-battery' || isCameraKey(key)
+  key.startsWith('tank:') ||
+  key.startsWith('driver:') ||
+  key === 'starter-battery' ||
+  isCameraKey(key)
 
 /** The pushes the bus calls for now, given what was already pushed (`state`). */
 export function pushesFor(state: NotifierState, inputs: Inputs): Push[] {
@@ -85,7 +88,7 @@ export function pushesFor(state: NotifierState, inputs: Inputs): Push[] {
     demoMode: false,
     winterMode: bus.winterMode,
   })
-  const core = desiredAlerts(van, { status, tailscale: null, settled })
+  const core = desiredAlerts(van, { status, tailscale: null, settled, now })
   const camera = cameraAlerts(inputs)
   const desired: DesiredAlerts = {
     holding: {

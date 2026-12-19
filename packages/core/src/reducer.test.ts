@@ -318,11 +318,20 @@ describe('drivers', () => {
       ],
       data,
     )
-    expect(data.real.drivers).toEqual({ tank: { health: 'offline' } })
+    expect(data.real.drivers).toEqual({ tank: { health: 'offline', offlineSince: NOW } })
 
     // Nothing left to say about the Driver: it is gone, not an empty record.
     data = feed([['renewvan/driver/tank/health', '']], data)
     expect(data.real.drivers).toEqual({})
+  })
+
+  it('stamps when a Driver turns offline, keeps the stamp through a replay, drops it once online', () => {
+    let data = feed([['renewvan/driver/tank/health', 'online']], emptyBusData, 1)
+    data = feed([['renewvan/driver/tank/health', 'offline']], data, 2)
+    data = feed([['renewvan/driver/tank/health', 'offline']], data, 3)
+    expect(data.real.drivers.tank).toEqual({ health: 'offline', offlineSince: 2 })
+    data = feed([['renewvan/driver/tank/health', 'online']], data, 4)
+    expect(data.real.drivers.tank).toEqual({ health: 'online' })
   })
 
   it.each([
@@ -1076,7 +1085,7 @@ describe('demo mode flag and roots', () => {
     expect(data.real.drivers.tank.info?.version).toBe('v0.8.0')
     expect(data.demo.drivers).toEqual({
       tank: { info: expect.objectContaining({ version: 'v9.9.9-demo' }) },
-      venus: { health: 'offline' },
+      venus: { health: 'offline', offlineSince: NOW },
     })
   })
 

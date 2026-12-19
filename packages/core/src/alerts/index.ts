@@ -5,6 +5,7 @@
 
 export {
   ALERT_KEYS,
+  DRIVER_OFFLINE_GRACE_MS,
   alertOnScreen,
   desiredAlerts,
   reconcile,
