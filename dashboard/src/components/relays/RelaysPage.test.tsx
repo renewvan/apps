@@ -471,19 +471,6 @@ describe('RelaysPage when the relay Driver is not online', () => {
     expect(screen.getAllByText('Unknown')).toHaveLength(2)
   })
 
-  it('explains why with one banner, not one message per relay', () => {
-    setup({ relays: { relay_01: LIGHTS, relay_03: PUMP }, driverOnline: false })
-
-    expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(screen.getByRole('status')).toHaveTextContent(/relay driver/i)
-  })
-
-  it('shows no banner while the Driver is online', () => {
-    setup({ relays: { relay_01: LIGHTS } })
-
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  })
-
   it('reads a relay that has a name but no state yet as Unknown, even with the Driver online', () => {
     setup({ relays: { relay_03: { name: 'Water pump' } } })
 
@@ -506,7 +493,7 @@ describe('RelaysPage when the relay Driver is not online', () => {
 })
 
 describe('RelaysPage in Demo mode', () => {
-  it('disables every control with nothing selected and says why', () => {
+  it('disables every control with nothing selected', () => {
     setup({ relays: { relay_01: LIGHTS, relay_03: PUMP }, demo: true })
 
     for (const name of ['Ceiling lights', 'Water pump']) {
@@ -515,8 +502,6 @@ describe('RelaysPage in Demo mode', () => {
       expect(segment(name, 'On')).not.toBeChecked()
       expect(segment(name, 'Off')).not.toBeChecked()
     }
-    expect(screen.getByRole('status')).toHaveTextContent(/demo mode/i)
-    expect(screen.getByRole('status')).toHaveTextContent(/disabled/i)
   })
 
   it('never sends a command, even when a control is tapped', async () => {
@@ -525,12 +510,6 @@ describe('RelaysPage in Demo mode', () => {
     await user.click(segment('Ceiling lights', 'Off'))
 
     expect(onSetRelay).not.toHaveBeenCalled()
-  })
-
-  it('explains Demo mode rather than the relay Driver, even while the demo Driver is online', () => {
-    setup({ relays: { relay_01: LIGHTS }, demo: true, driverOnline: true })
-
-    expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 })
 

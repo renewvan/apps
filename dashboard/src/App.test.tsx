@@ -1487,7 +1487,6 @@ describe('App shell Relays page', () => {
 
     expect(lights('On')).toBeDisabled()
     expect(lights('Off')).toBeDisabled()
-    expect(screen.getByText(/Demo mode: controls are disabled/)).toBeInTheDocument()
     await user.click(lights('Off'))
     expect(mqtt.publish).not.toHaveBeenCalled()
   })

@@ -1,5 +1,4 @@
 import { useState, type CSSProperties } from 'react'
-import { ControlsAlert } from '@/components/ControlsAlert'
 import {
   AlertDialog,
   Button,
@@ -485,7 +484,6 @@ export function HeaterCard({
  */
 export function HeaterPage(commands: HeaterPageProps) {
   const { heaters, heaterTrust } = useLiveVan()
-  const { demo, driverOnline } = heaterTrust
   const frozen = !heaterTrust.controllable
   const ids = Object.keys(heaters).sort()
 
@@ -501,11 +499,6 @@ export function HeaterPage(commands: HeaterPageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 max-md:pt-3">
-      <ControlsAlert
-        demo={demo}
-        driverOnline={driverOnline}
-        offline="The heater driver is not online. The heater is unknown and its controls are disabled."
-      />
       <div
         className={`grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 ${
           ids.length === 1 ? 'md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)]' : ''
