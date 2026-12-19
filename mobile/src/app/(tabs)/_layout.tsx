@@ -58,7 +58,7 @@ export default function TabsLayout() {
           disabled
           listeners={{ tabPress: () => setMoreOpen((open) => !open) }}
         >
-          <NativeTabs.Trigger.Icon md="more_horiz" sf="ellipsis" />
+          <NativeTabs.Trigger.Icon md="more_vert" sf="ellipsis" />
           <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
