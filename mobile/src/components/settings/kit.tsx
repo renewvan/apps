@@ -5,9 +5,8 @@ import { Check, ChevronDown, ChevronRight, ChevronUp } from 'lucide-react-native
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
-import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { NativeButton, NativeSwitch, NativeTextField, Segmented } from '@/components/native'
-import { Banner, Chip, tabular } from '@/components/ui'
+import { Chip, tabular } from '@/components/ui'
 import { entityIconOf } from '@/lib/entityIcons'
 import { alpha, layout, radius, useTheme, type Palette } from '@/theme'
 
@@ -19,7 +18,6 @@ export function SettingsScreen({
   title,
   children,
   scroll = true,
-  banner = true,
   onEndReached,
 }: {
   title: string
@@ -29,13 +27,10 @@ export function SettingsScreen({
    * and the app bar and status bar laid transparently over it, as the dashboard's Map page does.
    */
   scroll?: boolean
-  /** False where the screen changes nothing on the van, so "changes will not be sent" would be wrong (the alert list). */
-  banner?: boolean
   /** Called as the column is scrolled near its end: a list that pages (the Detections). */
   onEndReached?: () => void
 }) {
   const { colors } = useTheme()
-  const { status } = useRenewvanBus()
   if (!scroll) return <OverlayScreen title={title}>{children}</OverlayScreen>
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -63,9 +58,6 @@ export function SettingsScreen({
         }
         contentContainerStyle={[styles.screen, { paddingBottom: layout.gutter + 30 }]}
       >
-        {banner && status === 'disconnected' ? (
-          <Banner tone="danger">Not connected to the van. Changes will not be sent.</Banner>
-        ) : null}
         {children}
       </ScrollView>
     </View>

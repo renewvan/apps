@@ -128,8 +128,6 @@ function titleOf(view: SettingsView, id: string | undefined, data: SettingsData)
   return TITLES[view]
 }
 
-const BLUETOOTH_VIEWS: readonly SettingsView[] = ['hub-wake', 'direct-control']
-
 const NEEDS_ID: readonly SettingsView[] = [
   'driver',
   'driver-info',
@@ -262,11 +260,7 @@ export function SettingsViewScreen() {
   }
   if (params.view === 'detections') return <DetectionsScreen />
   return (
-    <SettingsScreen
-      title={titleOf(params.view, id, data)}
-      // Over Bluetooth, not the bus: "changes will not be sent" would be wrong there.
-      banner={!BLUETOOTH_VIEWS.includes(params.view)}
-    >
+    <SettingsScreen title={titleOf(params.view, id, data)}>
       {content(params.view, id ?? '')}
     </SettingsScreen>
   )

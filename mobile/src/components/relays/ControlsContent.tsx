@@ -8,13 +8,7 @@ import { usePageCards } from '@/components/editing/usePageCards'
 import { NoData, TitledCard } from '@/components/ui'
 import { useTheme } from '@/theme'
 import { HubPowerCard } from './HubPowerCard'
-import {
-  RELAY_PANEL_RADIUS,
-  RelayBanner,
-  RelayPanelCard,
-  relayPanels,
-  useRelayControls,
-} from './RelayPanels'
+import { RELAY_PANEL_RADIUS, RelayPanelCard, relayPanels, useRelayControls } from './RelayPanels'
 
 /**
  * The Controls tab's cards: one panel per shared relay group, then the Hub power card. Hub power
@@ -55,7 +49,6 @@ export function ControlsContent({ edit }: { edit: EditMode }) {
 
   return (
     <>
-      <RelayBanner demo={demoMode} driverOnline={driverOnline} />
       {/* No panels when Hub power is the only relay: nothing was hidden, so no "every card is hidden". */}
       {panels.length > 0 && (
         <EditableCards

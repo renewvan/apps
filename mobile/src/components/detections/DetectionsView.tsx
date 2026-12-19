@@ -27,7 +27,7 @@ function useCameraName(): (id: string) => string {
 export function DetectionsScreen() {
   const detections = useDetections()
   return (
-    <SettingsScreen title="Detections" banner={false} onEndReached={detections.loadMore}>
+    <SettingsScreen title="Detections" onEndReached={detections.loadMore}>
       <DetectionsList {...detections} />
     </SettingsScreen>
   )
