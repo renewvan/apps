@@ -467,8 +467,10 @@ const VanMapView = memo(function VanMapView({
   const onPhone = useRef(opening.on === 'phone')
   const phoneLatitude = phone?.latitude
   const phoneLongitude = phone?.longitude
+  // The native camera drops moves until the style has loaded: hold the first centring till then.
+  const [styleLoaded, setStyleLoaded] = useState(false)
   useEffect(() => {
-    if (onVan.current) return
+    if (!styleLoaded || onVan.current) return
     if (vanLatitude !== undefined && vanLongitude !== undefined) {
       onVan.current = true
       cameraRef.current?.easeTo({ center: [vanLongitude, vanLatitude], zoom: ZOOM, duration: 600 })
@@ -493,7 +495,16 @@ const VanMapView = memo(function VanMapView({
         duration: 600,
       })
     }
-  }, [vanLatitude, vanLongitude, vanHasGps, phoneLatitude, phoneLongitude, fileCentre, opening.on])
+  }, [
+    styleLoaded,
+    vanLatitude,
+    vanLongitude,
+    vanHasGps,
+    phoneLatitude,
+    phoneLongitude,
+    fileCentre,
+    opening.on,
+  ])
   // The centre button returns to the van; only a van with no position at all hands it the phone.
   const target = hasVan ? { latitude: vanLatitude, longitude: vanLongitude } : (phone ?? null)
 
@@ -514,6 +525,7 @@ const VanMapView = memo(function VanMapView({
         mapStyle={style}
         isCard={isCard}
         onFailed={setFailed}
+        onStyleLoaded={setStyleLoaded}
         vanLatitude={vanLatitude}
         vanLongitude={vanLongitude}
         stale={!live}
@@ -639,6 +651,7 @@ const MapCanvas = memo(function MapCanvas({
   mapStyle,
   isCard,
   onFailed,
+  onStyleLoaded,
   vanLatitude,
   vanLongitude,
   stale,
@@ -655,6 +668,7 @@ const MapCanvas = memo(function MapCanvas({
   mapStyle: ComponentProps<typeof MapView>['mapStyle']
   isCard: boolean
   onFailed: (failed: boolean) => void
+  onStyleLoaded: (loaded: boolean) => void
   vanLatitude: number | undefined
   vanLongitude: number | undefined
   /** A last known position, not a live fix: the van is drawn greyed. */
@@ -696,7 +710,10 @@ const MapCanvas = memo(function MapCanvas({
       // The native (i) opens an OS alert; `VanMap` draws its own button and dialog instead.
       attribution={false}
       onDidFailLoadingMap={() => onFailed(true)}
-      onDidFinishLoadingStyle={() => onFailed(false)}
+      onDidFinishLoadingStyle={() => {
+        onFailed(false)
+        onStyleLoaded(true)
+      }}
     >
       <Camera
         ref={cameraRef}
