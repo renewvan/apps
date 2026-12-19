@@ -52,6 +52,10 @@ class AlertStreamService : Service() {
         .build(),
       if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING else 0,
     )
+    // Only now: Android refuses to delete a channel while the service notification is still on it.
+    if (Build.VERSION.SDK_INT >= 26) {
+      runCatching { getSystemService(NotificationManager::class.java).deleteNotificationChannel(OLD_CHANNEL_SERVICE) }
+    }
     stopWorker()
     worker = Thread({ run(config) }, "AlertStream").also { it.start() }
     return START_STICKY
@@ -222,8 +226,11 @@ class AlertStreamService : Service() {
     // `alerts` is also the channel the app's own (link) alerts use; creating it again changes nothing.
     manager.createNotificationChannel(NotificationChannel(CHANNEL_ALERTS, "Alerts", NotificationManager.IMPORTANCE_HIGH))
     manager.createNotificationChannel(NotificationChannel(CHANNEL_QUIET, "Quiet alerts", NotificationManager.IMPORTANCE_LOW))
+    // No launcher dot for the always-on service notification: a channel's badge setting is fixed once
+    // created, so it moved to a new channel (the old one is deleted in `onStartCommand`).
     manager.createNotificationChannel(
-      NotificationChannel(CHANNEL_SERVICE, "Alert connection", NotificationManager.IMPORTANCE_MIN),
+      NotificationChannel(CHANNEL_SERVICE, "Alert connection", NotificationManager.IMPORTANCE_MIN)
+        .apply { setShowBadge(false) },
     )
   }
 
@@ -231,7 +238,8 @@ class AlertStreamService : Service() {
     private const val TAG = "AlertStream"
     private const val CHANNEL_ALERTS = "alerts"
     private const val CHANNEL_QUIET = "alerts-quiet"
-    private const val CHANNEL_SERVICE = "alert-stream"
+    private const val CHANNEL_SERVICE = "alert-connection"
+    private const val OLD_CHANNEL_SERVICE = "alert-stream"
     private const val SERVICE_NOTIFICATION_ID = 0x7e1
     private const val ALERT_NOTIFICATION_ID = 0x7e2
     private const val MIN_BACKOFF_MS = 5_000L
