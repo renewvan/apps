@@ -53,6 +53,8 @@ export interface Detections {
   /** False once a page came back short: the 14-day retention is read to its end. */
   more: boolean
   loadMore: () => void
+  /** Drops a Detection from the list, once it is deleted in Frigate. */
+  remove: (id: string) => void
 }
 
 /** Person Detections newest first, a page at a time, paged by the oldest start time so far. */
@@ -93,7 +95,8 @@ export function useDetections(): Detections {
   const loadMore = () => {
     if (!loading && more) setAsk({ n: ask.n + 1, before: events.at(-1)?.start })
   }
-  return { events, loading, error, more, loadMore }
+  const remove = (id: string) => setEvents((all) => all.filter((e) => e.id !== id))
+  return { events, loading, error, more, loadMore, remove }
 }
 
 export type DetectionState =
