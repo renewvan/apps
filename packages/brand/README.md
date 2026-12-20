@@ -44,15 +44,16 @@ The van's width is its drawn width (strokes included), as a share of the icon's 
 centre it on one point of the symbol (x 61, y 54, a little above the middle of its box); the splash
 centres the symbol's own canvas.
 
-| File                                                                         | Size              | Van                                        | Background                                         |
-| ---------------------------------------------------------------------------- | ----------------- | ------------------------------------------ | -------------------------------------------------- |
-| `dashboard/public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`      | 192, 512, 180     | 72%                                        | brand blue                                         |
-| `dashboard/public/icon-maskable-512.png`                                     | 512               | 62% (Android's circle mask never clips it) | brand blue                                         |
-| `dashboard/public/favicon.svg`, `favicon.ico`                                | 1024 / 16, 32, 48 | 100%                                       | none, blue van                                     |
-| `mobile/assets/icon.png` (iOS, legacy Android)                               | 1024              | 72%                                        | brand blue                                         |
-| `mobile/assets/android-icon-foreground.png`                                  | 1024              | 45%                                        | none (adaptive background: brand blue)             |
-| `mobile/assets/android-icon-monochrome.png` (themed icon, notification icon) | 432               | 45%                                        | none                                               |
-| `mobile/assets/splash-icon.png`                                              | 1024              | 80%, blue van                              | none (splash background: the theme's `background`) |
+| File                                                                    | Size              | Van                                        | Background                                         |
+| ----------------------------------------------------------------------- | ----------------- | ------------------------------------------ | -------------------------------------------------- |
+| `dashboard/public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | 192, 512, 180     | 72%                                        | brand blue                                         |
+| `dashboard/public/icon-maskable-512.png`                                | 512               | 62% (Android's circle mask never clips it) | brand blue                                         |
+| `dashboard/public/favicon.svg`, `favicon.ico`                           | 1024 / 16, 32, 48 | 100%                                       | none, blue van                                     |
+| `mobile/assets/icon.png` (iOS, legacy Android)                          | 1024              | 72%                                        | brand blue                                         |
+| `mobile/assets/android-icon-foreground.png`                             | 1024              | 45%                                        | none (adaptive background: brand blue)             |
+| `mobile/assets/android-icon-monochrome.png` (themed icon)               | 432               | 45%                                        | none                                               |
+| `mobile/assets/android-notification-icon.png` (status bar)              | 96 (24dp)         | 83% (Android's 20dp of 24dp live area)     | none                                               |
+| `mobile/assets/splash-icon.png`                                         | 1024              | 80%, blue van                              | none (splash background: the theme's `background`) |
 
 Android's adaptive icon shows the middle 72/108 of the canvas, so 45% of the width is about 68% of
 the launcher circle; at 55% the van nearly touched the circle.

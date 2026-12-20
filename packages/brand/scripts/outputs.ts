@@ -52,6 +52,12 @@ const MASKABLE: Layout = { share: 0.62, centre: 'icon' }
  * circle (at 55% the van nearly touched the circle).
  */
 const ADAPTIVE: Layout = { share: 0.45, centre: 'icon' }
+/**
+ * The status-bar notification icon: Android draws it at 24dp (96px at xxxhdpi) as a white silhouette,
+ * with ~2dp of padding, so the glyph spans 20/24 of the width. The adaptive-icon layout (45% of a
+ * 432px canvas) left it ~10dp wide, which the status bar shows tiny.
+ */
+const NOTIFICATION: Layout = { share: 0.83, centre: 'icon' }
 /** The splash: 80% of the width, centred on the symbol's own canvas (its viewBox), not `ICON_CENTRE`. */
 const SPLASH: Layout = { share: 0.8, centre: 'viewBox' }
 /** favicon.svg and favicon.ico: the van edge to edge, on nothing. */
@@ -104,6 +110,12 @@ export const RASTERS: Raster[] = [
     size: 432,
     colour: 'white',
     layout: ADAPTIVE,
+  },
+  {
+    path: 'mobile/assets/android-notification-icon.png',
+    size: 96,
+    colour: 'white',
+    layout: NOTIFICATION,
   },
   { path: 'mobile/assets/splash-icon.png', size: 1024, colour: 'blue', layout: SPLASH },
 ]
