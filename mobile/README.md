@@ -248,7 +248,9 @@ tune the outputs here.
 - Generated into `assets/`: `icon.png` (1024, the van 72% of the width on brand blue),
   `android-icon-foreground.png` (1024, transparent, the van 45% of the width: Android shows the middle
   72/108 of the canvas, so that is about 68% of the launcher circle), `android-icon-monochrome.png`
-  (432, same layout; themed icons and the notification icon) and `splash-icon.png`.
+  (432, same layout; themed icons), `android-notification-icon.png` (96 = 24dp, white, the van 83% of
+  the width: the status-bar icon, which Android draws at 24dp, not in the adaptive-icon safe area)
+  and `splash-icon.png`.
 - Generated into `app.json`: the adaptive icon's background (brand blue), the notification colour
   (the UI accent) and the splash backgrounds (the light and dark `--background`).
 - `android/` is generated, so run `pnpm expo prebuild --clean` after an icon or color changes; it is
