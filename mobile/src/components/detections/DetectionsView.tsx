@@ -1,5 +1,10 @@
+import { Download, Trash2 } from 'lucide-react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable'
 import {
   frigateClipPath,
   frigateSnapshotPath,
@@ -8,9 +13,11 @@ import {
 } from '@renewvan/core/camera'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useHubMedia } from '@/components/cameras/useHubMedia'
+import { confirm } from '@/components/native'
 import { Empty, SettingsScreen } from '@/components/settings/kit'
 import { openSettings } from '@/components/settings/routes'
 import { layout, radius, useTheme } from '@/theme'
+import { deleteDetection, saveDetectionClip } from './detectionActions'
 import { useDetection, useDetections, type Detections } from './useDetections'
 
 const NO_HUB = "Detections need a sign-in to the van's hub."
@@ -33,8 +40,7 @@ export function DetectionsScreen() {
   )
 }
 
-function DetectionsList({ events, loading, error, more }: Detections) {
-  const { colors } = useTheme()
+function DetectionsList({ events, loading, error, more, remove }: Detections) {
   const hub = useHubMedia()
   const name = useCameraName()
   if (hub === null) return <Empty>{NO_HUB}</Empty>
@@ -45,13 +51,95 @@ function DetectionsList({ events, loading, error, more }: Detections) {
   return (
     <>
       {events.map((event) => (
-        <Pressable
+        <DetectionRow
           key={event.id}
+          event={event}
+          hub={hub}
+          cameraName={name(event.camera)}
+          onDeleted={() => remove(event.id)}
+        />
+      ))}
+      {error ? <Empty>Could not load more. Scroll again to retry.</Empty> : null}
+      {loading ? <Empty>Loading…</Empty> : null}
+    </>
+  )
+}
+
+/**
+ * One Detection in the list: tap to open it, slide it away (or the trash button) to delete it in
+ * Frigate, and the download button saves its clip to the phone.
+ */
+function DetectionRow({
+  event,
+  hub,
+  cameraName,
+  onDeleted,
+}: {
+  event: FrigateEvent
+  hub: { origin: string; headers: Record<string, string> }
+  cameraName: string
+  onDeleted: () => void
+}) {
+  const { colors } = useTheme()
+  const swipe = useRef<SwipeableMethods>(null)
+  const [saving, setSaving] = useState(false)
+  // Frigate has no clip to give while it still records, or when it kept none.
+  const canDownload = event.end !== null && event.hasClip
+
+  const askDelete = () =>
+    confirm({
+      title: 'Delete this Detection?',
+      message: `${cameraName}, ${when(event.start)}. Its clip and snapshot are removed from the van's hub.`,
+      action: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        deleteDetection(hub.origin, event.id).then(onDeleted, () =>
+          Alert.alert('Could not delete', 'The hub did not delete this Detection. Try again.'),
+        )
+      },
+    })
+
+  const download = () => {
+    if (saving) return
+    setSaving(true)
+    saveDetectionClip(hub.origin, hub.headers, event.id)
+      .then((result) =>
+        result === 'saved'
+          ? Alert.alert('Saved', 'The clip is in your phone’s video library.')
+          : Alert.alert(
+              'Permission needed',
+              'Allow Renewvan to save videos in your phone’s settings.',
+            ),
+      )
+      .catch(() => Alert.alert('Could not save', 'The clip could not be downloaded. Try again.'))
+      .finally(() => setSaving(false))
+  }
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipe}
+      overshootRight={false}
+      containerStyle={styles.swipe}
+      renderRightActions={() => (
+        <View style={[styles.swipeAction, { backgroundColor: colors.danger }]}>
+          <Trash2 size={22} color={colors.dangerForeground} />
+        </View>
+      )}
+      onSwipeableOpen={() => {
+        // The row springs back; the dialog decides whether it goes.
+        swipe.current?.close()
+        askDelete()
+      }}
+    >
+      <View
+        style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.separator }]}
+      >
+        <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${name(event.camera)}, ${when(event.start)}`}
+          accessibilityLabel={`${cameraName}, ${when(event.start)}`}
           android_ripple={{ color: colors.default }}
           onPress={() => openSettings('detection', event.id)}
-          style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.separator }]}
+          style={styles.open}
         >
           <Image
             source={{ uri: `${hub.origin}${frigateThumbnailPath(event.id)}`, headers: hub.headers }}
@@ -61,15 +149,33 @@ function DetectionsList({ events, loading, error, more }: Detections) {
           />
           <View style={styles.text}>
             <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
-              {name(event.camera)}
+              {cameraName}
             </Text>
             <Text style={{ color: colors.muted, fontSize: 13 }}>{when(event.start)}</Text>
           </View>
         </Pressable>
-      ))}
-      {error ? <Empty>Could not load more. Scroll again to retry.</Empty> : null}
-      {loading ? <Empty>Loading…</Empty> : null}
-    </>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Download clip"
+          accessibilityState={{ disabled: !canDownload || saving }}
+          disabled={!canDownload || saving}
+          onPress={download}
+          hitSlop={4}
+          style={[styles.iconButton, { opacity: canDownload && !saving ? 1 : 0.4 }]}
+        >
+          <Download size={20} color={colors.foreground} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete Detection"
+          onPress={askDelete}
+          hitSlop={4}
+          style={styles.iconButton}
+        >
+          <Trash2 size={20} color={colors.danger} />
+        </Pressable>
+      </View>
+    </ReanimatedSwipeable>
   )
 }
 
@@ -141,12 +247,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 4,
     padding: 8,
     borderWidth: 1,
     borderRadius: radius['2xl'],
     overflow: 'hidden',
   },
+  open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  swipe: { borderRadius: radius['2xl'], overflow: 'hidden' },
+  swipeAction: { width: 96, alignItems: 'center', justifyContent: 'center' },
   thumb: { width: 96, aspectRatio: 16 / 9, borderRadius: radius.xl, backgroundColor: '#000' },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 16, fontWeight: '500' },

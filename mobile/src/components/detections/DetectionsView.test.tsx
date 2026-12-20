@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { emptyRenewvanBusState } from '@/types'
 import { LiveVanProvider } from '@/bus/LiveVanProvider'
+import { confirm } from '@/components/native'
 import { DetectionsScreen, DetectionView } from './DetectionsView'
+import { deleteDetection, saveDetectionClip } from './detectionActions'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null } }))
 jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }))
@@ -13,6 +15,17 @@ jest.mock('expo-video', () => ({
   },
 }))
 jest.mock('@/components/native')
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { View } = jest.requireActual('react-native')
+  return {
+    __esModule: true,
+    default: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
+  }
+})
+jest.mock('./detectionActions', () => ({
+  deleteDetection: jest.fn(async () => undefined),
+  saveDetectionClip: jest.fn(async () => 'saved'),
+}))
 jest.mock('lucide-react-native', () => new Proxy({ __esModule: true }, { get: () => () => null }))
 jest.mock('uniwind', () => ({ useUniwind: () => ({ theme: 'light' }) }))
 jest.mock('react-native-svg', () => ({
@@ -109,5 +122,30 @@ describe('Detections', () => {
     await wrap(<DetectionView id="nope" />)
     await waitFor(() => expect(screen.getByText('Detection no longer available.')).toBeTruthy())
     expect(screen.getByText('See all Detections')).toBeTruthy()
+  })
+
+  it('downloads the clip of a finished Detection, and not one still recording', async () => {
+    answer(200, [event('a'), event('b', { end_time: null, has_clip: false })])
+    await wrap(<DetectionsScreen />)
+    const buttons = await screen.findAllByLabelText('Download clip')
+    await fireEvent.press(buttons[0])
+    await waitFor(() =>
+      expect(saveDetectionClip).toHaveBeenCalledWith('https://hub.test', expect.any(Object), 'a'),
+    )
+    await fireEvent.press(buttons[1])
+    expect(saveDetectionClip).toHaveBeenCalledTimes(1)
+  })
+
+  it('deletes a Detection after confirming, and drops it from the list', async () => {
+    answer(200, [event('a'), event('b')])
+    await wrap(<DetectionsScreen />)
+    const buttons = await screen.findAllByLabelText('Delete Detection')
+    await fireEvent.press(buttons[0])
+    expect(deleteDetection).not.toHaveBeenCalled()
+    const options = (confirm as jest.Mock).mock.calls.at(-1)[0]
+    expect(options.destructive).toBe(true)
+    await act(async () => options.onConfirm(false))
+    await waitFor(() => expect(screen.getAllByTestId('detection-thumbnail')).toHaveLength(1))
+    expect(deleteDetection).toHaveBeenCalledWith('https://hub.test', 'a')
   })
 })
