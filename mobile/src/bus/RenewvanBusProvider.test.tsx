@@ -16,6 +16,7 @@ class FakeClient {
   publish = jest.fn()
   subscribe = jest.fn()
   end = jest.fn()
+  reconnect = jest.fn()
   on(event: string, handler: Handler) {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler])
     return this
@@ -93,6 +94,18 @@ describe('RenewvanBusProvider', () => {
     await act(() => jest.advanceTimersByTime(250))
     expect(renders).toBe(before + 1)
     expect(result.current.bus.state.relays.pump).toMatchObject({ state: true, name: 'Water pump' })
+  })
+
+  it('redials on reconnect and keeps the last state on screen', async () => {
+    const { result } = await renderBus()
+    await act(() => mockClient.connect())
+    await act(() => {
+      mockClient.message('renewvan/entity/relay/pump/state', 'true')
+      jest.advanceTimersByTime(250)
+    })
+    await act(() => result.current.bus.reconnect())
+    expect(mockClient.reconnect).toHaveBeenCalledTimes(1)
+    expect(result.current.bus.state.relays.pump).toMatchObject({ state: true })
   })
 
   it('sends nothing while not connected', async () => {

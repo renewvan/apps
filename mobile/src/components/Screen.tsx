@@ -1,9 +1,13 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useIsFocused } from 'expo-router'
-import { StyleSheet, View } from 'react-native'
+import { RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedRef, type AnimatedRef } from 'react-native-reanimated'
 import { Freeze } from 'react-freeze'
+import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
 import { layout, useTheme } from '@/theme'
+
+/** The longest the refresh spinner turns while the van stays out of reach. */
+const REFRESH_MAX_MS = 5000
 
 /** Holds the page still while a control inside it follows the finger (the heater dial). */
 export interface ScrollLock {
@@ -45,6 +49,19 @@ export function Screen({ children }: { children: ReactNode }) {
     }),
     [scroll],
   )
+  // Pull to refresh redials the bus; the spinner stops once it is connected again.
+  const { status, reconnect } = useRenewvanBus()
+  const [refreshing, setRefreshing] = useState(false)
+  if (refreshing && status === 'connected') setRefreshing(false)
+  useEffect(() => {
+    if (!refreshing) return
+    const timer = setTimeout(() => setRefreshing(false), REFRESH_MAX_MS)
+    return () => clearTimeout(timer)
+  }, [refreshing])
+  const onRefresh = () => {
+    setRefreshing(true)
+    reconnect()
+  }
   return (
     <View style={[styles.page, { backgroundColor: colors.background }]}>
       <Animated.ScrollView
@@ -52,6 +69,15 @@ export function Screen({ children }: { children: ReactNode }) {
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.muted}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surface}
+          />
+        }
       >
         <Freeze freeze={!focused}>
           <ScrollRefContext.Provider value={scroll}>

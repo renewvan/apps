@@ -26,6 +26,8 @@ export interface RenewvanBus extends Omit<BusData, 'real' | 'demo'> {
   settled: boolean
   /** Sends a Command (QoS 1, never retained). Dropped while disconnected or blocked by the Demo mode gate. */
   publish: (topic: string, payload: string) => void
+  /** Drops and redials the connection (pull to refresh): every retained topic arrives again. */
+  reconnect: () => void
 }
 
 const BusContext = createContext<RenewvanBus | null>(null)
@@ -131,6 +133,10 @@ export function RenewvanBusProvider({
     sendCommand(clientRef.current, demoRef.current, topic, payload)
   }, [])
 
+  const reconnect = useCallback(() => {
+    clientRef.current?.reconnect()
+  }, [])
+
   const value = useMemo<RenewvanBus>(() => {
     const { real: _real, demo: _demo, ...shared } = data
     return {
@@ -139,8 +145,9 @@ export function RenewvanBusProvider({
       status: url ? status : 'disconnected',
       settled,
       publish,
+      reconnect,
     }
-  }, [data, status, settled, publish, url])
+  }, [data, status, settled, publish, reconnect, url])
 
   return <BusContext.Provider value={value}>{children}</BusContext.Provider>
 }
