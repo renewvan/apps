@@ -66,7 +66,7 @@ export default function SignIn() {
 
         <View style={styles.form}>
           <NativeTextField
-            label="Hub address"
+            label="Address"
             defaultValue={session.lastAddress}
             keyboard="uri"
             onChangeText={(text) => {
