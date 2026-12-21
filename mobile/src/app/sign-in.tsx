@@ -66,7 +66,7 @@ export default function SignIn() {
 
         <View style={styles.form}>
           <NativeTextField
-            label="Hub address"
+            label="Address"
             defaultValue={session.lastAddress}
             keyboard="uri"
             onChangeText={(text) => {
@@ -103,7 +103,7 @@ export default function SignIn() {
         <Text style={[styles.foot, { color: colors.muted }]}>
           {direct
             ? 'A ws:// address connects straight to the van’s broker. It works on the van’s own network only.'
-            : 'Use the address you open the dashboard with, such as 192.168.1.50 or your van’s Tailscale name. This app can control the van, so it needs a login.'}
+            : 'Use the same address you open the dashboard with, or your van’s Tailscale name. This app can control the van, so it needs a login.'}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>
