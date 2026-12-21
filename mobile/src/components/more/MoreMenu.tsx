@@ -110,7 +110,7 @@ export function MoreMenu({
                   item.open()
                 }}
               >
-                <item.icon size={29} color={colors.foreground} />
+                <item.icon size={24} color={colors.foreground} />
                 <Text style={[styles.label, { color: colors.foreground }]} numberOfLines={1}>
                   {item.label}
                 </Text>
@@ -141,6 +141,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   item: { flexDirection: 'row', alignItems: 'center', gap: 19, height: 58, paddingHorizontal: 19 },
-  label: { fontSize: 19 },
+  label: { fontSize: 16 },
   divider: { height: 1, marginVertical: 10, marginHorizontal: 19 },
 })
