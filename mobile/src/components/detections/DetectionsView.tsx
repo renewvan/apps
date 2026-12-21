@@ -186,6 +186,7 @@ export function DetectionView({ id }: { id: string }) {
   const name = useCameraName()
   if (hub === null) return <Empty>{NO_HUB}</Empty>
   if (state.kind === 'loading') return <Empty>Loading…</Empty>
+  if (state.kind === 'saving') return <Empty>Still being saved…</Empty>
   if (state.kind === 'error') return <Empty>Detection could not be loaded.</Empty>
   if (state.kind === 'gone') return <Gone />
   const { event } = state
