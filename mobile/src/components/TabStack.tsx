@@ -7,7 +7,7 @@ import { useTheme } from '@/theme'
 /**
  * A tab's own stack. Its first page wears the app header (logo left, bell right); a page pushed
  * onto it sets its own header with a back arrow (Settings screens do, through `SettingsScreen`).
- * It reports its height, which gives the More drawer the tab bar's.
+ * It reports its height, which gives the More menu the tab bar's.
  */
 export function TabStack() {
   const { colors } = useTheme()

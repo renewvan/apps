@@ -1,5 +1,8 @@
 # The More tab: a drawer above the tab bar
 
+Amended by [0012](0012-more-tab-a-menu-grouped-by-context.md): the drawer became a menu grouped by
+context, anchored over the More tab.
+
 Amends [0006](0006-native-tab-bar-settings-in-the-header.md). The bar is Home, Energy, Controls,
 Climate, More. More is never selected: a tap opens a HeroUI bottom sheet that rises from the top
 edge of the tab bar, over the current tab, and a second tap (or any other tab) closes it. It holds

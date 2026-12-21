@@ -2,7 +2,7 @@ import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { UnreachableSheet } from '@/components/ble/UnreachableSheet'
-import { MoreDrawer } from '@/components/more/MoreDrawer'
+import { MoreMenu } from '@/components/more/MoreMenu'
 import { useTabBarHeight } from '@/components/more/tabBarHeight'
 import { alpha, useTheme } from '@/theme'
 
@@ -12,7 +12,7 @@ export const unstable_settings = { initialRouteName: 'home' }
 /**
  * The app's primary navigation (ADR 0006): the platform's own tab bar (Material 3 bottom
  * navigation on Android, the system tab bar on iOS) over a stack per tab. Android allows five tabs,
- * so the fifth is More, a drawer of the rest (ADR 0011); Settings and Alerts open from the header,
+ * so the fifth is More, a menu of the rest (ADR 0012); Settings and Alerts open from the header,
  * over the tabs.
  */
 export default function TabsLayout() {
@@ -31,7 +31,7 @@ export default function TabsLayout() {
         rippleColor={alpha(colors.accent, 0.12)}
         labelStyle={{ color: colors.muted, fontSize: 12 }}
         labelVisibilityMode="labeled"
-        // Another tab closes the drawer as it switches.
+        // Another tab closes the menu as it switches.
         screenListeners={({ route }) => ({
           tabPress: () => route.name !== 'more' && setMoreOpen(false),
         })}
@@ -52,7 +52,7 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Icon md="mode_heat_cool" sf="thermometer.medium" />
           <NativeTabs.Trigger.Label>Climate</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        {/* Never selected: a tap opens or closes the drawer over the current tab. */}
+        {/* Never selected: a tap opens or closes the menu over the current tab. */}
         <NativeTabs.Trigger
           name="more"
           disabled
@@ -62,7 +62,7 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
-      <MoreDrawer isOpen={moreOpen} onClose={() => setMoreOpen(false)} tabBar={tabBar} />
+      <MoreMenu isOpen={moreOpen} onClose={() => setMoreOpen(false)} tabBar={tabBar} />
       <UnreachableSheet />
     </View>
   )

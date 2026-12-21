@@ -18,8 +18,8 @@ design (every control has a plain React Native fallback), but iOS has not been r
 
 ## What it does
 
-Five tabs in the platform's own bottom bar (`NativeTabs`, ADR 0006): four pages and More, a drawer
-that rises above the bar with Levels, Tilt, Cameras, Detections, Map and Direct control (ADR 0011). The
+Five tabs in the platform's own bottom bar (`NativeTabs`, ADR 0006): four pages and More, a menu
+over the More tab with Levels, Tilt, Cameras, Detections, Map and Direct control, grouped by context (ADR 0012). The
 Renewvan logo is on the left of each tab's header; on the right, the Alerts bell (red dot while an
 alert is open) and Settings, both opening over the tabs:
 
@@ -29,7 +29,7 @@ alert is open) and Settings, both opening over the tabs:
 | Energy   | Solar, alternator and shore charger into the battery and out to the loads, the battery's dial (charge, state and time to go), then the starter battery and the solar controller's daily harvest; the Primary and Starter battery choices open from their cards |
 | Controls | Titled panels of Off \| On relay controls, grouped and ordered as set in the dashboard's Settings. A critical load asks first. Last, the Hub power card with Start winter mode                                                                                 |
 | Climate  | The heater: dial, operating modes, Start/Stop, readings                                                                                                                                                                                                        |
-| More     | A drawer of rows, each opening over the tabs. Levels has sub-tabs: Tanks (level, litres, severity, drain or fill pace) and Temperature (every sensor on a -20° to 50° scale). Tilt: the van's roll and pitch                                                   |
+| More     | A menu of rows grouped by context, each opening over the tabs. Levels has sub-tabs: Tanks (level, litres, severity, drain or fill pace) and Temperature (every sensor on a -20° to 50° scale). Tilt: the van's roll and pitch                                  |
 
 Every page edits in place, as a phone's home screen does: hold a card (a Home widget, an Energy
 card, a relay group's panel, a tank, a temperature sensor, a heater) and the page enters edit mode;
