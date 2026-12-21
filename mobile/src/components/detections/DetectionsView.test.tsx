@@ -117,6 +117,18 @@ describe('Detections', () => {
     expect(await screen.findByText('No clip for this Detection.')).toBeTruthy()
   })
 
+  it('waits for a Detection Frigate is still saving, then shows it', async () => {
+    jest.useFakeTimers()
+    const id = `${Date.now() / 1000 - 5}-abc`
+    answer(404, {})
+    await wrap(<DetectionView id={id} />)
+    expect(await screen.findByText('Still being saved…')).toBeTruthy()
+    answer(200, event(id))
+    await act(() => jest.advanceTimersByTimeAsync(3000))
+    expect(await screen.findByTestId('detection-snapshot')).toBeTruthy()
+    jest.useRealTimers()
+  })
+
   it('offers the list for an unknown id', async () => {
     answer(404, {})
     await wrap(<DetectionView id="nope" />)

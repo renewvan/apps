@@ -8,6 +8,7 @@ import {
   cameraStillPath,
   frigateClipPath,
   frigateEventsPath,
+  frigateEventStart,
   isFrigateVersion,
   liveCameras,
   parseFrigateEvents,
@@ -131,6 +132,11 @@ describe('Frigate events', () => {
       { id: 'b', camera: 'ws01', start: 30, end: null, hasClip: false, hasSnapshot: true },
     ])
     expect(parseFrigateEvents({ error: 1 })).toEqual([])
+  })
+
+  it('reads when an event started from its id', () => {
+    expect(frigateEventStart('1797858067.181055-onp5oq')).toBe(1797858067.181055)
+    expect(frigateEventStart('nope')).toBeNull()
   })
 
   it('knows a Frigate version from the dashboard HTML a missing route falls back to', () => {

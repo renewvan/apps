@@ -160,6 +160,12 @@ export function frigateEventsPath(limit: number, before?: number): string {
   return `${FRIGATE_PATH}/api/events?${q}${before === undefined ? '' : `&before=${before}`}`
 }
 
+/** When an event started (seconds since the epoch): Frigate's ids lead with it (`1797858067.18-ab`). */
+export function frigateEventStart(id: string): number | null {
+  const start = Number.parseFloat(id)
+  return Number.isFinite(start) ? start : null
+}
+
 export const frigateEventPath = (id: string) =>
   `${FRIGATE_PATH}/api/events/${encodeURIComponent(id)}`
 export const frigateThumbnailPath = (id: string) => `${frigateEventPath(id)}/thumbnail.jpg`

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   FRIGATE_VERSION_PATH,
   frigateEventPath,
+  frigateEventStart,
   frigateEventsPath,
   isFrigateVersion,
   parseFrigateEvent,
@@ -99,13 +100,19 @@ export function useDetections(): Detections {
   return { events, loading, error, more, loadMore, remove }
 }
 
+/** How long after its start a missing Detection may still be on its way into Frigate's database. */
+const SAVING_S = 120
+const SAVING_RETRY_MS = 3000
+
 export type DetectionState =
   | { kind: 'loading' }
+  /** Frigate does not have it yet, but it started moments ago: asked again shortly. */
+  | { kind: 'saving' }
   | { kind: 'gone' }
   | { kind: 'error' }
   | { kind: 'found'; event: FrigateEvent }
 
-/** One Detection by id (an alert tap names it): "gone" is Frigate's 404, past its retention. */
+/** One Detection by id (an alert tap names it): "gone" is Frigate's 404, once it is not a new one. */
 export function useDetection(id: string): DetectionState {
   const hub = useHubMedia()
   const origin = hub?.origin ?? null
@@ -113,19 +120,29 @@ export function useDetection(id: string): DetectionState {
   useEffect(() => {
     if (origin === null) return
     let cancelled = false
-    void fetch(`${origin}${frigateEventPath(id)}`, { credentials: 'include' })
-      .then(async (res): Promise<DetectionState> => {
-        if (res.status === 404) return { kind: 'gone' }
-        if (!res.ok) return { kind: 'error' }
-        const event = parseFrigateEvent(await res.json())
-        return event ? { kind: 'found', event } : { kind: 'gone' }
-      })
-      .catch((): DetectionState => ({ kind: 'error' }))
-      .then((state) => {
-        if (!cancelled) setAnswer({ id, state })
-      })
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const start = frigateEventStart(id)
+    const load = () =>
+      fetch(`${origin}${frigateEventPath(id)}`, { credentials: 'include' })
+        .then(async (res): Promise<DetectionState> => {
+          if (res.status === 404) {
+            const fresh = start !== null && Date.now() / 1000 - start < SAVING_S
+            return { kind: fresh ? 'saving' : 'gone' }
+          }
+          if (!res.ok) return { kind: 'error' }
+          const event = parseFrigateEvent(await res.json())
+          return event ? { kind: 'found', event } : { kind: 'gone' }
+        })
+        .catch((): DetectionState => ({ kind: 'error' }))
+        .then((state) => {
+          if (cancelled) return
+          setAnswer({ id, state })
+          if (state.kind === 'saving') retry = setTimeout(load, SAVING_RETRY_MS)
+        })
+    void load()
     return () => {
       cancelled = true
+      clearTimeout(retry)
     }
   }, [origin, id])
   return answer?.id === id ? answer.state : { kind: 'loading' }
