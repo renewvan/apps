@@ -1,6 +1,13 @@
 import { desiredAlerts } from '@renewvan/core/alerts'
 import { liveVan } from '@renewvan/core/van'
-import { applyAlerts, logReducer, parseAlertLog, storedLog, type AlertEntry } from './alertLog'
+import {
+  applyAlerts,
+  detectionUnseen,
+  logReducer,
+  parseAlertLog,
+  storedLog,
+  type AlertEntry,
+} from './alertLog'
 import { emptyRenewvanBusState, type Tank } from '@/types'
 
 // The log's wiring only: which alerts are open is core's (`@renewvan/core/alerts`, tested there).
@@ -118,5 +125,27 @@ describe('logReducer', () => {
 
   it('clears every resolved alert and keeps the open ones', () => {
     expect(logReducer(log, { type: 'clearResolved' })).toEqual([row('open')])
+  })
+})
+
+describe('detectionUnseen', () => {
+  const camera = (lastDetectionAt: number | null) => ({
+    id: 'ws01',
+    name: 'Front',
+    streamMain: 'ws01_main',
+    streamSub: 'ws01_sub',
+    reachable: true,
+    ptz: null,
+    lastDetectionAt,
+  })
+
+  it('is a Detection after the Alerts were last looked at', () => {
+    expect(detectionUnseen([camera(2000)], 1000)).toBe(true)
+    expect(detectionUnseen([camera(1000)], 1000)).toBe(false)
+    expect(detectionUnseen([camera(null)], 1000)).toBe(false)
+  })
+
+  it('is none until the last look has been read', () => {
+    expect(detectionUnseen([camera(2000)], null)).toBe(false)
   })
 })

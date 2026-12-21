@@ -14,11 +14,11 @@ import {
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useHubMedia } from '@/components/cameras/useHubMedia'
 import { confirm } from '@/components/native'
-import { Empty, SettingsScreen } from '@/components/settings/kit'
+import { Empty, Group, SettingsScreen } from '@/components/settings/kit'
 import { openSettings } from '@/components/settings/routes'
 import { layout, radius, useTheme } from '@/theme'
 import { deleteDetection, saveDetectionClip } from './detectionActions'
-import { useDetection, useDetections, type Detections } from './useDetections'
+import { useDetection, useDetections, useFrigateAvailable, type Detections } from './useDetections'
 
 const NO_HUB = "Detections need a sign-in to the van's hub."
 
@@ -37,6 +37,33 @@ export function DetectionsScreen() {
     <SettingsScreen title="Detections" onEndReached={detections.loadMore}>
       <DetectionsList {...detections} />
     </SettingsScreen>
+  )
+}
+
+/** The Alerts' Detections: the newest few, and the way to all of them; nothing without Frigate. */
+export function RecentDetections() {
+  if (!useFrigateAvailable()) return null
+  return <RecentDetectionsList />
+}
+
+const RECENT = 3
+
+function RecentDetectionsList() {
+  const { colors } = useTheme()
+  const detections = useDetections()
+  return (
+    <Group title="Detections">
+      <DetectionsList
+        {...detections}
+        events={detections.events.slice(0, RECENT)}
+        more={detections.more && detections.events.length === 0}
+      />
+      <Pressable accessibilityRole="link" onPress={() => openSettings('detections')}>
+        <Text style={{ color: colors.foreground, fontSize: 14, textDecorationLine: 'underline' }}>
+          All Detections
+        </Text>
+      </Pressable>
+    </Group>
   )
 }
 

@@ -1,4 +1,5 @@
 import { reconcile, savedToHistory, type Alert, type DesiredAlerts } from '@renewvan/core/alerts'
+import type { LiveCamera } from '@renewvan/core/camera'
 
 // The phone's alert log: the dashboard's alert history (`lib/alertHistory.ts`), with the system
 // notification (`notifications.ts`) for its toast. Which alerts are open, when they open and
@@ -85,3 +86,7 @@ export function logReducer(entries: AlertEntry[], action: AlertAction): AlertEnt
       return entries.filter((e) => e.resolvedAt === undefined)
   }
 }
+
+/** Whether a camera reported a Detection after `seenAt` (null: not read yet, so none). */
+export const detectionUnseen = (cameras: LiveCamera[], seenAt: number | null) =>
+  seenAt !== null && cameras.some((c) => c.lastDetectionAt !== null && c.lastDetectionAt > seenAt)
