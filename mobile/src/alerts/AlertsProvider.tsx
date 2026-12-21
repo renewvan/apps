@@ -1,5 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+} from 'react'
 import type { ReactNode } from 'react'
 import { ALERT_KEYS, desiredAlerts } from '@renewvan/core/alerts'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
@@ -7,7 +15,14 @@ import { useNow } from '@/hooks/useNow'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { usePreferences } from '@/preferences/PreferencesProvider'
 import { useSession } from '@/session/SessionProvider'
-import { applyAlerts, logReducer, parseAlertLog, storedLog, type AlertEntry } from './alertLog'
+import {
+  applyAlerts,
+  detectionUnseen,
+  logReducer,
+  parseAlertLog,
+  storedLog,
+  type AlertEntry,
+} from './alertLog'
 import { usePushedAlerts } from './alertStream'
 import { dismissAlert, notifyAlert, useOpenAlertsOnTap } from './notifications'
 
@@ -19,6 +34,8 @@ import { dismissAlert, notifyAlert, useOpenAlertsOnTap } from './notifications'
 // phone posts only what the hub never pushes: its own link alerts and the demo van's.
 
 const STORAGE_KEY = 'renewvan.alertHistory.v1'
+/** When this phone last looked at its Alerts (ms): a Detection after it is "unseen". */
+const DETECTIONS_SEEN_KEY = 'renewvan.detectionsSeenAt.v1'
 
 /** An alert the hub never pushes (hub ADR 0041): about this phone's own link, or the demo van. */
 const postedByPhone = ({ key }: AlertEntry) =>
@@ -35,6 +52,10 @@ interface AlertsValue {
   clearResolved: () => void
   /** Whether the hub's alerts reach this phone as pushes (`usePushedAlerts`). */
   pushed: boolean
+  /** A camera saw a person since the Alerts were last looked at: the bell's dot. */
+  unseenDetection: boolean
+  /** The Alerts are being looked at: every Detection so far is seen. */
+  markDetectionsSeen: () => void
 }
 
 const AlertsContext = createContext<AlertsValue | null>(null)
@@ -46,6 +67,7 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
   const { alertsEnabled } = usePreferences()
   const [entries, dispatch] = useReducer(logReducer, [])
   const [loaded, setLoaded] = useState(false)
+  const [seenAt, setSeenAt] = useState<number | null>(null)
   const pushed = usePushedAlerts()
   // Re-renders with no bus traffic, so a Driver's offline alert opens once its grace has run out.
   useNow(10_000)
@@ -57,7 +79,19 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
       // A log that cannot be read starts empty for this run.
       .catch(() => {})
       .finally(() => setLoaded(true))
+    // A first run starts from now: a Detection from before the app was installed is no news.
+    void AsyncStorage.getItem(DETECTIONS_SEEN_KEY)
+      .then((raw) => Number(raw) || Date.now())
+      .catch(() => Date.now())
+      .then(setSeenAt)
   }, [])
+
+  const markDetectionsSeen = useCallback(() => setSeenAt(Date.now()), [])
+  // Stored from the first run on, so a Detection while the app was closed still reads unseen.
+  useEffect(() => {
+    if (seenAt !== null) AsyncStorage.setItem(DETECTIONS_SEEN_KEY, String(seenAt)).catch(() => {})
+  }, [seenAt])
+  const unseenDetection = detectionUnseen(van.cameras, seenAt)
 
   useEffect(() => {
     if (loaded)
@@ -97,8 +131,10 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
       },
       clearResolved: () => dispatch({ type: 'clearResolved' }),
       pushed,
+      unseenDetection,
+      markDetectionsSeen,
     }
-  }, [entries, pushed])
+  }, [entries, pushed, unseenDetection, markDetectionsSeen])
   return <AlertsContext.Provider value={value}>{children}</AlertsContext.Provider>
 }
 

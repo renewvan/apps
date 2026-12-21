@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { emptyRenewvanBusState } from '@/types'
 import { LiveVanProvider } from '@/bus/LiveVanProvider'
 import { confirm } from '@/components/native'
-import { DetectionsScreen, DetectionView } from './DetectionsView'
+import { DetectionsScreen, DetectionView, RecentDetections } from './DetectionsView'
 import { deleteDetection, saveDetectionClip } from './detectionActions'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null } }))
@@ -159,5 +159,31 @@ describe('Detections', () => {
     await act(async () => options.onConfirm(false))
     await waitFor(() => expect(screen.getAllByTestId('detection-thumbnail')).toHaveLength(1))
     expect(deleteDetection).toHaveBeenCalledWith('https://hub.test', 'a')
+  })
+})
+
+describe('RecentDetections', () => {
+  // Frigate's version and its events, by URL.
+  function frigate(events: unknown[] | null) {
+    global.fetch = jest.fn(async (url: string) =>
+      String(url).endsWith('/api/version')
+        ? { ok: events !== null, status: events ? 200 : 502, text: async () => '0.18.4-e078001' }
+        : { ok: true, status: 200, json: async () => events },
+    ) as unknown as typeof fetch
+  }
+
+  it('lists the newest three and links to all of them', async () => {
+    frigate(['a', 'b', 'c', 'd', 'e'].map((id) => event(id)))
+    await wrap(<RecentDetections />)
+    expect(await screen.findAllByTestId('detection-thumbnail')).toHaveLength(3)
+    expect(screen.getByText('Detections')).toBeTruthy()
+    expect(screen.getByText('All Detections')).toBeTruthy()
+  })
+
+  it('is not there without Frigate', async () => {
+    frigate(null)
+    await wrap(<RecentDetections />)
+    await act(async () => {})
+    expect(screen.queryByText('Detections')).toBeNull()
   })
 })

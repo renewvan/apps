@@ -22,6 +22,8 @@ export interface LiveCamera {
   reachable: boolean | null
   /** Pan/tilt, in whole degrees as read back from the camera; null when it can't be moved. */
   ptz: CameraPtz | null
+  /** When its last person Detection started (ms), or null: the phone's "unseen Detection" dot. */
+  lastDetectionAt: number | null
 }
 
 export interface CameraPtz {
@@ -51,6 +53,7 @@ export function liveCameras(state: Pick<RenewvanBusState, 'cameras' | 'drivers'>
       streamSub: c.stream_sub,
       reachable: state.drivers[c.driver]?.health === 'offline' ? null : c.reachable,
       ptz: cameraPtz(c),
+      lastDetectionAt: c.last_detection ? Date.parse(c.last_detection.started_at) || null : null,
     }))
 }
 

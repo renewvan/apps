@@ -79,13 +79,13 @@ function DoneButton({ onPress }: { onPress: () => void }) {
   )
 }
 
-/** The Alerts bell, with a red dot while an alert is open, then Settings. */
+/** The Alerts bell, with a red dot while an alert is open or a Detection is unseen, then Settings. */
 function HeaderActions() {
   const { colors } = useTheme()
   const { demoMode } = useRenewvanBus()
   const commands = useCommands()
-  const { openCount } = useAlerts()
-  const attention = openCount > 0
+  const { openCount, unseenDetection } = useAlerts()
+  const attention = openCount > 0 || unseenDetection
 
   return (
     <View style={styles.right}>
@@ -109,7 +109,13 @@ function HeaderActions() {
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={attention ? 'Alerts, open alerts' : 'Alerts'}
+        accessibilityLabel={
+          openCount > 0
+            ? 'Alerts, open alerts'
+            : unseenDetection
+              ? 'Alerts, new Detection'
+              : 'Alerts'
+        }
         android_ripple={{ color: colors.default }}
         hitSlop={8}
         onPress={() => router.push('/alerts')}

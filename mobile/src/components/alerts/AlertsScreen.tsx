@@ -1,8 +1,12 @@
+import { useFocusEffect } from 'expo-router'
 import { Bell, CircleAlert, Trash2, TriangleAlert, X } from 'lucide-react-native'
+import { useCallback } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable'
 import { useAlerts } from '@/alerts/AlertsProvider'
 import type { AlertEntry } from '@/alerts/alertLog'
+import { useLiveVan } from '@/bus/LiveVanProvider'
+import { RecentDetections } from '@/components/detections/DetectionsView'
 import { confirm, NativeButton } from '@/components/native'
 import { SettingsScreen } from '@/components/settings/kit'
 import { Chip, EmptyState, tabular } from '@/components/ui'
@@ -74,14 +78,26 @@ function AlertRow({ entry, onRemove }: { entry: AlertEntry; onRemove: () => void
 /**
  * The alert log, newest first, as the dashboard's Alerts page. Any alert can be deleted, one by
  * one (slide it away, or its ✕) or, for resolved ones, all at once. Deleting an open alert only
- * hides it: it stays quiet until its condition clears, so it is not raised again at once.
+ * hides it: it stays quiet until its condition clears, so it is not raised again at once. Above,
+ * the newest person Detections: what the cameras saw, seen once this screen is looked at.
  */
 export function AlertsScreen() {
   const { colors } = useTheme()
-  const { entries, remove, clearResolved } = useAlerts()
+  const { entries, remove, clearResolved, markDetectionsSeen } = useAlerts()
+  const { cameras } = useLiveVan()
+  // Seen on arrival, and again on leaving: one that came in while it was open was seen here.
+  useFocusEffect(
+    useCallback(() => {
+      markDetectionsSeen()
+      return markDetectionsSeen
+    }, [markDetectionsSeen]),
+  )
+  // A new Detection on the bus reloads the list, so it shows without leaving the screen.
+  const newest = Math.max(0, ...cameras.map((c) => c.lastDetectionAt ?? 0))
   const anyResolved = entries.some((entry) => entry.resolvedAt !== undefined)
   return (
     <SettingsScreen title="Alerts">
+      <RecentDetections key={newest} />
       {entries.length === 0 ? (
         <EmptyState
           icon={<Bell size={28} color={colors.muted} />}

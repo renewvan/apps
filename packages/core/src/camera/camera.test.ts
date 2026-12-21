@@ -44,6 +44,7 @@ describe('liveCameras', () => {
         streamSub: 'gp5_sub',
         reachable: false,
         ptz: null,
+        lastDetectionAt: null,
       },
       {
         id: 'ws01',
@@ -52,6 +53,7 @@ describe('liveCameras', () => {
         streamSub: 'ws01_sub',
         reachable: true,
         ptz: null,
+        lastDetectionAt: null,
       },
     ])
   })
@@ -90,6 +92,22 @@ describe('liveCameras', () => {
       ['renewvan/entity/camera/ws01/tilt_deg', '2.5'],
     ])
     expect(liveCameras(state)[0].ptz).toEqual({ pan: 119, tilt: 29, panMax: 355, tiltMax: 85 })
+  })
+
+  it('reads when its last Detection started, in ms', () => {
+    const detection = {
+      id: '1797858067.18-ab',
+      label: 'person',
+      started_at: '2026-12-21T13:01:07+00:00',
+      ended_at: null,
+      snapshot: '/s.jpg',
+      clip: '/c.mp4',
+    }
+    const state = feed([
+      ...ws01,
+      ['renewvan/entity/camera/ws01/last_detection', JSON.stringify(detection)],
+    ])
+    expect(liveCameras(state)[0].lastDetectionAt).toBe(Date.parse('2026-12-21T13:01:07Z'))
   })
 
   it('forgets a cleared stream', () => {
