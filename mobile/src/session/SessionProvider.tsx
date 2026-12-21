@@ -13,7 +13,7 @@ import {
 } from './hubClient'
 
 // Which van this phone is connected to, and the broker connection that follows from it. Kept in
-// the Android Keystore-backed secure store: the address and user to prefill, and the broker
+// the Android Keystore-backed secure store: the address (and broker user) to prefill, and the broker
 // connection, so the app reconnects on its own while the hub is out of reach. The hub login
 // password is never stored; the session cookie it buys lasts 30 days (hub ADR 0029).
 
@@ -23,7 +23,6 @@ const STORE_KEY = 'renewvan.session.v1'
 function originOf(target: HubTarget): string | null {
   return target.kind === 'hub' ? target.origin : null
 }
-export const DEFAULT_USER = 'renewvan'
 
 interface Stored {
   /** The hub session as a `Cookie` header value: the map's HTTP client needs it spelled out. */
@@ -51,7 +50,7 @@ export interface Session {
   /** `loading` until the stored van has been read; then signed in (`ready`) or not. */
   status: 'loading' | 'signed-out' | 'ready'
   connection: Connection | null
-  /** What the sign-in form starts with: the last van and user. */
+  /** What the sign-in form starts with: the last van, and its broker user for a direct one. */
   lastAddress: string
   lastUser: string
   /** Why the app is on the sign-in screen again, when it was signed in before. */
@@ -83,10 +82,15 @@ async function writeStored(value: Stored | null): Promise<void> {
   }
 }
 
+/** The form's prefill: a hub sign-in has no user (one account), a direct broker its account. */
+function lastOf(stored: Stored) {
+  return { address: stored.address, user: stored.target.kind === 'broker' ? stored.user : '' }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Session['status']>('loading')
   const [connection, setConnection] = useState<Connection | null>(null)
-  const [last, setLast] = useState({ address: '', user: DEFAULT_USER })
+  const [last, setLast] = useState({ address: '', user: '' })
   const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
@@ -124,7 +128,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setStatus('signed-out')
         return
       }
-      setLast({ address: stored.address, user: stored.user || DEFAULT_USER })
+      setLast(lastOf(stored))
       // Connect at once with what worked last time; the session check must not delay the screens.
       setMapSession(originOf(stored.target), stored.cookie)
       setConnection({ target: stored.target, config: stored.config, cookie: stored.cookie })
@@ -147,12 +151,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let config: BrokerConfig
     let cookie: string | undefined
     if (target.kind === 'broker') {
-      // The form prefills the hub's login user; with no password it is not a broker account, and a
-      // broker refuses a client that sends a user it does not know.
-      const brokerUser = password === '' && user.trim() === DEFAULT_USER ? '' : user.trim()
-      config = directBrokerConfig(target, brokerUser, password)
+      config = directBrokerConfig(target, user.trim(), password)
     } else {
-      const signedIn = await hubSignIn(target.origin, user.trim(), password)
+      const signedIn = await hubSignIn(target.origin, password)
       if (!signedIn.ok) return signedIn.error
       cookie = signedIn.cookie
       const fetched = await fetchBrokerConfig(target.origin)
@@ -163,9 +164,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       config = fetched.config
     }
-    const stored: Stored = { address: address.trim(), user: user.trim(), target, config, cookie }
+    const stored: Stored = {
+      address: address.trim(),
+      user: target.kind === 'broker' ? user.trim() : '',
+      target,
+      config,
+      cookie,
+    }
     await writeStored(stored)
-    setLast({ address: stored.address, user: stored.user || DEFAULT_USER })
+    setLast(lastOf(stored))
     setNotice(null)
     setMapSession(originOf(target), cookie)
     setConnection({ target, config, cookie })

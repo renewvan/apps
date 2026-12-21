@@ -47,23 +47,27 @@ describe('fetchBrokerConfig', () => {
 })
 
 describe('signIn', () => {
-  it('hands the session cookie over for the map', async () => {
+  it('posts the password alone and hands the session cookie over for the map', async () => {
     fetchMock.mockResolvedValue(
       answer(200, '{"ok":true}', { 'set-cookie': 'renewvan_session=123.abc; Path=/; HttpOnly' }),
     )
-    expect(await signIn(ORIGIN, 'renewvan', 'pw')).toEqual({
+    expect(await signIn(ORIGIN, 'pw')).toEqual({
       ok: true,
       cookie: 'renewvan_session=123.abc',
     })
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${ORIGIN}/api/login`,
+      expect.objectContaining({ body: JSON.stringify({ password: 'pw' }) }),
+    )
   })
 
   it("shows the login service's own error, and a plain one when unreachable", async () => {
-    fetchMock.mockResolvedValue(answer(401, '{"error":"Wrong user or password."}'))
-    expect(await signIn(ORIGIN, 'renewvan', 'bad')).toEqual({
+    fetchMock.mockResolvedValue(answer(401, '{"error":"Wrong password."}'))
+    expect(await signIn(ORIGIN, 'bad')).toEqual({
       ok: false,
-      error: 'Wrong user or password.',
+      error: 'Wrong password.',
     })
     fetchMock.mockRejectedValue(new TypeError('Network request failed'))
-    expect((await signIn(ORIGIN, 'renewvan', 'pw')).ok).toBe(false)
+    expect((await signIn(ORIGIN, 'pw')).ok).toBe(false)
   })
 })

@@ -23,16 +23,17 @@ async function signIn(password = 'hunter2') {
 }
 
 describe('LoginPage', () => {
-  it('posts the user and password as JSON to the login service', async () => {
+  it('asks for the password alone and posts it as JSON to the login service', async () => {
     const fetcher = reply(200, { ok: true })
     render(<LoginPage fetcher={fetcher as unknown as typeof fetch} onSignedIn={() => {}} />)
+    expect(screen.queryByLabelText('User')).not.toBeInTheDocument()
     await signIn()
     expect(fetcher).toHaveBeenCalledWith(
       '/api/login',
       expect.objectContaining({
         method: 'POST',
         credentials: 'same-origin',
-        body: JSON.stringify({ user: 'renewvan', password: 'hunter2' }),
+        body: JSON.stringify({ password: 'hunter2' }),
       }),
     )
   })
@@ -67,12 +68,12 @@ describe('LoginPage', () => {
     const onSignedIn = vi.fn()
     render(
       <LoginPage
-        fetcher={reply(401, { error: 'Wrong user or password.' }) as unknown as typeof fetch}
+        fetcher={reply(401, { error: 'Wrong password.' }) as unknown as typeof fetch}
         onSignedIn={onSignedIn}
       />,
     )
     await signIn()
-    expect(await screen.findByText('Wrong user or password.')).toBeInTheDocument()
+    expect(await screen.findByText('Wrong password.')).toBeInTheDocument()
     expect(onSignedIn).not.toHaveBeenCalled()
   })
 

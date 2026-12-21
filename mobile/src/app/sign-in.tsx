@@ -9,8 +9,9 @@ import { useTheme } from '@/theme'
 
 /**
  * The sign-in screen, the app's version of the dashboard's login page: the same welcome and the
- * same user and password, plus the one thing a browser gets from its address bar, the van's
- * address. A `ws://` address connects straight to the broker with a broker account instead.
+ * same password (the hub has one account), plus the one thing a browser gets from its address bar,
+ * the van's address. A `ws://` address connects straight to the broker with a broker account
+ * instead, so only then does it ask for a user.
  */
 export default function SignIn() {
   const { colors } = useTheme()
@@ -75,13 +76,15 @@ export default function SignIn() {
               setError(null)
             }}
           />
-          <NativeTextField
-            label={direct ? 'Broker user (optional)' : 'User'}
-            defaultValue={session.lastUser}
-            onChangeText={(text) => {
-              user.current = text
-            }}
-          />
+          {direct ? (
+            <NativeTextField
+              label="Broker user (optional)"
+              defaultValue={session.lastUser}
+              onChangeText={(text) => {
+                user.current = text
+              }}
+            />
+          ) : null}
           <NativeTextField
             label={direct ? 'Broker password (optional)' : 'Password'}
             secure

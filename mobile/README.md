@@ -176,8 +176,8 @@ bus topic is retained and the last values would otherwise look live.
 The sign-in screen asks for the van's address, once. It is stored in the phone's secure store.
 
 - **A hub address** (`192.168.1.50`, `https://renewvan.<tailnet>.ts.net`): the address you open
-  the dashboard with. The app signs in to the hub's login service like the dashboard's login page
-  does (hub ADR 0029), reads the broker account from `/env.js` and connects to the `/mqtt`
+  the dashboard with. The app signs in to the hub's login service with the password alone, like the
+  dashboard's login page (the hub has one account, hub ADR 0029), reads the broker account from `/env.js` and connects to the `/mqtt`
   WebSocket on the same address. The session is a cookie that lasts 30 days; the login password
   is never stored. This is the path that also works over Tailscale. It is HTTPS only: a plain
   `http://` address is refused (the password would cross the network in the clear), except

@@ -4,8 +4,6 @@ import { Eye, EyeOff } from 'lucide-react'
 import { BrandLockup } from '@/components/BrandLockup'
 import { safeNext } from '@/lib/session'
 
-const DEFAULT_USER = 'renewvan'
-
 export interface LoginPageProps {
   /** Injected in tests. */
   fetcher?: typeof fetch
@@ -29,13 +27,12 @@ async function failureMessage(res: Response): Promise<string> {
 /**
  * The dashboard's sign-in page, shown instead of the app at `/login`. It talks only to the login service
  * (`/api/login`, set up by the hub): on success the service sets the session cookie and the page goes to
- * `?next=` (see `main.tsx`). Phone first; in landscape (<= 480px tall) it shrinks to fit without scrolling.
+ * `?next=` (see `main.tsx`). The hub has one account, so it asks for the password alone (hub ADR 0029). Phone first; in landscape (<= 480px tall) it shrinks to fit without scrolling.
  */
 export function LoginPage({
   fetcher = fetch,
   onSignedIn = (next) => window.location.replace(next),
 }: LoginPageProps) {
-  const [user, setUser] = useState(DEFAULT_USER)
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +47,7 @@ export function LoginPage({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user, password }),
+        body: JSON.stringify({ password }),
       })
       if (res.ok) {
         onSignedIn(safeNext(new URLSearchParams(window.location.search).get('next')))
@@ -84,10 +81,6 @@ export function LoginPage({
           onSubmit={submit}
           className="flex w-full flex-col gap-4 [@media(max-height:480px)]:gap-2"
         >
-          <TextField value={user} onChange={setUser} className="flex flex-col gap-1">
-            <Label>User</Label>
-            <Input autoComplete="username" className={input} />
-          </TextField>
           <TextField
             isInvalid={error !== null}
             value={password}

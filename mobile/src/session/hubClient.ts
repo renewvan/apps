@@ -51,16 +51,13 @@ async function failureMessage(res: Response): Promise<string> {
     : 'Could not sign in. Try again.'
 }
 
-export async function signIn(
-  origin: string,
-  user: string,
-  password: string,
-): Promise<SignInResult> {
+/** Signs in with the password alone: the hub has one account (hub ADR 0029). */
+export async function signIn(origin: string, password: string): Promise<SignInResult> {
   try {
     const res = await request(`${origin}/api/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user, password }),
+      body: JSON.stringify({ password }),
     })
     return res.ok
       ? { ok: true, cookie: sessionCookieOf(res.headers.get('set-cookie')) }
