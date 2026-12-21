@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import type { AlertEntry } from './alertLog'
@@ -57,10 +57,21 @@ export function dismissAlert(entry: AlertEntry): Promise<void> {
   return Notifications.dismissNotificationAsync(entry.id)
 }
 
-/** Tapping an alert's notification, also the one that launched the app, opens the Alerts screen. */
+/** Opens a tapped notification at its own link, then forgets it. */
+function openTapped(response: Notifications.NotificationResponse | null): void {
+  if (response?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return
+  // The native side keeps the last tap for the whole process: left there, every remount of the
+  // app (closed with back, opened again from a Detection) would open it again.
+  Notifications.clearLastNotificationResponse()
+  const url = response.notification.request.content.data?.url
+  router.push(typeof url === 'string' ? (url as Href) : '/alerts')
+}
+
+/** Tapping a notification, also the one that launched the app, opens its link, once. */
 export function useOpenAlertsOnTap(): void {
-  const response = Notifications.useLastNotificationResponse()
   useEffect(() => {
-    if (response) router.push('/alerts')
-  }, [response])
+    openTapped(Notifications.getLastNotificationResponse())
+    const sub = Notifications.addNotificationResponseReceivedListener(openTapped)
+    return () => sub.remove()
+  }, [])
 }
