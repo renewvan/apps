@@ -136,9 +136,9 @@ const styles = StyleSheet.create({
     right: 12,
     // Overlaps the bar's top edge, as Chrome's menu does.
     bottom: -8,
-    minWidth: 264,
-    maxWidth: 336,
-    paddingVertical: 10,
+    minWidth: 220,
+    maxWidth: 280,
+    paddingVertical: 8,
     borderRadius: radius['3xl'],
     overflow: 'hidden',
     elevation: 8,
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 19, height: 58, paddingHorizontal: 19 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 48, paddingHorizontal: 16 },
   label: { fontSize: 16 },
-  divider: { height: 1, marginVertical: 10, marginHorizontal: 19 },
+  divider: { height: 1, marginVertical: 8, marginHorizontal: 16 },
 })
