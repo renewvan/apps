@@ -4,6 +4,7 @@ import {
   Droplet,
   Map as MapIcon,
   Move3d,
+  Thermometer,
   UserRound,
   Video,
   type LucideIcon,
@@ -30,7 +31,13 @@ function useMoreGroups(): MoreItem[][] {
   const frigate = useFrigateAvailable()
   const groups: (MoreItem | false)[][] = [
     [
-      { key: 'levels', label: 'Levels', icon: Droplet, open: () => router.push('/levels') },
+      { key: 'tanks', label: 'Tanks', icon: Droplet, open: () => router.push('/tanks') },
+      {
+        key: 'temperature',
+        label: 'Temperature',
+        icon: Thermometer,
+        open: () => router.push('/temperature'),
+      },
       { key: 'tilt', label: 'Tilt', icon: Move3d, open: () => router.push('/tilt') },
     ],
     [

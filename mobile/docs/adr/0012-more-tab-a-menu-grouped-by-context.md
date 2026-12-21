@@ -4,7 +4,7 @@ Amends [0011](0011-more-tab-a-drawer-above-the-tab-bar.md). More still never sel
 opens over the current tab, but what opens is a menu, not a bottom sheet: a popup in the
 bottom-right corner, anchored over the More tab and overlapping the bar's top edge, shaped like
 Chrome's Android overflow menu. One line per screen (icon and label, no summary), with a divider
-between contexts: Van (Levels, Tilt), Security (Cameras, Detections), Location (Map) and Without
+between contexts: Van (Tanks, Temperature, Tilt: Levels' two sub-tabs became rows of their own), Security (Cameras, Detections), Location (Map) and Without
 the hub (Direct control). The groups have no labels; the dividers carry them.
 
 Four shapes were prototyped on the phone (branch `prototype/more-menu-groups`): the drawer split
