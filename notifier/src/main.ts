@@ -149,7 +149,7 @@ async function send(push: Push): Promise<void> {
       const { detection, title, priority } = push
       const click =
         HUB_URL && `${HUB_URL}/frigate/explore?event_id=${encodeURIComponent(detection.id)}`
-      const message = 'Tap to open it in Frigate.'
+      const message = 'Tap to see the snapshot and clip.'
       const id = sequenceId(`person-${detection.id}`)
       const image = await snapshot(detection.snapshot)
       if (image === undefined) {
