@@ -4,10 +4,12 @@ import { router, Stack } from 'expo-router'
 import { renderRouter, screen } from 'expo-router/testing-library'
 import { act } from 'react'
 import { Text } from 'react-native'
+import { useLocalSearchParams } from 'expo-router'
 import Index from '@/app/index'
+import { useDetectionsListBelow } from '@/components/detections/useDetectionsListBelow'
 
-// A tapped alert opens the app at `/alerts` (or a Detection at `/settings/detection`); back must
-// land on Home (hub#311). The root layout's providers don't load under Jest, so this checks its
+// A tapped alert opens the app at `/alerts`, back lands on Home (hub#311); a Detection at
+// `/settings/detection` gets the Detections list under it, then Home. The root layout's providers don't load under Jest, so this checks its
 // anchor in the source and runs the same anchor on a stand-in of the route tree.
 const anchor = { anchor: '(tabs)' }
 
@@ -28,7 +30,26 @@ const routes = {
   '(tabs)/_layout': { default: () => <Stack />, unstable_settings: { anchor: 'home' } },
   '(tabs)/home': () => <Text>Home</Text>,
   alerts: () => <Text>Alerts</Text>,
-  'settings/[view]': () => <Text>Settings view</Text>,
+  'settings/[view]': SettingsView,
+}
+
+// Stand-in for the real Settings screen: its name, and the same hook.
+function SettingsView() {
+  const { view } = useLocalSearchParams<{ view: string }>()
+  useDetectionsListBelow(view === 'detection')
+  return <Text>{view}</Text>
+}
+
+// Back from a link: a Detection goes to the list first, then everything lands on Home.
+function backToHome(url: string) {
+  if (url.includes('/detection?')) {
+    act(() => router.back())
+    expect(screen.getByText('detections')).toBeTruthy()
+  }
+  expect(router.canGoBack()).toBe(true)
+  act(() => router.back())
+  expect(router.canGoBack()).toBe(false)
+  expect(screen.getByText('Home')).toBeTruthy()
 }
 
 // The real root's shape: the real index, the tabs guarded by the sign-in.
@@ -74,10 +95,13 @@ describe('an alert link into the app', () => {
 
   it.each(['/alerts', '/settings/detection?id=1'])('opens %s with Home underneath', async (url) => {
     await renderRouter(routes, { initialUrl: url })
-    expect(router.canGoBack()).toBe(true)
-    act(() => router.back())
-    expect(router.canGoBack()).toBe(false)
-    expect(screen.getByText('Home')).toBeTruthy()
+    backToHome(url)
+  })
+
+  it('adds no second list under a Detection opened from the list', async () => {
+    await renderRouter(routes, { initialUrl: '/settings/detections' })
+    act(() => router.push('/settings/detection?id=1'))
+    backToHome('/settings/detection?id=1')
   })
 })
 
@@ -89,9 +113,6 @@ describe('an alert link while the app is open', () => {
     )
     expect(router.canGoBack()).toBe(false)
     await act(() => incoming.open?.({ url: path }))
-    expect(router.canGoBack()).toBe(true)
-    act(() => router.back())
-    expect(router.canGoBack()).toBe(false)
-    expect(screen.getByText('Home')).toBeTruthy()
+    backToHome(path)
   })
 })
