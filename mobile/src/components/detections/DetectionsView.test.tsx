@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { emptyRenewvanBusState } from '@/types'
 import { LiveVanProvider } from '@/bus/LiveVanProvider'
-import { confirm } from '@/components/native'
 import { DetectionsScreen, DetectionView, RecentDetections } from './DetectionsView'
 import { deleteDetection, saveDetectionClip } from './detectionActions'
 
@@ -148,15 +147,11 @@ describe('Detections', () => {
     expect(saveDetectionClip).toHaveBeenCalledTimes(1)
   })
 
-  it('deletes a Detection after confirming, and drops it from the list', async () => {
+  it('deletes a Detection without asking, and drops it from the list', async () => {
     answer(200, [event('a'), event('b')])
     await wrap(<DetectionsScreen />)
     const buttons = await screen.findAllByLabelText('Delete Detection')
-    await fireEvent.press(buttons[0])
-    expect(deleteDetection).not.toHaveBeenCalled()
-    const options = (confirm as jest.Mock).mock.calls.at(-1)[0]
-    expect(options.destructive).toBe(true)
-    await act(async () => options.onConfirm(false))
+    await act(async () => fireEvent.press(buttons[0]))
     await waitFor(() => expect(screen.getAllByTestId('detection-thumbnail')).toHaveLength(1))
     expect(deleteDetection).toHaveBeenCalledWith('https://hub.test', 'a')
   })

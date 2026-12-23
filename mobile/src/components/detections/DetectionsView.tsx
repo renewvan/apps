@@ -13,7 +13,6 @@ import {
 } from '@renewvan/core/camera'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useHubMedia } from '@/components/cameras/useHubMedia'
-import { confirm } from '@/components/native'
 import { Empty, Group, SettingsScreen } from '@/components/settings/kit'
 import { openSettings } from '@/components/settings/routes'
 import { layout, radius, useTheme } from '@/theme'
@@ -113,17 +112,10 @@ function DetectionRow({
   // Frigate has no clip to give while it still records, or when it kept none.
   const canDownload = event.end !== null && event.hasClip
 
-  const askDelete = () =>
-    confirm({
-      title: 'Delete this Detection?',
-      message: `${cameraName}, ${when(event.start)}. Its clip and snapshot are removed from the van's hub.`,
-      action: 'Delete',
-      destructive: true,
-      onConfirm: () => {
-        deleteDetection(hub.origin, event.id).then(onDeleted, () =>
-          Alert.alert('Could not delete', 'The hub did not delete this Detection. Try again.'),
-        )
-      },
+  const remove = () =>
+    deleteDetection(hub.origin, event.id).then(onDeleted, () => {
+      swipe.current?.close()
+      Alert.alert('Could not delete', 'The hub did not delete this Detection. Try again.')
     })
 
   const download = () => {
@@ -152,11 +144,8 @@ function DetectionRow({
           <Trash2 size={22} color={colors.dangerForeground} />
         </View>
       )}
-      onSwipeableOpen={() => {
-        // The row springs back; the dialog decides whether it goes.
-        swipe.current?.close()
-        askDelete()
-      }}
+      // The row stays slid open until it is gone; a failed delete slides it back.
+      onSwipeableOpen={remove}
     >
       <View
         style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.separator }]}
@@ -195,7 +184,7 @@ function DetectionRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete Detection"
-          onPress={askDelete}
+          onPress={remove}
           hitSlop={4}
           style={styles.iconButton}
         >
