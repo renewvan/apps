@@ -40,6 +40,7 @@ import { HubWakeView } from '@/components/ble/HubWakeView'
 import { VanMap } from '@/components/map/VanMap'
 import { CameraLiveView, CamerasView } from '@/components/cameras/CamerasView'
 import { DetectionsScreen, DetectionView } from '@/components/detections/DetectionsView'
+import { useDetectionsListBelow } from '@/components/detections/useDetectionsListBelow'
 import { Empty, SettingsScreen } from './kit'
 import { ClimatePageView, LevelsPageView } from './pages'
 import { isSettingsView, type SettingsView } from './routes'
@@ -242,6 +243,7 @@ export function SettingsViewScreen() {
   const params = useLocalSearchParams<{ view: string; id?: string }>()
   const data = useSettingsData()
   const id = typeof params.id === 'string' && params.id !== '' ? params.id : undefined
+  useDetectionsListBelow(params.view === 'detection')
 
   if (!isSettingsView(params.view) || (NEEDS_ID.includes(params.view) && id === undefined)) {
     return (
