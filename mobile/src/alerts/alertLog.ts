@@ -67,10 +67,7 @@ export function parseAlertLog(raw: string | null): AlertEntry[] {
 }
 
 /** The log changes only through these: set whole (bus diff, stored copy, sign-out), or pruned by the user. */
-export type AlertAction =
-  | { type: 'set'; entries: AlertEntry[] }
-  | { type: 'remove'; id: string }
-  | { type: 'clearResolved' }
+export type AlertAction = { type: 'set'; entries: AlertEntry[] } | { type: 'remove'; id: string }
 
 /** Deleting a resolved alert drops it; deleting an open one only dismisses it (see `AlertEntry.dismissed`). */
 export function logReducer(entries: AlertEntry[], action: AlertAction): AlertEntry[] {
@@ -82,8 +79,6 @@ export function logReducer(entries: AlertEntry[], action: AlertAction): AlertEnt
         if (e.id !== action.id) return [e]
         return e.resolvedAt === undefined ? [{ ...e, dismissed: true }] : []
       })
-    case 'clearResolved':
-      return entries.filter((e) => e.resolvedAt === undefined)
   }
 }
 

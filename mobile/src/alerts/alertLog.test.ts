@@ -122,10 +122,6 @@ describe('logReducer', () => {
       row('done', 5),
     ])
   })
-
-  it('clears every resolved alert and keeps the open ones', () => {
-    expect(logReducer(log, { type: 'clearResolved' })).toEqual([row('open')])
-  })
 })
 
 describe('detectionUnseen', () => {

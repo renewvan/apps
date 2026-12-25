@@ -48,8 +48,6 @@ interface AlertsValue {
   openCount: number
   /** Deletes one alert. An open one stays quiet until its condition clears, then may come back. */
   remove: (id: string) => void
-  /** Deletes every resolved alert. */
-  clearResolved: () => void
   /** Whether the hub's alerts reach this phone as pushes (`usePushedAlerts`). */
   pushed: boolean
   /** A camera saw a person since the Alerts were last looked at: the bell's dot. */
@@ -137,7 +135,6 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
         if (entry) dismissAlert(entry).catch(() => {})
         dispatch({ type: 'remove', id })
       },
-      clearResolved: () => dispatch({ type: 'clearResolved' }),
       pushed,
       unseenDetection,
       markDetectionsSeen,

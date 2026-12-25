@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { router, Stack } from 'expo-router'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { renderRouter, screen } from 'expo-router/testing-library'
 import { act } from 'react'
 import { Text } from 'react-native'
-import { useLocalSearchParams } from 'expo-router'
 import Index from '@/app/index'
 import { useDetectionsListBelow } from '@/components/detections/useDetectionsListBelow'
 
