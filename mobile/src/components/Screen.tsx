@@ -4,6 +4,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedRef, type AnimatedRef } from 'react-native-reanimated'
 import { Freeze } from 'react-freeze'
 import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
+import { useHubUnreachable } from '@/bus/useHubUnreachable'
 import { layout, useTheme } from '@/theme'
 
 /** The longest the refresh spinner turns while the van stays out of reach. */
@@ -31,7 +32,8 @@ export function useScreenScrollRef(): AnimatedRef<Animated.ScrollView> | null {
 
 /**
  * One tab's frame: the page's cards stacked in a scrolling column (the dashboard's phone layout).
- * The tab bar sits below it; a lost connection is told by `UnreachableSheet`, over the tabs.
+ * The tab bar sits below it. Out of reach of the hub, the page greys out (its values may be stale)
+ * and `UnreachableSheet` comes up over the tabs; nothing moves, unlike a banner.
  */
 export function Screen({ children }: { children: ReactNode }) {
   const { colors } = useTheme()
@@ -51,6 +53,7 @@ export function Screen({ children }: { children: ReactNode }) {
   )
   // Pull to refresh redials the bus; the spinner stops once it is connected again.
   const { status, reconnect } = useRenewvanBus()
+  const unreachable = useHubUnreachable()
   const [refreshing, setRefreshing] = useState(false)
   if (refreshing && status === 'connected') setRefreshing(false)
   useEffect(() => {
@@ -66,7 +69,7 @@ export function Screen({ children }: { children: ReactNode }) {
     <View style={[styles.page, { backgroundColor: colors.background }]}>
       <Animated.ScrollView
         ref={scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, unreachable && styles.stale]}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -98,4 +101,5 @@ const styles = StyleSheet.create({
     paddingBottom: layout.gutter,
     gap: layout.gap,
   },
+  stale: { opacity: 0.5 },
 })

@@ -53,6 +53,10 @@ interface AlertToastArgs {
 export function useAlertToasts({ van, status, tailscale, enabled }: AlertToastArgs): void {
   const openAlerts = useRef(new Map<string, OpenAlert>())
   const programmaticCloses = useRef(new Set<string>())
+  // Since when the hub link has been down; from mount, as the first connect has not happened yet.
+  const lostSince = useRef<number | null>(Date.now())
+  if (status === 'connected') lostSince.current = null
+  else lostSince.current ??= Date.now()
   // Re-runs the effect with no bus traffic, so a Driver's offline alert opens once its grace has run out.
   const tick = useNow(10_000)
 
@@ -66,6 +70,7 @@ export function useAlertToasts({ van, status, tailscale, enabled }: AlertToastAr
     // The dashboard has no settle timer: the retained state counts as arrived once connected.
     const desired = desiredAlerts(van, {
       status,
+      lostSince: lostSince.current,
       tailscale,
       settled: status === 'connected',
       now: Date.now(),

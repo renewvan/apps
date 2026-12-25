@@ -1,13 +1,10 @@
 import type { BluetoothOffer } from '@renewvan/core/winterMode'
 import { useIsFocused } from 'expo-router'
-import { useEffect, useState } from 'react'
-import { useRenewvanBus } from '@/bus/RenewvanBusProvider'
+import { useState } from 'react'
+import { useHubUnreachable } from '@/bus/useHubUnreachable'
 import { NativeButton, NativeSheet } from '@/components/native'
 import { openSettings } from '@/components/settings/routes'
 import { useWinterMemory } from '@/winterMode/WinterMemoryProvider'
-
-/** How long the van must stay out of reach before the sheet comes up: a reconnect blip is not news. */
-export const UNREACHABLE_AFTER_MS = 3000
 
 /**
  * The van is out of reach: its values may be stale. Near the van the phone can still reach a relay
@@ -16,25 +13,12 @@ export const UNREACHABLE_AFTER_MS = 3000
  * van has been back and dropped again.
  */
 export function UnreachableSheet() {
-  const { status } = useRenewvanBus()
+  const unreachable = useHubUnreachable()
   const { offer } = useWinterMemory()
   const focused = useIsFocused()
-  const connected = status === 'connected'
-  const [unreachable, setUnreachable] = useState(false)
   const [dismissed, setDismissed] = useState(false)
-
-  // Keyed on `connected` alone: the client cycles disconnected → connecting every reconnect, and
-  // restarting the wait on each flip would keep the sheet down forever.
-  useEffect(() => {
-    if (connected) return
-    const timer = setTimeout(() => setUnreachable(true), UNREACHABLE_AFTER_MS)
-    // The van is back: the next outage starts afresh.
-    return () => {
-      clearTimeout(timer)
-      setUnreachable(false)
-      setDismissed(false)
-    }
-  }, [connected])
+  // The van is back: the next outage starts afresh.
+  if (!unreachable && dismissed) setDismissed(false)
 
   const go = (view: 'hub-wake' | 'direct-control') => {
     setDismissed(true)

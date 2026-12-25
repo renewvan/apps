@@ -88,7 +88,7 @@ export function pushesFor(state: NotifierState, inputs: Inputs): Push[] {
     demoMode: false,
     winterMode: bus.winterMode,
   })
-  const core = desiredAlerts(van, { status, tailscale: null, settled, now })
+  const core = desiredAlerts(van, { status, lostSince: null, tailscale: null, settled, now })
   const camera = cameraAlerts(inputs)
   const desired: DesiredAlerts = {
     holding: {

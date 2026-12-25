@@ -11,6 +11,7 @@ import { liveVan, type LiveVan } from '../van'
 import {
   ALERT_KEYS,
   DRIVER_OFFLINE_GRACE_MS,
+  HUB_LINK_GRACE_MS,
   alertOnScreen,
   desiredAlerts,
   reconcile,
@@ -58,11 +59,15 @@ const van = (state: Partial<RenewvanBusState> = {}, demo = false): LiveVan =>
   })
 const link = (over: Partial<AlertLink> = {}): AlertLink => ({
   status: 'connected',
+  lostSince: null,
   tailscale: null,
   settled: true,
   now: 0,
   ...over,
 })
+/** The hub link down since 0, `now` after it went: lost once past `HUB_LINK_GRACE_MS`. */
+const lost = (over: Partial<AlertLink> = {}) =>
+  link({ status: 'disconnected', lostSince: 0, now: HUB_LINK_GRACE_MS, ...over })
 const down: TailscaleStatus = {
   enabled: true,
   connected: false,
@@ -82,7 +87,7 @@ describe('desiredAlerts', () => {
   it('raises a tank in alarm, the starter battery low, a lost hub and a down Tailscale', () => {
     const desired = desiredAlerts(
       van({ tanks: { t1: alarmTank }, batteries: { b: lowStarter } }),
-      link({ status: 'disconnected', tailscale: down }),
+      lost({ tailscale: down }),
     )
     expect(Object.keys(desired.holding).sort()).toEqual([
       'mqtt-connection',
@@ -225,19 +230,26 @@ describe('reconcile', () => {
   })
 
   it('does not resolve van alerts before the retained state has settled, but does the hub one', () => {
-    const open = reconcile(
-      [],
-      desiredAlerts(van({ tanks: { t1: alarmTank } }), link({ status: 'disconnected' })),
-      100,
-    ).opened
+    const open = reconcile([], desiredAlerts(van({ tanks: { t1: alarmTank } }), lost()), 100).opened
     const unsettled = desiredAlerts(van(), link({ settled: false }))
     expect(reconcile(open, unsettled, 200).resolved.map((a) => a.key)).toEqual(['mqtt-connection'])
   })
 
+  it('raises no hub connection alert inside the grace, a Wi-Fi handover say', () => {
+    for (const status of ['disconnected', 'connecting'] as const) {
+      const blip = desiredAlerts(van(), lost({ status, now: HUB_LINK_GRACE_MS - 1 }))
+      expect(blip.holding).toEqual({})
+    }
+  })
+
   it('holds the hub connection alert while a reconnect is under way', () => {
-    const open = reconcile([], desiredAlerts(van(), link({ status: 'disconnected' })), 100).opened
-    const connecting = desiredAlerts(van(), link({ status: 'connecting', settled: false }))
+    const open = reconcile([], desiredAlerts(van(), lost()), 100).opened
+    const connecting = desiredAlerts(
+      van(),
+      lost({ status: 'connecting', settled: false, now: HUB_LINK_GRACE_MS + 5_000 }),
+    )
     expect(reconcile(open, connecting, 200)).toEqual({ opened: [], resolved: [] })
+    expect(reconcile(open, desiredAlerts(van(), link()), 300).resolved).toHaveLength(1)
   })
 })
 
