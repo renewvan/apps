@@ -13,18 +13,18 @@ import {
 } from '@renewvan/core/camera'
 import { useLiveVan } from '@/bus/LiveVanProvider'
 import { useHubMedia } from '@/components/cameras/useHubMedia'
-import { Empty, Group, SettingsScreen } from '@/components/settings/kit'
+import { Empty, SettingsScreen } from '@/components/settings/kit'
 import { openSettings } from '@/components/settings/routes'
 import { layout, radius, useTheme } from '@/theme'
 import { deleteDetection, saveDetectionClip } from './detectionActions'
-import { useDetection, useDetections, useFrigateAvailable, type Detections } from './useDetections'
+import { useDetection, useDetections, type Detections } from './useDetections'
 
 const NO_HUB = "Detections need a sign-in to the van's hub."
 
 const when = (seconds: number) => new Date(seconds * 1000).toLocaleString()
 
 /** The camera's name where the bus knows it, else Frigate's id for it. */
-function useCameraName(): (id: string) => string {
+export function useCameraName(): (id: string) => string {
   const { cameras } = useLiveVan()
   return (id) => cameras.find((c) => c.id === id)?.name ?? id
 }
@@ -36,33 +36,6 @@ export function DetectionsScreen() {
     <SettingsScreen title="Detections" onEndReached={detections.loadMore}>
       <DetectionsList {...detections} />
     </SettingsScreen>
-  )
-}
-
-/** The Alerts' Detections: the newest few, and the way to all of them; nothing without Frigate. */
-export function RecentDetections() {
-  if (!useFrigateAvailable()) return null
-  return <RecentDetectionsList />
-}
-
-const RECENT = 3
-
-function RecentDetectionsList() {
-  const { colors } = useTheme()
-  const detections = useDetections()
-  return (
-    <Group title="Detections">
-      <DetectionsList
-        {...detections}
-        events={detections.events.slice(0, RECENT)}
-        more={detections.more && detections.events.length === 0}
-      />
-      <Pressable accessibilityRole="link" onPress={() => openSettings('detections')}>
-        <Text style={{ color: colors.foreground, fontSize: 14, textDecorationLine: 'underline' }}>
-          All Detections
-        </Text>
-      </Pressable>
-    </Group>
   )
 }
 
@@ -92,19 +65,22 @@ function DetectionsList({ events, loading, error, more, remove }: Detections) {
 }
 
 /**
- * One Detection in the list: tap to open it, slide it away (or the trash button) to delete it in
- * Frigate, and the download button saves its clip to the phone.
+ * One Detection in a list: tap to open it, slide it away (or the trash button) to delete it in
+ * Frigate, and the download button saves its clip to the phone. While `selecting` (Alerts' Select)
+ * it is just its thumbnail and text: the list around it handles the taps.
  */
-function DetectionRow({
+export function DetectionRow({
   event,
   hub,
   cameraName,
   onDeleted,
+  selecting = false,
 }: {
   event: FrigateEvent
   hub: { origin: string; headers: Record<string, string> }
   cameraName: string
   onDeleted: () => void
+  selecting?: boolean
 }) {
   const { colors } = useTheme()
   const swipe = useRef<SwipeableMethods>(null)
@@ -137,6 +113,7 @@ function DetectionRow({
   return (
     <ReanimatedSwipeable
       ref={swipe}
+      enabled={!selecting}
       overshootRight={false}
       containerStyle={styles.swipe}
       renderRightActions={() => (
@@ -170,26 +147,30 @@ function DetectionRow({
             <Text style={{ color: colors.muted, fontSize: 13 }}>{when(event.start)}</Text>
           </View>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Download clip"
-          accessibilityState={{ disabled: !canDownload || saving }}
-          disabled={!canDownload || saving}
-          onPress={download}
-          hitSlop={4}
-          style={[styles.iconButton, { opacity: canDownload && !saving ? 1 : 0.4 }]}
-        >
-          <Download size={20} color={colors.foreground} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete Detection"
-          onPress={remove}
-          hitSlop={4}
-          style={styles.iconButton}
-        >
-          <Trash2 size={20} color={colors.danger} />
-        </Pressable>
+        {selecting ? null : (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Download clip"
+              accessibilityState={{ disabled: !canDownload || saving }}
+              disabled={!canDownload || saving}
+              onPress={download}
+              hitSlop={4}
+              style={[styles.iconButton, { opacity: canDownload && !saving ? 1 : 0.4 }]}
+            >
+              <Download size={20} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete Detection"
+              onPress={remove}
+              hitSlop={4}
+              style={styles.iconButton}
+            >
+              <Trash2 size={20} color={colors.danger} />
+            </Pressable>
+          </>
+        )}
       </View>
     </ReanimatedSwipeable>
   )

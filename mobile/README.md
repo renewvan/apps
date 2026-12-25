@@ -78,12 +78,13 @@ unavailable" until it signs out and in again. A broker connection has no hub to 
 The dashboard's alert log: Settings › Alerts › Alert log (the header's Settings button and the Alerts row carry a red dot while any
 alert is open) is the list, newest first. Alerts come from core's alert rules (`@renewvan/core/alerts`), shared with the dashboard and read off
 the Live van, never from a threshold of the app's own:
-a tank whose `alarm_state` is `alarm`, a low starter battery, a lost hub connection and a
-Tailscale that is down. One opens when its condition starts and resolves when it ends (one whose
+a tank whose `alarm_state` is `alarm`, a low starter battery, a hub connection lost for 15 s (the
+dashboard only: on the phone the tab pages grey out instead) and a Tailscale that is down. One opens when its condition starts and resolves when it ends (one whose
 tank or battery stops reporting stays open until a reporting value clears it); the row
-stays, marked Resolved. Any alert can be deleted, by sliding it left or by its ✕; Clear resolved
-deletes every resolved one at once. Deleting an open alert only hides it: it stays quiet until its
-condition clears, so it is not raised again at once. The log is kept on the phone, apart from the
+stays, marked Resolved. The camera's person Detections share the list, by time, more as it is
+scrolled. Any row can be deleted by sliding it left, or several at once with Select (header) and
+Delete. Deleting an open alert only hides it: it stays quiet until its condition clears, so it is
+not raised again at once. Deleting a Detection removes it from the hub, so only that asks first. The log is kept on the phone, apart from the
 dashboard's, and is forgotten on sign-out (another van's alerts are not this one's). Demo mode
 lists and notifies the demo van's alerts but never stores them, and leaves the real van's as they
 were.

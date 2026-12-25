@@ -19,6 +19,8 @@ export function SettingsScreen({
   children,
   scroll = true,
   onEndReached,
+  headerRight,
+  footer,
 }: {
   title: string
   children: ReactNode
@@ -29,6 +31,10 @@ export function SettingsScreen({
   scroll?: boolean
   /** Called as the column is scrolled near its end: a list that pages (the Detections). */
   onEndReached?: () => void
+  /** The app bar's right side (Alerts' Select). */
+  headerRight?: () => ReactNode
+  /** Pinned under the column, outside the scroll (Alerts' Delete bar). */
+  footer?: ReactNode
 }) {
   const { colors } = useTheme()
   if (!scroll) return <OverlayScreen title={title}>{children}</OverlayScreen>
@@ -42,6 +48,7 @@ export function SettingsScreen({
           headerTintColor: colors.foreground,
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
+          headerRight,
         }}
       />
       <ScrollView
@@ -60,6 +67,7 @@ export function SettingsScreen({
       >
         {children}
       </ScrollView>
+      {footer}
     </View>
   )
 }

@@ -22,7 +22,7 @@ export function useAppHeaderOptions(onDone?: () => void) {
   // The same object until the theme or `onDone` changes: a page re-rendering on every bus message
   // must not set its header again each time.
   return useMemo(() => {
-    const right = onDone ? <DoneButton onPress={onDone} /> : <HeaderActions />
+    const right = onDone ? <HeaderTextButton label="Done" onPress={onDone} /> : <HeaderActions />
     return {
       headerShown: true,
       headerTitle: '',
@@ -57,14 +57,15 @@ export function usePageHeaderOptions(title: string, onDone?: () => void) {
       headerTintColor: colors.foreground,
       headerShadowVisible: false,
       headerBackButtonDisplayMode: 'minimal' as const,
-      headerRight: onDone ? () => <DoneButton onPress={onDone} /> : undefined,
+      headerRight: onDone ? () => <HeaderTextButton label="Done" onPress={onDone} /> : undefined,
     }),
     [colors, title, onDone],
   )
 }
 
 /** Ends an edit mode, as Done does on a phone's home screen. */
-function DoneButton({ onPress }: { onPress: () => void }) {
+/** A word in the app bar, in the accent colour: Done, Select, Cancel. */
+export function HeaderTextButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme()
   return (
     <Pressable
@@ -74,7 +75,7 @@ function DoneButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={styles.done}
     >
-      <Text style={[styles.doneText, { color: colors.accent }]}>Done</Text>
+      <Text style={[styles.doneText, { color: colors.accent }]}>{label}</Text>
     </Pressable>
   )
 }
