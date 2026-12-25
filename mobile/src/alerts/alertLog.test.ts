@@ -37,7 +37,7 @@ const desired = (tank: Tank, demo = false) =>
       winterMode: null,
       demoMode: demo,
     }),
-    { status: 'connected', tailscale: null, settled: true, now: 0 },
+    { status: 'connected', lostSince: null, tailscale: null, settled: true, now: 0 },
   )
 
 describe('applyAlerts', () => {

@@ -39,7 +39,7 @@ const DETECTIONS_SEEN_KEY = 'renewvan.detectionsSeenAt.v1'
 
 /** An alert the hub never pushes (hub ADR 0041): about this phone's own link, or the demo van. */
 const postedByPhone = ({ key }: AlertEntry) =>
-  key === ALERT_KEYS.hubLink || key === ALERT_KEYS.tailscale || key.startsWith('demo:')
+  key === ALERT_KEYS.tailscale || key.startsWith('demo:')
 
 interface AlertsValue {
   /** What the list shows, newest first: the log without the alerts the user deleted while open. */
@@ -103,7 +103,15 @@ export function AlertsProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- every render, on purpose
   useEffect(() => {
     if (!loaded || connection === null) return
-    const desired = desiredAlerts(van, { status, tailscale, settled, now: Date.now() })
+    // `lostSince: null`: the phone never alerts on its own link (a Wi-Fi handover, a tunnel); the
+    // tab pages grey out instead (`useHubUnreachable`). An old open one resolves.
+    const desired = desiredAlerts(van, {
+      status,
+      lostSince: null,
+      tailscale,
+      settled,
+      now: Date.now(),
+    })
     const next = applyAlerts(entries, desired, Date.now())
     if (next.entries === entries) return
     dispatch({ type: 'set', entries: next.entries })

@@ -6,7 +6,8 @@ import type { BoardInRange } from '@/ble/boardLink'
 import { BluetoothRows } from './BluetoothRows'
 import { DirectControlView } from './DirectControlView'
 import { HubWakeView } from './HubWakeView'
-import { UNREACHABLE_AFTER_MS, UnreachableSheet } from './UnreachableSheet'
+import { HUB_LINK_GRACE_MS } from '@renewvan/core/alerts'
+import { UnreachableSheet } from './UnreachableSheet'
 
 // Plain stand-ins for the form controls: HeroUI Native needs native styling Jest does not have.
 jest.mock('@/components/native', () => {
@@ -310,12 +311,12 @@ describe('Direct control states', () => {
 describe('the unreachable sheet', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
-  const outage = () => act(async () => jest.advanceTimersByTime(UNREACHABLE_AFTER_MS))
+  const outage = () => act(async () => jest.advanceTimersByTime(HUB_LINK_GRACE_MS))
 
   it('waits out a reconnect blip before coming up', async () => {
     mockMemory = EMPTY_WINTER_MEMORY
     await render(<UnreachableSheet />)
-    await act(async () => jest.advanceTimersByTime(UNREACHABLE_AFTER_MS - 1))
+    await act(async () => jest.advanceTimersByTime(HUB_LINK_GRACE_MS - 1))
     expect(screen.queryByText(/The hub is offline/)).toBeNull()
     await act(async () => jest.advanceTimersByTime(1))
     expect(screen.getByText(/The hub is offline/)).toBeTruthy()
