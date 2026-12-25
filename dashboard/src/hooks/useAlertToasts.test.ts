@@ -1,6 +1,7 @@
 import { toast } from '@heroui/react'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { HUB_LINK_GRACE_MS } from '@renewvan/core/alerts'
 import { liveVan, type LiveVan } from '@renewvan/core/van'
 import { emptyRenewvanBusState, type Tank } from '@/types'
 import type { ConnectionStatus } from './useRenewvanBus'
@@ -82,10 +83,16 @@ describe('useAlertToasts', () => {
     expect(resolve).toHaveBeenCalledWith('h1')
   })
 
-  it('toasts a lost hub link as a warning', () => {
+  it('toasts a lost hub link as a warning once it has been down for the grace', () => {
+    vi.useFakeTimers()
     const { warning } = spyToasts()
 
     renderHook(() => useAlertToasts({ ...base, van: quiet, status: 'disconnected' }))
+    act(() => vi.advanceTimersByTime(HUB_LINK_GRACE_MS - 1))
+    expect(warning).not.toHaveBeenCalled()
+    // The 10 s tick re-runs the hook with no bus traffic.
+    act(() => vi.advanceTimersByTime(10_000))
+    vi.useRealTimers()
 
     expect(warning).toHaveBeenCalledWith(
       'Hub connection lost',

@@ -32,9 +32,14 @@ const DEMO_PREFIX = 'demo:'
 /** How long a Driver reads offline before it is an alert: a restart or redeploy is not one. */
 export const DRIVER_OFFLINE_GRACE_MS = 60_000
 
+/** How long the hub link stays down before it counts as lost: a Wi-Fi handover or a reconnect is not. */
+export const HUB_LINK_GRACE_MS = 15_000
+
 /** What the alerts read besides the Live van: the hub link, Tailscale, and the settle flag. */
 export interface AlertLink {
   status: ConnectionStatus
+  /** Since when (ms) the link has not been connected; `null` while it is. Kept by the caller. */
+  lostSince: number | null
   /** The Tailscale plugin's retained status; `null` until it arrives (raises nothing). */
   tailscale: TailscaleStatus | null
   /** The retained state has had time to arrive since the last (re)connect (`LiveVanInput`). */
@@ -67,13 +72,13 @@ const isVanKey = (key: string) => {
  * - `driver:<key>` (warning): an installed Driver has read offline for `DRIVER_OFFLINE_GRACE_MS`
  *   (a removed one is gone from the bus, so its alert resolves). Inside the grace, or with no
  *   health at all, an open one stays open: a flapping Driver is one alert;
- * - `mqtt-connection` (warning): the hub link is down;
+ * - `mqtt-connection` (warning): the hub link has been down for `HUB_LINK_GRACE_MS`;
  * - `tailscale-connection` (warning): Tailscale reports disconnected.
  *
  * Only reporting instances raise one: a Silent instance or one whose Driver is offline holds old
  * values, or none. Its open alert is kept open, not resolved (`unknown`): a tank whose Driver died
  * may still be in alarm, and only a reporting value can say it is not. The same holds for every van
- * alert until the retained state has settled, and for the hub link alert during a reconnect, so a
+ * alert until the retained state has settled, and for the hub link alert inside its grace, so a
  * flapping link is one alert.
  *
  * Demo mode: the van alerts follow the van on screen, the demo one, under `demo:` keys; the real
@@ -129,7 +134,10 @@ export function desiredAlerts(van: LiveVan, link: AlertLink): DesiredAlerts {
     }
   }
 
-  if (link.status === 'disconnected') {
+  const downFor =
+    link.status === 'connected' || link.lostSince === null ? null : link.now - link.lostSince
+  const linkLost = downFor !== null && downFor >= HUB_LINK_GRACE_MS
+  if (linkLost) {
     holding[ALERT_KEYS.hubLink] = {
       type: 'warning',
       title: 'Hub connection lost',
@@ -145,7 +153,8 @@ export function desiredAlerts(van: LiveVan, link: AlertLink): DesiredAlerts {
   }
 
   const unknown = (key: string): boolean => {
-    if (key === ALERT_KEYS.hubLink) return link.status === 'connecting'
+    // Down but inside the grace: an open one stays open, so a flapping link is one alert.
+    if (key === ALERT_KEYS.hubLink) return downFor !== null && !linkLost
     if (!isVanKey(key)) return false
     // The van not on screen: its alerts wait for it. A demo alert outlives Demo mode in no case.
     if (isDemoKey(key) !== van.demo) return !isDemoKey(key)
