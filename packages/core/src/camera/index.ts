@@ -173,7 +173,8 @@ export const frigateEventPath = (id: string) =>
   `${FRIGATE_PATH}/api/events/${encodeURIComponent(id)}`
 export const frigateThumbnailPath = (id: string) => `${frigateEventPath(id)}/thumbnail.jpg`
 export const frigateSnapshotPath = (id: string) => `${frigateEventPath(id)}/snapshot.jpg`
-export const frigateClipPath = (id: string) => `${frigateEventPath(id)}/clip.mp4`
+// Frigate pads 0 s by default, and the 2 fps detect stream flags a passer-by as they leave: keep the 10 s before.
+export const frigateClipPath = (id: string) => `${frigateEventPath(id)}/clip.mp4?padding=10`
 
 /** One event from Frigate's JSON, or undefined when it is not one (a stray or changed payload). */
 export function parseFrigateEvent(raw: unknown): FrigateEvent | undefined {
