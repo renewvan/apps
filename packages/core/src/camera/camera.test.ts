@@ -128,7 +128,7 @@ describe('Frigate events', () => {
       '/frigate/api/events?labels=person&include_thumbnails=0&limit=20',
     )
     expect(frigateEventsPath(20, 1700000000.5)).toContain('&before=1700000000.5')
-    expect(frigateClipPath('1.2-ab')).toBe('/frigate/api/events/1.2-ab/clip.mp4')
+    expect(frigateClipPath('1.2-ab')).toBe('/frigate/api/events/1.2-ab/clip.mp4?padding=10')
   })
 
   it('parses events, a recording one has no end, and drops strays', () => {
