@@ -1,4 +1,5 @@
-import { Download, Trash2 } from 'lucide-react-native'
+import { Download, Maximize2, Trash2 } from 'lucide-react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import { useRef, useState } from 'react'
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -6,9 +7,9 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable'
 import {
-  frigateClipPath,
   frigateSnapshotPath,
   frigateThumbnailPath,
+  frigateVodPath,
   type FrigateEvent,
 } from '@renewvan/core/camera'
 import { useLiveVan } from '@/bus/LiveVanProvider'
@@ -16,6 +17,7 @@ import { useHubMedia } from '@/components/cameras/useHubMedia'
 import { Empty, SettingsScreen } from '@/components/settings/kit'
 import { openSettings } from '@/components/settings/routes'
 import { layout, radius, useTheme } from '@/theme'
+import { ImageViewer } from './ImageViewer'
 import { deleteDetection, saveDetectionClip } from './detectionActions'
 import { useDetection, useDetections, type Detections } from './useDetections'
 
@@ -65,8 +67,8 @@ function DetectionsList({ events, loading, error, more, remove }: Detections) {
 }
 
 /**
- * One Detection in a list: tap to open it, slide it away (or the trash button) to delete it in
- * Frigate, and the download button saves its clip to the phone. While `selecting` (Alerts' Select)
+ * One Detection in a list: tap to open it, slide it left to show Delete and press that to delete it
+ * in Frigate, and the download button saves its clip to the phone. While `selecting` (Alerts' Select)
  * it is just its thumbnail and text: the list around it handles the taps.
  */
 export function DetectionRow({
@@ -116,13 +118,18 @@ export function DetectionRow({
       enabled={!selecting}
       overshootRight={false}
       containerStyle={styles.swipe}
+      // Sliding only shows Delete; pressing it is the confirmation. A failed delete slides it back.
       renderRightActions={() => (
-        <View style={[styles.swipeAction, { backgroundColor: colors.danger }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete Detection"
+          onPress={remove}
+          style={[styles.swipeAction, { backgroundColor: colors.danger }]}
+        >
           <Trash2 size={22} color={colors.dangerForeground} />
-        </View>
+          <Text style={{ color: colors.dangerForeground, fontSize: 13 }}>Delete</Text>
+        </Pressable>
       )}
-      // The row stays slid open until it is gone; a failed delete slides it back.
-      onSwipeableOpen={remove}
     >
       <View
         style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.separator }]}
@@ -148,28 +155,17 @@ export function DetectionRow({
           </View>
         </Pressable>
         {selecting ? null : (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Download clip"
-              accessibilityState={{ disabled: !canDownload || saving }}
-              disabled={!canDownload || saving}
-              onPress={download}
-              hitSlop={4}
-              style={[styles.iconButton, { opacity: canDownload && !saving ? 1 : 0.4 }]}
-            >
-              <Download size={20} color={colors.foreground} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Delete Detection"
-              onPress={remove}
-              hitSlop={4}
-              style={styles.iconButton}
-            >
-              <Trash2 size={20} color={colors.danger} />
-            </Pressable>
-          </>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Download clip"
+            accessibilityState={{ disabled: !canDownload || saving }}
+            disabled={!canDownload || saving}
+            onPress={download}
+            hitSlop={4}
+            style={[styles.iconButton, { opacity: canDownload && !saving ? 1 : 0.4 }]}
+          >
+            <Download size={20} color={colors.foreground} />
+          </Pressable>
         )}
       </View>
     </ReanimatedSwipeable>
@@ -190,17 +186,39 @@ export function DetectionView({ id }: { id: string }) {
   return (
     <>
       {event.hasSnapshot ? (
-        <Image
+        <Snapshot
           source={{ uri: `${hub.origin}${frigateSnapshotPath(id)}`, headers: hub.headers }}
-          testID="detection-snapshot"
-          resizeMode="contain"
-          style={styles.media}
         />
       ) : null}
       <Clip event={event} origin={hub.origin} headers={hub.headers} />
       <Text style={{ fontSize: 14 }}>
         {name(event.camera)}, {when(event.start)}
       </Text>
+    </>
+  )
+}
+
+/** The snapshot; a tap opens it full screen to zoom in on the details. */
+function Snapshot({ source }: { source: { uri: string; headers: Record<string, string> } }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Enlarge snapshot"
+        onPress={() => setOpen(true)}
+      >
+        <Image
+          source={source}
+          testID="detection-snapshot"
+          resizeMode="contain"
+          style={styles.media}
+        />
+        <View style={styles.enlarge}>
+          <Maximize2 size={18} color="#fff" />
+        </View>
+      </Pressable>
+      <ImageViewer source={source} visible={open} onClose={() => setOpen(false)} />
     </>
   )
 }
@@ -231,14 +249,27 @@ function Clip({
 }) {
   if (event.end === null) return <Empty>Clip still recording.</Empty>
   if (!event.hasClip) return <Empty>No clip for this Detection.</Empty>
-  return <ClipPlayer uri={`${origin}${frigateClipPath(event.id)}`} headers={headers} />
+  const path = frigateVodPath(event.camera, event.start, event.end)
+  return <ClipPlayer uri={`${origin}${path}`} headers={headers} />
 }
 
 function ClipPlayer({ uri, headers }: { uri: string; headers: Record<string, string> }) {
   const player = useVideoPlayer({ uri, headers }, (p) => {
     p.muted = true
   })
-  return <VideoView player={player} nativeControls style={styles.media} />
+  const [width, setWidth] = useState(0)
+  // Double-tap the left or right half to jump 10 s back or forward; single taps stay the controls'.
+  const skip = Gesture.Tap()
+    .numberOfTaps(2)
+    .runOnJS(true)
+    .onStart((e) => player.seekBy(e.x < width / 2 ? -10 : 10))
+  return (
+    <GestureDetector gesture={skip}>
+      <View collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <VideoView player={player} nativeControls style={styles.media} />
+      </View>
+    </GestureDetector>
+  )
 }
 
 const styles = StyleSheet.create({
@@ -254,10 +285,18 @@ const styles = StyleSheet.create({
   open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   swipe: { borderRadius: radius['2xl'], overflow: 'hidden' },
-  swipeAction: { width: 96, alignItems: 'center', justifyContent: 'center' },
+  swipeAction: { width: 96, gap: 4, alignItems: 'center', justifyContent: 'center' },
   thumb: { width: 96, aspectRatio: 16 / 9, borderRadius: radius.xl, backgroundColor: '#000' },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 16, fontWeight: '500' },
+  enlarge: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    padding: 6,
+    borderRadius: radius['2xl'],
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
   media: {
     width: '100%',
     aspectRatio: 16 / 9,

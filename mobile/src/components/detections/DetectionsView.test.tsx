@@ -6,8 +6,9 @@ import { deleteDetection, saveDetectionClip } from './detectionActions'
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null } }))
 jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }))
+const mockSeekBy = jest.fn()
 jest.mock('expo-video', () => ({
-  useVideoPlayer: (source: unknown) => ({ source }),
+  useVideoPlayer: (source: unknown) => ({ source, seekBy: mockSeekBy }),
   VideoView: ({ player }: { player: { source: unknown } }) => {
     const { Text } = jest.requireActual('react-native')
     return <Text testID="clip">{JSON.stringify(player.source)}</Text>
@@ -18,9 +19,39 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { View } = jest.requireActual('react-native')
   return {
     __esModule: true,
-    default: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
+    default: ({
+      children,
+      renderRightActions,
+    }: {
+      children: React.ReactNode
+      renderRightActions: () => React.ReactNode
+    }) => (
+      <View>
+        {children}
+        {renderRightActions()}
+      </View>
+    ),
   }
 })
+// The double tap's handler, kept so a test can fire it at a point.
+let mockDoubleTap: (e: { x: number }) => void = () => {}
+jest.mock('react-native-gesture-handler', () => {
+  const tap = {
+    numberOfTaps: () => tap,
+    runOnJS: () => tap,
+    onStart: (fn: typeof mockDoubleTap) => ((mockDoubleTap = fn), tap),
+  }
+  return {
+    Gesture: { Tap: () => tap },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  }
+})
+jest.mock('./ImageViewer', () => ({
+  ImageViewer: ({ visible }: { visible: boolean }) => {
+    const { Text } = jest.requireActual('react-native')
+    return visible ? <Text>viewer open</Text> : null
+  },
+}))
 jest.mock('./detectionActions', () => ({
   deleteDetection: jest.fn(async () => undefined),
   saveDetectionClip: jest.fn(async () => 'saved'),
@@ -96,11 +127,33 @@ describe('Detections', () => {
     expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain('labels=person')
   })
 
-  it('plays a finished clip muted-to-start with the session', async () => {
+  it('plays a finished clip as seekable HLS with the session', async () => {
     answer(200, event('a'))
     await wrap(<DetectionView id="a" />)
     expect(await screen.findByTestId('detection-snapshot')).toBeTruthy()
-    expect(screen.getByTestId('clip').props.children).toContain('/frigate/api/events/a/clip.mp4')
+    const source = JSON.parse(screen.getByTestId('clip').props.children)
+    expect(source.uri).toBe(
+      'https://hub.test/frigate/vod/ws01/start/1699999990/end/1700000030/master.m3u8',
+    )
+    expect(source.headers).toEqual({ Cookie: 'renewvan_session=abc' })
+  })
+
+  it('jumps 10 s back or forward on a double tap left or right of the middle', async () => {
+    answer(200, event('a'))
+    await wrap(<DetectionView id="a" />)
+    const clip = await screen.findByTestId('clip')
+    await fireEvent(clip.parent!, 'layout', { nativeEvent: { layout: { width: 300 } } })
+    mockDoubleTap({ x: 50 })
+    mockDoubleTap({ x: 250 })
+    expect(mockSeekBy.mock.calls).toEqual([[-10], [10]])
+  })
+
+  it('opens the snapshot full screen on a tap', async () => {
+    answer(200, event('a'))
+    await wrap(<DetectionView id="a" />)
+    expect(screen.queryByText('viewer open')).toBeNull()
+    await fireEvent.press(await screen.findByLabelText('Enlarge snapshot'))
+    expect(screen.getByText('viewer open')).toBeTruthy()
   })
 
   it('says so while Frigate is still recording', async () => {
@@ -147,7 +200,7 @@ describe('Detections', () => {
     expect(saveDetectionClip).toHaveBeenCalledTimes(1)
   })
 
-  it('deletes a Detection without asking, and drops it from the list', async () => {
+  it('deletes a Detection from the Delete its slide shows, and drops it from the list', async () => {
     answer(200, [event('a'), event('b')])
     await wrap(<DetectionsScreen />)
     const buttons = await screen.findAllByLabelText('Delete Detection')
