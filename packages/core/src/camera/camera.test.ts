@@ -9,6 +9,7 @@ import {
   frigateClipPath,
   frigateEventsPath,
   frigateEventStart,
+  frigateVodPath,
   isFrigateVersion,
   liveCameras,
   parseFrigateEvents,
@@ -129,6 +130,9 @@ describe('Frigate events', () => {
     )
     expect(frigateEventsPath(20, 1700000000.5)).toContain('&before=1700000000.5')
     expect(frigateClipPath('1.2-ab')).toBe('/frigate/api/events/1.2-ab/clip.mp4?padding=10')
+    expect(frigateVodPath('ws01', 100.5, 130)).toBe(
+      '/frigate/vod/ws01/start/90.5/end/130/master.m3u8',
+    )
   })
 
   it('parses events, a recording one has no end, and drops strays', () => {
