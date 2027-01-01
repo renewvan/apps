@@ -175,6 +175,12 @@ export const frigateThumbnailPath = (id: string) => `${frigateEventPath(id)}/thu
 export const frigateSnapshotPath = (id: string) => `${frigateEventPath(id)}/snapshot.jpg`
 // Frigate pads 0 s by default, and the 2 fps detect stream flags a passer-by as they leave: keep the 10 s before.
 export const frigateClipPath = (id: string) => `${frigateEventPath(id)}/clip.mp4?padding=10`
+/**
+ * A finished event as Frigate's HLS stream, with the clip's 10 s lead, to play in-app: clip.mp4 is
+ * streamed as ffmpeg writes it (no length, no Range), so a player cannot seek in it.
+ */
+export const frigateVodPath = (camera: string, start: number, end: number) =>
+  `${FRIGATE_PATH}/vod/${encodeURIComponent(camera)}/start/${start - 10}/end/${end}/master.m3u8`
 
 /** One event from Frigate's JSON, or undefined when it is not one (a stray or changed payload). */
 export function parseFrigateEvent(raw: unknown): FrigateEvent | undefined {
